@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 6 checkpoint and pause
+
+M14 implementation 1dc2685 on phase6. Isolated ABS/Renolit rerun passed 111/111 without worker warnings. All four NTU/ABS × default/Renolit production builds passed four intercepted Chrome tests each. Confirmed 36 ignored 1920×1080 PNGs under review/m14 and inspected representative NTU and ABS states. No original runtime comparison, live backend, legacy tests or hardware. Hardware skipped separately.
+
+Next assignment M15 + M16 together with shared tile fixtures and distinct checkpoints. Follow with M18 then M17, M19 then M20. Preserve Q13 boundary uncertainty, Q16 mode and blank-bound questions, Q04 spectrum deferral and Q10 visual review. Pause before M15. No merge or push.
+
 ## 2026-12-23 • Phase 6 M14 implementation
 
 Created phase6 from clean local main 2a3f7df containing Phase 5 a3142ba. Targeted read-only inspection of rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No merge, push or reference changes.
