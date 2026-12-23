@@ -1,3 +1,4 @@
+import { CompactView } from "./CompactView";
 import { GridView } from "./GridView";
 import { useMemo, useState } from "react";
 import { HierarchyPanel } from "../HierarchyTree/HierarchyTree";
@@ -85,6 +86,8 @@ function ChartArea({
       />
     );
   }
+  if (tab.id === "compact")
+    return <CompactView chart={chart} boardId={boardId} changeTab={changeTab} />;
   if (tab.id === "grid") return <GridView chart={chart} boardId={boardId} changeTab={changeTab} />;
   return <div className="chart-space" data-view={tab.id} data-time-format={chart.timeFormat} />;
 }

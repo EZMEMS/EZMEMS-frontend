@@ -3,7 +3,7 @@ import { tileFixture, start } from "../tileFixture";
 const abs = process.env.APP_VARIANT === "Absorbance";
 const brand = process.env.APP_BRAND || "default";
 const optics = abs ? ["ABS", "T90"] : ["TURB1", "TURB2", "TURB3", "TURB4", "TURB5", "TURB6"];
-test("grid telemetry and property updates", async ({ page, baseURL }) => {
+test("grid and compact telemetry and property updates", async ({ page, baseURL }) => {
   const unexpected: string[] = [];
   const queries: string[] = [];
   let live: WebSocketRoute | undefined, connectivity: WebSocketRoute | undefined;
@@ -74,10 +74,48 @@ test("grid telemetry and property updates", async ({ page, baseURL }) => {
   await expect(tile("PRS")).toContainText("1234mBar");
   if (abs) await expect(tile("ABS").locator(".spectrum-space")).toHaveAttribute("data-uv", "3");
   else await expect(tile("TURB1")).toContainText("12.5NTU");
+  const checkWidth = async () => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const size = await tile("TEMP").boundingBox();
+    expect(size!.width).toBeGreaterThan(150);
+    expect(size!.width).toBeLessThan(400);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+  };
+  await checkWidth();
+  await tile(abs ? "ABS" : "TURB2").click();
+  await expect(page.locator(abs ? '[data-view="ABS"]' : '[data-view="turb90"]')).toBeVisible();
+  await button("Grid view").click();
   const alert = () => live!.send(JSON.stringify({ alert: { BOARD_ID: board, prop: "FLW" } }));
   alert();
   await expect(tile("FLW")).toHaveClass("alert");
   if (brand === "default") await capture("live-alert");
+  await button("Compact view").click();
+  expect(
+    await page
+      .locator(".compact-view li")
+      .evaluateAll((nodes) => nodes.map((n) => n.dataset.param)),
+  ).toEqual(["PRS", "TEMP", "EC", "FLW", "PH", ...optics]);
+  await expect(tile("FLW")).not.toHaveClass("alert");
+  await expect(tile("FLW")).toContainText("Flow (D)");
+  await expect(tile("FLW")).toContainText("-2.123L/min");
+  await expect(tile("FLW")).toContainText("Unfiltered: 0.000 L/min");
+  await expect(tile("TEMP")).toContainText("23.5°C");
+  if (abs) {
+    const a = await tile("ABS").boundingBox(),
+      b = await tile("T90").boundingBox();
+    expect(a!.y).toBe(b!.y);
+    expect(a!.x).toBeLessThan(b!.x);
+    await tile("ABS").click();
+    await expect(page.locator(".compact-view")).toBeVisible();
+  }
+  await expect(tile("TEMP").locator(".measure span")).toHaveCSS("font-size", /^(51|52)/);
+  if (brand === "default") await capture("live", "m16");
+  await tile("TEMP").locator(".tab-btn").click();
+  await expect(page.locator('[data-view="TEMP"]')).toBeVisible();
+  await button("Grid view").click();
+  await button("Compact view").click();
+  await checkWidth();
+  await button("Grid view").click();
   const message = (i: number) =>
     live!.send(
       JSON.stringify({
@@ -104,6 +142,11 @@ test("grid telemetry and property updates", async ({ page, baseURL }) => {
   await button("Grid view").click();
   await expect(tile("TEMP")).toContainText("74.4°F");
   if (brand === "renolit") await capture("dark-history");
+  await button("Compact view").click();
+  await expect(tile("TEMP")).toContainText("74.4°F");
+  if (brand === "renolit") await capture("dark-history", "m16");
+  expect(queries).toHaveLength(3);
+  await button("Grid view").click();
   await select(other);
   await expect(button("History")).toBeVisible();
   if (!abs && brand === "default") await capture("offline");
@@ -112,5 +155,16 @@ test("grid telemetry and property updates", async ({ page, baseURL }) => {
   await expect(tile("PH").locator(".measure")).toBeEmpty();
   await expect(tile("FLW")).not.toHaveClass("alert");
   if (abs && brand === "default") await capture("missing");
+  await button("Compact view").click();
+  await expect(tile("TEMP").locator(".tab-btn")).toBeDisabled();
+  await expect(tile("PH").locator(".measure")).toBeEmpty();
+  await expect(tile("PH").locator(".tab-btn")).toBeEnabled();
+  if (!abs && brand === "default") await capture("missing", "m16");
+  expect(queries).toHaveLength(4);
+  await tile("PH").locator(".tab-btn").click();
+  await button("Realtime Static").click();
+  await button("Compact view").click();
+  await expect(tile("PH").locator(".measure")).toBeEmpty();
+  expect(queries).toHaveLength(6);
   expect(unexpected).toEqual([]);
 });

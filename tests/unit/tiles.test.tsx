@@ -1,3 +1,4 @@
+import { CompactView } from "../../src/components/Telemetry/CompactView";
 import { render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { tileFixture } from "../tileFixture";
@@ -38,10 +39,13 @@ it("keeps blank, invalid and zero separate and applies tile precision", () => {
   expect(tiles.tileNumber(1.9999, "gpm")).toBe("1.999");
   expect(tiles.tileNumber(9999.9, "mL/min")).toBe("9999");
 });
-it("grid updates one stream without rerendering unrelated readings", () => {
+it.each([
+  { View: GridView, name: "grid" },
+  { View: CompactView, name: "compact" },
+])("$name updates one stream without rerendering unrelated readings", ({ View }) => {
   const chart = fixture();
   const changeTab = vi.fn();
-  const view = () => <GridView chart={{ ...chart }} boardId={boardId} changeTab={changeTab} />;
+  const view = () => <View chart={{ ...chart }} boardId={boardId} changeTab={changeTab} />;
   const spy = vi.spyOn(tiles, "Reading");
   const { rerender, container } = render(view());
   spy.mockClear();
@@ -55,6 +59,7 @@ it("grid updates one stream without rerendering unrelated readings", () => {
     rerender(view());
   }
   console.info(
+    View.name,
     "100 TEMP updates (ms)",
     Math.round(performance.now() - before),
     "readings rendered",

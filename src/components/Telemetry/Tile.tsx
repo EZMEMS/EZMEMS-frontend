@@ -1,3 +1,4 @@
+import "./Tile.css";
 import { config } from "../../config";
 import { maxDecimals } from "../../utils/registry";
 import { tabs, type Tab, type useChartData } from "../../utils/hooks/useChartData";

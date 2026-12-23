@@ -106,7 +106,7 @@ export function TilePlot({
   const latest = series.at(-1)!.values[param] as number;
   const line = (key: string) => {
     const { d, area } = curve(
-      series.map((p) => y(p.values[key] as number)),
+      series.map((p) => (Number.isFinite(p.values[key]) ? y(p.values[key] as number) : NaN)),
       width,
     );
     return (
@@ -160,7 +160,7 @@ export function TilePlot({
       {bars &&
         [0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="y-tick" style={{ top: i * 25 + "%" }}>
-            <span>{tileNumber(high - ((high - low) * i) / 4, "°C")}</span>
+            <span>{tileNumber(high - ((high - low) * i) / 4, unit)}</span>
           </div>
         ))}
       {tickIndices(n).map((i) => (

@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## 2026-12-24 • Phase 7 M16 checkpoint and pause
+
+M15 01d348c and M16 implemented on phase7. D29 records compact order, lock states, spectrum placement and interaction differences. Shared Tile components, number formatting, tick indices, formatted history reuse and fixtures are available for future charts. Separated shared CSS after screenshot review found compact type and subtitle overrides losing precedence. Exclude null gap coordinates from the SVG paths.
+
+- Node 26.15.1 npm run check passed strict types, ESLint, Prettier and 116 NTU tests. ABS/Renolit passed 116. Unchanged three-worker isolation, no termination warnings in sequential suites. jsdom took 71% and 74% of tracked time. Playwright reported a NO_COLOR/FORCE_COLOR console setting warning only.
+- All four production builds passed five intercepted Chrome tests each, including npm run test:e2e on NTU/default. Checked width at 1366×768. Verified 6 ignored PNGs under review/m15 and 5 under review/m16 at 1920×1080. Inspected representative screens. No original runtime captures available for parity checks. Q10 includes SVG geometry, typography, native selectors and date-time inputs.
+- One local NTU jsdom run of 100 TEMP updates on a rolling 31-point fixture took 134 ms grid and 21 ms compact. Each rendered exactly 100 changed readings and zero unrelated readings. These are component timings, not browser frame rates. Chrome used one live backfill through 110 multi-property frames, navigation, resizing and unit change. Static pH and grid added two queries, compact added none. Switching board, querying its pH and returning live brought the total to six. No unexpected traffic.
+- No live backend, legacy suite or hardware runs. Hardware skipped. Q17 remains open along with Q13 range clock, Q16 preferences and Q05 controller evidence. Spectrum plot bodies, model panel, offset actions and alert management remain deferred. Q04 unchanged. Ready for M18 then M17. Neither started. No merge or push.
+
 ## 2026-12-24 • Phase 7 M15
 
 Created phase7 from clean main 4347c7f containing 28c3a42, already tracked at origin/phase6. Read-only rewrite-reference 074105b. Implemented grid, TEMP buckets and bars, scalar area plots, statistics, indicators, unit precision, property alerts and tab navigation. ABS spectrum slots accept latest points. Chart bodies, model panel and offset operations remain M20–M22. No controller branch in these tiles. See D28 and Q17.
