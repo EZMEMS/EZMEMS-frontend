@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "defaults": {
+    "bufferMs": 100,
+    "targetPoints": 1000,
+    "minRetentionMs": 0,
+    "historyGapMs": 90000,
+    "incompleteField": "null",
+    "representative": "newestAccepted"
+  },
+  "properties": {
+    "PRS": {"mode":"mean","fields":["PRS","PRS_MEAN","PRS_MIN","PRS_MAX","PRS_FRQ","PRS_UNFILTERED"]},
+    "FLW": {"mode":"mean","fields":["FLW","FLW_MEAN","FLW_MIN","FLW_MAX","FLW_FRQ","FLW_UNFILTERED","FLW_COMP"]},
+    "EC": {"mode":"mean","fields":["EC"]},
+    "PH": {"mode":"mean","fields":["PH"]},
+    "TEMP": {"mode":"mean","fields":["TEMP"],"tileBuckets":32},
+    "ACC": {"mode":"mean","fields":["ACC_X","ACC_Y","ACC_Z"]},
+    "T90IR": {"mode":"mean","fields":["T90IR"]},
+    "T90VS": {"mode":"mean","fields":["T90VS"]},
+    "TDBK": {"mode":"mean","fields":["TDBK"]},
+    "TDIR": {"mode":"mean","fields":["TDIR"]},
+    "TDVS": {"mode":"mean","fields":["TDVS"]},
+    "TDUV": {"mode":"mean","fields":["TDUV"]},
+    "ABS": {"mode":"mean","fields":["415","445","480","515","555","590","630","680","880"],"minRetentionMs":180000,"spectrumGapMs":180000},
+    "T90": {"mode":"mean","fields":["415","445","480","515","555","590","630","680","880"],"minRetentionMs":180000,"spectrumGapMs":180000},
+    "UV": {"mode":"mean","fields":["UV-C ABS","UV-B ABS","UV-A ABS"],"minRetentionMs":180000,"spectrumGapMs":180000}
+  }
+}

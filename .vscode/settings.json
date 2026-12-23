@@ -1,0 +1,151 @@
+{
+  "workbench.colorCustomizations": {
+    "editor.background": "#4e4e4ef8",
+    "sideBar.background": "#6e6e6ef8",
+    "editor.selectionBackground":"#368303dc",
+    "editorBracketMatch.background": "#795656",
+    "editor.foreground":"#ffffff",
+    
+    "activityBar.background": "#bdbdbd",
+    "titleBar.activeBackground": "#dad9d9",
+    "titleBar.inactiveBackground": "#494949",
+    "statusBar.background": "#3f3f3f",
+    "tab.activeBackground": "#757575",
+    "tab.inactiveBackground": "#494949",
+
+    "terminal.selectionBackground":"#d0ff2744"
+  },
+  "sqltools.connections": [
+    {
+      "mysqlOptions": {
+        "authProtocol": "default",
+        "enableSsl": "Disabled"
+      },
+      "ssh": "Disabled",
+      "previewLimit": 50,
+      "server": "localhost",
+      "port": 3306,
+      "driver": "MySQL",
+      "name": "local MySql",
+      "password": "password",
+      "username": "user",
+      "database": "ezmems_phr_onp_sng"
+    },
+    {
+      "server": "http://localhost",
+      "port": 8123,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "ezm3mz99",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "local Clickhouse"
+    },
+    {
+      "server": "http://192.168.203.8",
+      "port": 8123,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "ezm3mz99",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "onprem vok"
+    },
+    {
+      "server": "http://192.168.203.22",
+      "port": 8123,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "ezm3mz99",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "192.168.203.22"
+    },
+    {
+      "server": "https://db60k6h7xk.germanywestcentral.azure.clickhouse.cloud",
+      "port": 8443,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "9h5jEwEuZXYu_",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "db60k6h7xk.germanywestcentral.azure"
+    },
+    {
+      "server": "http://192.168.203.19",
+      "port": 8123,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "ezm3mz99",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "192.168.203.19"
+    },
+    {
+      "server": "http://192.168.203.13",
+      "port": 8123,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "ezm3mz99",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "192.168.203.13"
+    },
+    {
+      "server": "http://192.168.203.28",
+      "port": 8123,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "ezm3mz99",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "192.168.203.28"
+    },
+    {
+      "server": "http://192.168.203.30",
+      "port": 8123,
+      "database": "default",
+      "useJWT": false,
+      "requestTimeout": 30000,
+      "enableTls": false,
+      "previewLimit": 50,
+      "password": "ezm3mz99",
+      "username": "default",
+      "driver": "ClickHouse",
+      "name": "192.168.203.30"
+    }
+  ],
+  "azureFunctions.deploySubpath": "azure\\apps\\iothub-router",
+  "azureFunctions.projectLanguage": "JavaScript",
+  "azureFunctions.projectRuntime": "~4",
+  "debug.internalConsoleOptions": "neverOpen",
+  "azureFunctions.projectLanguageModel": 4,
+  "azureFunctions.projectSubpath": "azure\\apps\\iothub-router",
+  "appService.zipIgnorePattern": [
+    "node_modules{,/**}",
+    ".vscode{,/**}"
+  ],
+  "appService.defaultWebAppToDeploy": "/subscriptions/93d3f3f1-fae7-4f89-b7e6-0c1abb0d5cc4/resourceGroups/rg-ezmems-phr-onp-sng/providers/Microsoft.Web/sites/app-phr-onp-sng-ezmems-api",
+  "appService.deploySubpath": "azure\\apps\\ezmems-api\\phr.onp.sng\\dist"
+}

@@ -1,0 +1,27 @@
+# Migration checkpoint
+
+2026-12-21 • Initialization and static audit complete. **0 of 32 implementation tasks completed.** No scaffold, dependency installation or application code. Stopped at assignment boundary.
+
+- Verified [baseline](source-baseline.md) and recorded the [inventory](source-inventory.md), [architecture](architecture.md), [API contracts](api-contracts.md) and [build variants](build-variants.md).
+- [Decisions](decisions.md), [questions](pending-questions.md), [known issues](known-issues.md) and [testing strategy](testing-strategy.md) guide the [plan](migration-plan.md). Permanent instructions in [AGENTS](../AGENTS.md).
+- Last reviewed reference is rewrite-reference at `074105bd0a1c98f140e4fec5f3e2ef138e671e4c`. No source changes. No backend, external services or remote Git used. Destination started on unborn main with unrelated .vscode/ and protected Git metadata. Documentation left in working tree.
+- Validation scope covers static call paths, counts, document links, task dependencies and baseline consistency. No source tests executed. Runtime, screenshots, server responses, exact target versions and hardware remain unverified. No hardware passes.
+- Next assignment after authorization is M01, then M02. Verify toolchain compatibility and destination history before scaffolding. Continue independent tasks around open Q01–Q10. Use Sync reference if HEAD differs. No need to repeat inventory.
+
+## 2026-12-23 • Targeted audit extension
+
+Same branch and source SHA. **0 of 32 implementation tasks completed.** Added [domain knowledge](domain-knowledge.md), [PSID and clock audit](telemetry-audit.md), technical debt register, build-time feature selection, D06–D09, I13–I16, Q11–Q13 and additional acceptance gates within existing tasks. The original estimate remains provisional pending wire and controller evidence.
+
+Static review accounted for 1,732 PSID matches across 29 files, including 1,600 fixture keys. No mandatory backend PSID field verified. Preserve current save compatibility. Clock units beyond documented expectations and actual runtime behavior remain unverified. No application, source execution, installation, remote access or hardware testing. Documentation remains in the working tree. Next authorized implementation assignment starts at M01. Review Q01–Q13 without repeating the baseline audit.
+
+Validation on 2026-12-23 checked all 14 Markdown files, 72 local links including anchors, 32 ordered task IDs and their dependencies. Classified PSID counts matched the source scan. Reference Git status was clean at the recorded HEAD. No runtime results claimed.
+
+## 2026-12-23 • Follow-up decisions D10–D14
+
+Recorded [15-property averaging defaults](averaging-defaults.json) and [storage policy](architecture.md#parameter-specific-averaging). Legacy tests are ignored. New tests deferred. Q02 and Q03 resolved, Q04 deferred until spectrum offset work is ready for Sync reference. M11 must repair socket handling. M12, M14, M22 and M26 preserve history without offline commands. ABS excludes NTU-only commands.
+
+This remains a documentation and data checkpoint, 0/32 implementation tasks complete. Browser persistence and runtime changes await implementation. No tests run. Next authorized implementation task remains M01.
+
+## Next checkpoint format
+
+Record date, destination branch and revision if available, reference SHA, completed and partial IDs, files changed, checks and outcomes, skips/blockers, new decisions, outstanding questions and next eligible ID. Keep prior meaningful checkpoints.
