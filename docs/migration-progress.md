@@ -1,5 +1,15 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 2 checkpoint and pause
+
+Local phase2 from 95089a3. Read-only reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No push or merge.
+
+- M08 registries implemented in 9c5bf0f. All 15 properties, variant graphs, legend defaults, units, channels and tab queries tested. Q01 preserves existing list membership.
+- M06 transport implemented in 5f185a3 with string board IDs finalized in 7559789. Full Q09 acceptance remains partial pending export, cancellation and backup decisions. Stop changes UI status only. A file can still arrive.
+- M09 processing in 0da60f5 and M10 preferences in 25fb605, both finalized in 7559789 with reducer, retention and owner-confirmed D18–D21. Foundation behavior tested with synthetic inputs. Integration parity remains unverified. Q12 resolved. Q13 resolved for Unix milliseconds, UT64 chart time and ts freshness. No automatic device-clock reset, cross-channel synchronization or latency inference.
+- Node 26.15.1. npm run check passed strict types, lint, formatting and 65 tests in 8 files. ABS rerun passed the same 65. npm run test:e2e built NTU and ABS with default and Renolit logos and passed one intercepted Chrome shell test per combination. Optical labels were exclusive to the expected bundles. Earlier failures and corrections below. No legacy tests or live requests. Hardware skipped separately. No UI parity claim for unmounted telemetry modules.
+- Next assignment M11 socket lifecycle with mocked replay, then M12. Before resolving remaining contract questions request sanitized range requests paired with responses around a boundary, example export headers and rows, and a sequence spanning device clock reset and asynchronous spectra. Keep spectrum offsets deferred.
+
 ## 2026-12-23 • Phase 1 foundation
 
 Local main started from b56716a. Foundation commit bc87ede plus the deployment and documentation checkpoint. Reference unchanged at 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No push.
