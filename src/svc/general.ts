@@ -19,8 +19,30 @@ async function request(
   signal?: AbortSignal,
   args?: unknown,
 ): Promise<unknown> {
+  const response = await fetchResponse(method, path, token, signal, args);
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("invalid-response", response.status);
+  }
+  if (result && typeof result === "object" && "data" in result) return result.data;
+  if (method === "POST") return result;
+  throw new ApiError("invalid-response", response.status);
+}
+
+export async function fetchResponse(
+  method: "GET" | "POST",
+  path: Path,
+  token: string | undefined,
+  signal?: AbortSignal,
+  args?: unknown,
+  jsonHeader = false,
+): Promise<Response> {
   const headers = new Headers({ authorization: `Bearer ${token}` });
   const options: RequestInit = { method, headers, signal: signal ?? null };
+  if (jsonHeader) headers.set("Content-Type", "application/json");
   if (method === "POST") {
     headers.set("Content-Type", "application/json");
     options.body = JSON.stringify(args);
@@ -39,17 +61,8 @@ async function request(
       method === "POST" ? await response.json().catch(() => undefined) : undefined;
     throw new ApiError("http", response.status, payload);
   }
-  let result: unknown;
-  try {
-    result = await response.json();
-  } catch {
-    throw new ApiError("invalid-response", response.status);
-  }
-  if (result && typeof result === "object" && "data" in result) return result.data;
-  if (method === "POST") return result;
-  throw new ApiError("invalid-response", response.status);
+  return response;
 }
-
 export const generalSvc = {
   getSvc: (token: string | undefined, path: Path, signal?: AbortSignal) =>
     request("GET", path, token, signal),

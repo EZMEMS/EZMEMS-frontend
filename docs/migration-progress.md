@@ -36,3 +36,7 @@ This remains a documentation and data checkpoint, 0/32 implementation tasks comp
 ## Next checkpoint format
 
 Record date, destination branch and revision if available, reference SHA, completed and partial IDs, files changed, checks and outcomes, skips/blockers, new decisions, outstanding questions and next eligible ID. Keep prior meaningful checkpoints.
+
+## 2026-12-23 • Phase 2 on phase2
+
+Base 95089a3, reference rewrite-reference 074105bd unchanged. M06 transport implemented. History retains the envelope and browser range inputs. Recording POST and telemetry GET preserve opaque bytes. Q09 remains open. Stop clears UI activity only, stale completions cannot overwrite stop status. Failure retains the source active flag until stop or retry. No backup or export format changes. Initial npm run check passed 31 tests. No live or hardware tests. Next M08.
