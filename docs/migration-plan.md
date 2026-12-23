@@ -68,3 +68,20 @@ See [progress](migration-progress.md) for completion and partial scope. Dependen
 | M30 | M22, M23, M25, M26, M27, M28, M29 | Extend fresh coverage and run mocked E2E, controller matrix and remaining visual checks. Report unresolved cases and prepare separate manual checklist |
 | M31 | M03, M07 | Package Docker/Nginx. Both builds serve root, hashes, assets and HTTP/WS proxies against stubs |
 | M32 | M30, M31 | Review parity and release readiness. Profile replay and memory, fix only proven bottlenecks, retest production bundles, report gaps and manual hardware status |
+
+## Reassessment after M13
+
+Measured scope runs through M13 with 107 tests per product and 12 Chrome executions per build matrix. M06 export and cancellation acceptance remains partial. No reliable person-hour velocity or original runtime comparison exists. The inventory counts 18,204 telemetry and 10,169 management source lines before migration. Remaining tasks have more interaction and visual risk than the completed shell.
+
+Estimate for one experienced engineer including validation, excluding waiting for hardware, decisions or captures. **53–86 person-days** across 19 remaining tasks, about 11–17 full-time weeks. Revisit after M20.
+
+| Recommended order | Person-days | Main evidence needed |
+|---|---:|---|
+| M14 alone | 4–6 | Mock history, range boundaries, cancellation, board switching and offline return. Confirm query clock under Q13 |
+| M15 + M16 | 4–6 | Share tile fixtures and compare grid and compact screenshots |
+| M18 then M17 | 8–13 | Reuse scalar interactions, verify zoom, joins, domains and legend. Resolve array channels under Q01 |
+| M19 then M20 | 6–10 | Separate product checkpoints for grouped NTU traces and asynchronous spectra, UV, normalization and ruler. Q01, Q04, Q11 and Q13 |
+| M21–M27 | 20–33 | Controller semantics, 3D, command safety, exports, recording mutations, hierarchy editing and direct routes |
+| M28–M32 | 11–18 | Visual matrix, alerts, replay profiling, proxy packaging and release verification |
+
+Proceed autonomously with source-backed UI, pure transformations, intercepted API tests, simulated failures and local packaging. Reserve owner decisions for the questions above, controller and command eligibility (Q05/Q15), legacy routes (Q06/Q07), destructive workflows (Q08), backup and export behavior (Q09), and server restart semantics (Q14). Keep live mutations and hardware separate. Original screenshots under Q10 are needed for M12–M13 comparison and M14–M29 visible screens, especially chart interactions, 3D, editors and alerts. Highest risks are synchronization across streams and query generations, visual accuracy, physical command safety and destructive workflow semantics.

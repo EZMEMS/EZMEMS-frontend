@@ -48,3 +48,8 @@ Owner clarification and captures, 2026-12-23, supersede earlier audit assumption
 
 - D22 Following D14 and D18, use exact string IDs for selection, history, polling and live subscriptions, including unassigned rows. The reference displays null-parent stations but excludes them from its combined polling list. Do not strip sn, uppercase or change punctuation. Only the search comparison ignores case. Never restore a removed directory board from a cached report.
 - D23 Provisional command policy pending Q15. Require authenticated permission, membership, current selection, both transports open, fresh receipt, explicit insertion and a positive integer sensor ID other than 0xffffffff. Neither live subscription acknowledgment nor a specific interpretation of BOARD_STATUS is assumed. History stays independent.
+
+## Phase 5 implementation choices
+
+- D24 Restore the saved TelemetryTab mode into the session, including when UserContext formerly started false. Keep the inactive global date and mode controls hidden. Use a valid TEMP preference for both temperature consumers, falling back to TMP. See Q16.
+- D25 Save backup preferences and handle only. Do not enumerate files or delete handles on load. Defer execution and permission validation to M23 and Q09. Preserve other builds’ unknown fields without enabling their features.

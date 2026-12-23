@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 5 checkpoint and pause
+
+M13 implemented in 4238615 on phase5 from clean merged main 8b80969, containing phase4 906250a with identical tree. Verified origin and pushed the requested phase4 backup, already up to date. No phase5 push or main merge. Reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c inspected through read-only Git.
+
+- [Settings mapping](architecture.md#m13-settings-compatibility) covers the active defaults dialog, typed store, session integration, hidden date and mode controls, variant visibility and isolated M10 preferences. D24–D25 and Q16 describe conflicts. Backup execution remains M23/Q09.
+- Node 26.15.1. npm run check passed strict TypeScript, ESLint, Prettier and 107 NTU tests. ABS/Renolit also passed 107 tests across 13 files. No test failures or timeouts in M13. A later README formatting check flagged mixed line endings, corrected with Prettier. Prior M12 timeout occurred before assertions during concurrent isolated worker startup. Capped Vitest at three workers, retaining isolation and timeouts. Environment setup accounted for 76% and 72% of tracked test time respectively. Live replay of 2,000 frames recorded zero storage reads or writes.
+- All four NTU/ABS × default/Renolit production builds passed three intercepted Chrome tests each. Reviewed light, dark and period states. Fourteen ignored PNGs in review/m13/. No verified visual parity pending Q10. Synthetic directory picker only. No live API, original runtime, legacy suite or hardware tests. Hardware skipped.
+- [Reassessment](migration-plan.md#reassessment-after-m13) estimates 53–86 remaining person-days. Next assignment M14 only. Paused before implementation.
+
 ## 2026-12-23 • Phase 4 checkpoint and pause
 
 M12 implemented and mock-validated in 8d901d3 on phase4 from clean phase3 a6efd90. Verified destination fetch and push URL. First sandboxed push could not connect, approved phase3 backup push returned Everything up-to-date. Protected destination index required scoped Git permission. No phase4 push or main merge. Targeted read-only reference review at rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c.
