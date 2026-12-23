@@ -29,6 +29,14 @@ export function useTelemetryState() {
   return useSyncExternalStore(session?.subscribe ?? idle, session?.getTelemetry ?? empty);
 }
 
+// Device controls opt in here. Date and history controls use the selection directly.
+export function DeviceControls({ boardId, children }: PropsWithChildren<{ boardId: string }>) {
+  const session = useSocketSession();
+  useConnections();
+  useBoardsConnectivity();
+  return session?.canCommand(boardId) ? children : null;
+}
+
 export function WSMgr({ children }: PropsWithChildren) {
   const auth = useAuth();
   const { sessionUUID } = useUser();

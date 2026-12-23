@@ -241,3 +241,71 @@ it("keeps repeated polls stable and leaves malformed hardware fields unknown", a
     wire,
   });
 });
+it("keeps offline history independent and cancels actions before recovery", async () => {
+  const { c, l, connectivity } = await setup();
+  const action = vi.fn();
+  const id = "0001";
+  session.setPollingBoards([id, "1"]);
+  session.selectBoard(id);
+  c.open();
+  l.open();
+  const generation = session.getTelemetry().generation;
+  session.dispatch({
+    type: "history",
+    generation,
+    results: { TEMP: [{ BOARD_ID: id, TEMP: 7, UT64: 1, ts: 99 }] },
+  });
+  expect(session.read(board, "TEMP").raw).toHaveLength(1);
+  expect(session.runCommand(id, action)).toBe(false);
+  const report = {
+    BOARD_ID: id,
+    SENSOR_CONNECTED: true,
+    SENSOR_ID: 123,
+    ts: Date.now(),
+    UT64: 0,
+    BOARD_STATUS: 0,
+  };
+  c.receive({ boardInfo: [report] });
+  expect(session.canCommand(id)).toBe(true);
+  c.receive({ boardInfo: [report, { ...report, ts: report.ts - 1, SENSOR_CONNECTED: false }] });
+  expect(session.canCommand(id)).toBe(true);
+  expect(session.canCommand("1")).toBe(false);
+  c.receive({
+    boardInfo: [{ ...report, ts: report.ts - 1, UT64: report.ts + 10, SENSOR_CONNECTED: false }],
+  });
+  expect(session.getBoards().get(id)?.sensorConnected).toBe(true);
+  expect(session.scheduleCommand(id, 500, action)).toBe(true);
+  c.disconnect();
+  expect(session.canCommand(id)).toBe(false);
+  expect(session.getBoards().get(id)?.sensorConnected).toBe(true);
+  await tick(200);
+  const next = connectivity[1]!;
+  next.open();
+  await tick(300);
+  expect(action).not.toHaveBeenCalled();
+  expect(session.scheduleCommand(id, 50, action)).toBe(true);
+  next.receive({ boardInfo: [{ ...report, SENSOR_CONNECTED: false }] });
+  expect(session.runCommand(id, action)).toBe(false);
+  next.receive({ boardInfo: [report] });
+  await tick(50);
+  expect(action).not.toHaveBeenCalled();
+  session.scheduleCommand(id, 50, action);
+  next.receive({ boardInfo: [] });
+  expect(session.lastReport(id)).toEqual(report);
+  expect(session.canCommand(id)).toBe(false);
+  expect(session.read(board, "TEMP").raw).toHaveLength(1);
+  next.receive({ boardInfo: [report] });
+  session.scheduleCommand(id, 50, action);
+  session.selectBoard("1");
+  session.selectBoard(id);
+  session.dispatch({
+    type: "history",
+    generation,
+    results: { TEMP: [{ BOARD_ID: id, TEMP: 7, UT64: 1 }] },
+  });
+  expect(session.read(board, "TEMP").raw).toHaveLength(0);
+  session.scheduleCommand(id, 120000, action);
+  await tick(120000);
+  expect(session.runCommand(id, action)).toBe(false);
+  expect(action).not.toHaveBeenCalled();
+});

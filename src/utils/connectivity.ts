@@ -8,6 +8,7 @@ export function connectivityRows(message: unknown, nowMs: number) {
   for (const row of message.boardInfo) {
     if (!record(row) || !boardId(row.BOARD_ID)) continue;
     const prior = merged.get(row.BOARD_ID);
+    if (prior && epochMs(prior.ts) && epochMs(row.ts) && row.ts < prior.ts) continue;
     merged.set(row.BOARD_ID, prior ? { ...prior, ...row } : row);
   }
   return Array.from(merged, ([id, wire]) => {
