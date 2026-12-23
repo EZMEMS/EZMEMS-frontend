@@ -1,0 +1,66 @@
+import { render } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { tileFixture } from "../tileFixture";
+import { formatHistory } from "../../src/utils/formatTelemetry";
+import { historyStreams } from "../../src/utils/telemetryRows";
+import { initialUnits } from "../../src/utils/registry";
+import { defaults } from "../../src/utils/averaging";
+import { GridView } from "../../src/components/Telemetry/GridView";
+import * as tiles from "../../src/components/Telemetry/Tile";
+import { temperatureSeries, tickIndices } from "../../src/components/Telemetry/TilePlot";
+const boardId = "00000123";
+function fixture(): tiles.ViewProps["chart"] {
+  const data: tiles.ViewProps["chart"]["data"] = {};
+  for (const [p, rows] of historyStreams(tileFixture(), { boardId }))
+    data[p] = formatHistory(rows, initialUnits, defaults[p]);
+  return {
+    data,
+    periodMs: 30000,
+    buckets: 32,
+    units: initialUnits,
+    isLoading: false,
+    isNoData: false,
+    error: undefined,
+    timeFormat: "HH:mm:ss",
+  };
+}
+it("chooses the last measurement per epoch bucket including exact boundaries", () => {
+  const points = fixture().data.TEMP!;
+  const subset = [-1, 0, 99, 100, 101, 200].map((timestamp) => ({ ...points[0]!, timestamp }));
+  expect(temperatureSeries(subset, 100).map((p) => p.timestamp)).toEqual([-1, 99, 101, 200]);
+  expect([0, 1, 4, 5, 9].map(tickIndices)).toEqual([[], [0], [0, 3], [0, 3, 4], [0, 4, 8]]);
+});
+it("keeps blank, invalid and zero separate and applies tile precision", () => {
+  for (const v of [undefined, null, "", NaN, Infinity]) expect(tiles.tileNumber(v, "Bar")).toBe("");
+  expect(tiles.tileNumber(0, "Bar")).toBe("0.000");
+  expect(tiles.tileNumber(-1.299, "NTU")).toBe("-1.2");
+  expect(tiles.tileNumber(7.125, "pH")).toBe("7.13");
+  expect(tiles.tileNumber(1.9999, "gpm")).toBe("1.999");
+  expect(tiles.tileNumber(9999.9, "mL/min")).toBe("9999");
+});
+it("grid updates one stream without rerendering unrelated readings", () => {
+  const chart = fixture();
+  const changeTab = vi.fn();
+  const view = () => <GridView chart={{ ...chart }} boardId={boardId} changeTab={changeTab} />;
+  const spy = vi.spyOn(tiles, "Reading");
+  const { rerender, container } = render(view());
+  spy.mockClear();
+  const before = performance.now();
+  for (let i = 0; i < 100; i++) {
+    const points = chart.data.TEMP!;
+    chart.data.TEMP = [
+      ...points.slice(1),
+      { ...points.at(-1)!, timestamp: points.at(-1)!.timestamp + 1000, values: { TEMP: i } },
+    ];
+    rerender(view());
+  }
+  console.info(
+    "100 TEMP updates (ms)",
+    Math.round(performance.now() - before),
+    "readings rendered",
+    spy.mock.calls.length,
+  );
+  expect(spy.mock.calls.map(([props]) => props.graph.param)).toEqual(Array(100).fill("TEMP"));
+  expect(container.querySelector("[data-param=TEMP] .measure")?.textContent).toBe("99.0°C");
+  spy.mockRestore();
+});

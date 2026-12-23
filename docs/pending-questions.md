@@ -19,6 +19,7 @@ Q02, Q03 and Q12 are resolved. Q13 is partially resolved. Q04 is deferred. Keep 
 | Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. Which clock filters history ranges and which columns appear in each export? How should device clock resets and asynchronous channel alignment be handled? | M06, M09, M10, M17, M20, M23 |
 | Q14 | Which WebSocket close codes are terminal authorization denials, and does a backend restart invalidate the existing session UUID? Confirm with sanitized server evidence before adding session renewal. | M11, M32 |
 | Q15 | Confirm the conservative command requirements in D23, including sensor identity and both socket channels. Can BOARD_STATUS independently veto commands? Confirm polling unassigned boards and suppressing removed directory IDs until relisted or a new session. | M12, M22, M26 |
+| Q17 | Should FRQ remain scaled by the pressure or flow unit despite its Hz label? Should negative temperature bars remain clamped to zero height as in GridViewBarChart? Confirm grid-only alert styling and the inactive compact spectrum navigation. | M15, M16, M20, M29 |
 | Q16 | Temperature resolved by D26. Confirm saved static mode over the former live-only UserContext initializer. Should intentionally blank scale bounds stay blank on reload? | M13, M14, M17 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## 2026-12-24 • Phase 7 M15
+
+Created phase7 from clean main 4347c7f containing 28c3a42, already tracked at origin/phase6. Read-only rewrite-reference 074105b. Implemented grid, TEMP buckets and bars, scalar area plots, statistics, indicators, unit precision, property alerts and tab navigation. ABS spectrum slots accept latest points. Chart bodies, model panel and offset operations remain M20–M22. No controller branch in these tiles. See D28 and Q17.
+
+Node 26.15.1 npm run check passed types, lint, formatting and 115 NTU tests. Intercepted Chrome tile test passed both default builds after correcting the history switch selector, duplicate aside spacing and clipped statistics ticks. 100 TEMP updates rendered 100 TEMP readings and zero others. 110 two-property frames, unit and tab changes used one backfill. Ignored review/m15 at 1920×1080. SVG geometry and text metrics need Q10 runtime comparison. No live services or legacy tests. Hardware skipped. Next M16.
+
 ## 2026-12-23 • Phase 6 checkpoint and pause
 
 M14 implementation 1dc2685 on phase6. Isolated ABS/Renolit rerun passed 111/111 without worker warnings. All four NTU/ABS × default/Renolit production builds passed four intercepted Chrome tests each. Confirmed 36 ignored 1920×1080 PNGs under review/m14 and inspected representative NTU and ABS states. No original runtime comparison, live backend, legacy tests or hardware. Hardware skipped separately.

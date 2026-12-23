@@ -45,6 +45,23 @@ export function createSocketSession(
     retentionScope: "board",
   });
   const listeners = new Set<() => void>();
+  const highlights = new Map<string, number>();
+  function highlightKey(id: string, prop: string) {
+    return JSON.stringify([id, prop]);
+  }
+  function highlight(alert: Wire) {
+    if (!boardId(alert.BOARD_ID) || typeof alert.prop !== "string") return;
+    const key = highlightKey(alert.BOARD_ID, alert.prop);
+    window.clearTimeout(highlights.get(key));
+    highlights.set(
+      key,
+      window.setTimeout(() => {
+        highlights.delete(key);
+        notify();
+      }, 15000),
+    );
+    notify();
+  }
   const alertListeners = new Set<AlertListener>();
   let connections: Connections = {
     live: { phase: "stopped" },
@@ -197,6 +214,7 @@ export function createSocketSession(
         if (connections.subscribedBoard !== null && wire.BOARD_ID === connections.subscribedBoard)
           dispatch({ type: "live", wire, generation: telemetry.state.generation });
       } else if (record(wire.alert) && wire.alert.prop) {
+        highlight(wire.alert);
         for (const listener of alertListeners) listener(wire.alert);
       }
     },
@@ -274,6 +292,7 @@ export function createSocketSession(
         listeners.delete(listener);
       };
     },
+    hasAlert: (id: string, prop: string) => highlights.has(highlightKey(id, prop)),
     onAlert(listener: AlertListener) {
       alertListeners.add(listener);
       return () => {
@@ -300,6 +319,8 @@ export function createSocketSession(
       window.clearTimeout(expiry);
       listeners.clear();
       alertListeners.clear();
+      for (const timer of highlights.values()) window.clearTimeout(timer);
+      highlights.clear();
       ids = [];
       connections = { ...connections, requestedBoard: null };
       connectivity.stop();

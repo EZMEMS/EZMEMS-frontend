@@ -8,8 +8,18 @@ import { ApiError } from "../../svc/general";
 import { requestRows, type ChartHistory, type Streams } from "../../svc/chartHistory";
 import { allTelemetry, type Property } from "../telemetryProperties";
 import { formatHistory, type Point } from "../formatTelemetry";
-import type { TabId } from "../registry";
+import type { Timed } from "../telemetryRows";
+import type { Rule } from "../averaging";
+import type { Units, TabId } from "../registry";
 
+const formatted = new WeakMap<readonly Timed[], { units: Units; rule: Rule; points: Point[] }>();
+function historyPoints(rows: readonly Timed[], units: Units, rule: Rule) {
+  const old = formatted.get(rows);
+  if (old?.units === units && old.rule === rule) return old.points;
+  const points = formatHistory(rows, units, rule);
+  formatted.set(rows, { units, rule, points });
+  return points;
+}
 export const tabs = config.capabilities.telemetry.tabs.map((tab) => ({
   ...tab,
   properties:
@@ -37,7 +47,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
   const units = useSetting("units");
   const { from, to } = useSetting("dates");
   const generation = state?.generation;
-  const properties = tab.properties;
+  const properties = tile(tab.id) ? tabs[0]!.properties : tab.properties;
   // A live backfill belongs to the board and period, independent of the visible tab.
   const selected = isStatic ? properties : null;
   const start = isStatic ? from : null,
@@ -117,14 +127,19 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
     for (const p of properties) {
       const rows = streams?.get(p);
       if (isStatic) {
-        if (rows) points[p] = formatHistory(rows, units, rules[p]);
-      } else if (session && state?.selection?.boardId === boardId)
-        points[p] = session.readPoints(boardId, p);
+        if (rows) points[p] = historyPoints(rows, units, rules[p]);
+      } else if (session && state?.selection?.boardId === boardId) {
+        const stream = session.readPoints(boardId, p);
+        if (stream.length) points[p] = stream;
+      }
     }
     return points;
   }, [session, rules, state, boardId, properties, streams, isStatic, units]);
   const isNoData = properties.every((p) => !data[p]?.length);
   return {
+    units,
+    periodMs: period * 1000,
+    buckets: rules.TEMP.tileBuckets ?? defaults.TEMP.tileBuckets!,
     data,
     isNoData,
     isLoading: !!active && !result && isNoData,

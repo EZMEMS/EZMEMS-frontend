@@ -55,3 +55,7 @@ Owner clarification and captures, 2026-12-23, supersede earlier audit assumption
 - D25 Save backup preferences and handle only. Do not enumerate files or delete handles on load. Defer execution and permission validation to M23 and Q09. Preserve other builds’ unknown fields without enabling their features.
 - D26 Owner confirmed TEMP as the only temperature identifier in processing, chart points, gaps, graphs and new preferences. Read legacy TMP preferences with TEMP precedence. Supersedes D24 on temperature only.
 - D27 Keep the rolling live backfill and explicit static range independent. Use the original browser epoch bounds unchanged. Preserve dictionary keys and both clocks. Q13 remains open. Match the reference's covered-property reuse with bounded session-local storage and short revalidation on subsequent requests.
+
+## Phase 7 tile presentation
+
+- D28 Match AllParamsView and GridView precision. Truncate except pH half-expand, display NTU at one decimal, preserve converted FRQ with Hz pending Q17. Reuse formatted stream points and keep last UT64 per epoch-aligned TEMP period/32 bucket by default. No fabricated values behind locks. Grid retains disconnected History action to list, connected static ranges use M14. Match UserContext board/property alert renewal with explicit expiry notification after 15 seconds. Use local SVG for tile plots, with original icons and source theme values.

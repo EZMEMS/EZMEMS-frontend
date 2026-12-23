@@ -1,0 +1,118 @@
+import { config } from "../../config";
+import { maxDecimals } from "../../utils/registry";
+import { tabs, type Tab, type useChartData } from "../../utils/hooks/useChartData";
+import type { Point } from "../../utils/formatTelemetry";
+import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
+import SpectrumIcon from "../IconComponents/SpectrumIcon";
+
+export const { graphs, compact } = config.capabilities.telemetry;
+export type ViewProps = {
+  chart: ReturnType<typeof useChartData>;
+  boardId: string;
+  changeTab: (tab: Tab) => void;
+};
+export type Graph = (typeof graphs)[number];
+export function destination(graph: Graph) {
+  return tabs.find((t) => t.id === graph.tab)!;
+}
+const numbers = new Map<string, Intl.NumberFormat>();
+export function tileNumber(value: unknown, unit: string) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "";
+  let formatter = numbers.get(unit);
+  if (!formatter) {
+    const digits =
+      unit === "Hz" ? 3 : unit === "NTU" ? 1 : (maxDecimals[unit as keyof typeof maxDecimals] ?? 0);
+    formatter = new Intl.NumberFormat("en-US", {
+      useGrouping: false,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      roundingMode: unit === "pH" ? "halfExpand" : "trunc",
+    } as Intl.NumberFormatOptions);
+    numbers.set(unit, formatter);
+  }
+  return formatter.format(value);
+}
+export function Title({ graph, point }: { graph: Graph; point: Point | undefined }) {
+  const indicator = point?.values.FLW_INDICATOR;
+  return (
+    <h3>
+      {graph.title}
+      {graph.param === "FLW" && <span> ({String(indicator || "?")})</span>}
+    </h3>
+  );
+}
+const stats = [
+  ["MAX", "Max value"],
+  ["MIN", "Min value"],
+  ["UNFILTERED", "Unfiltered"],
+  ["FRQ", "Frq"],
+] as const;
+export function Reading({
+  graph,
+  point,
+  unit,
+}: {
+  graph: Graph;
+  point: Point | undefined;
+  unit: string;
+}) {
+  const id = graph.param;
+  const value = tileNumber(point?.values[id], unit);
+  return (
+    <div className="reading">
+      <p className="measure">
+        <span>{value}</span>
+        {value && unit}
+      </p>
+      {(id === "PRS" || id === "FLW") && (
+        <div className="statistics">
+          {stats.map(([field, label]) => {
+            const suffix = field === "FRQ" ? "Hz" : unit;
+            const formatted = tileNumber(point?.values[id + "_" + field], suffix);
+            return (
+              <p key={field}>
+                {label}: {formatted && formatted + " " + suffix}
+              </p>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+export function OffsetIcon() {
+  return (
+    <button
+      type="button"
+      aria-disabled="true"
+      aria-label="Offset unavailable"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <TelemetryIcon name="offset-changer" />
+    </button>
+  );
+}
+export function SpectrumTile({
+  graph,
+  point,
+  uv,
+}: {
+  graph: Graph;
+  point: Point | undefined;
+  uv: Point | undefined;
+}) {
+  return (
+    <>
+      <header className="spectrum-title">
+        <h3>{graph.title}</h3>
+        <SpectrumIcon name={graph.param} />
+        <OffsetIcon />
+      </header>
+      <div
+        className="spectrum-space"
+        data-nm={point?.spectrum?.length}
+        data-uv={graph.param === "ABS" ? uv?.spectrum?.length : undefined}
+      />
+    </>
+  );
+}

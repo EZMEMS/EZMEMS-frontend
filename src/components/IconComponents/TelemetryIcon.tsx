@@ -1,6 +1,53 @@
 export function TelemetryIcon({ name }: { name: string }) {
   const size = "2";
   switch (name) {
+    case "alert":
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.5"
+            d="M4.008 20.918h15.977a1.5 1.5 0 0 0 1.32-2.21L13.318 3.87c-.566-1.052-2.075-1.052-2.642 0L2.687 18.707a1.5 1.5 0 0 0 1.32 2.211Z"
+          />
+          <path
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.5"
+            d="m11.735 9.16.269 5.719.268-5.717a.267.267 0 0 0-.165-.26.269.269 0 0 0-.372.258Z"
+          />
+          <path
+            stroke="currentColor"
+            d="M12 18.621a.937.937 0 1 1 0-1.873.937.937 0 0 1 0 1.873Z"
+          />
+          <circle cx="17.5" cy="8.5" r="4.5" fill="#F84141" />
+        </svg>
+      );
+    case "lock":
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="9.2rem"
+          height="9.2rem"
+          viewBox="0 0 92 92"
+          fill="none"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="0.4rem"
+            d="M58.5 41v-5c0-6.904-5.596-12.5-12.5-12.5S33.5 29.096 33.5 36v5M46 52.25v5M38 68.5h16c4.2 0 6.3 0 7.905-.817a7.5 7.5 0 0 0 3.278-3.278C66 62.8 66 60.7 66 56.5V53c0-4.2 0-6.3-.817-7.905a7.5 7.5 0 0 0-3.278-3.277C60.3 41 58.2 41 54 41H38c-4.2 0-6.3 0-7.905.818a7.5 7.5 0 0 0-3.277 3.277C26 46.7 26 48.8 26 53v3.5c0 4.2 0 6.3.817 7.905a7.5 7.5 0 0 0 3.278 3.278C31.7 68.5 33.8 68.5 38 68.5Z"
+          />
+        </svg>
+      );
     case "dl":
       return (
         <svg

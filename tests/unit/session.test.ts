@@ -309,3 +309,17 @@ it("keeps offline history independent and cancels actions before recovery", asyn
   expect(session.runCommand(id, action)).toBe(false);
   expect(action).not.toHaveBeenCalled();
 });
+it("renews a board property highlight and expires it after 15 seconds", async () => {
+  const { l } = await setup();
+  l.open();
+  const frame = { alert: { BOARD_ID: "0001", prop: "FLW" } };
+  l.receive(frame);
+  expect(session.hasAlert("0001", "FLW")).toBe(true);
+  expect(session.hasAlert("0002", "FLW")).toBe(false);
+  await tick(12000);
+  l.receive(frame);
+  await tick(14999);
+  expect(session.hasAlert("0001", "FLW")).toBe(true);
+  await tick(1);
+  expect(session.hasAlert("0001", "FLW")).toBe(false);
+});

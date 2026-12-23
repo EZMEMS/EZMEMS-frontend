@@ -1,3 +1,4 @@
+import { GridView } from "./GridView";
 import { useMemo, useState } from "react";
 import { HierarchyPanel } from "../HierarchyTree/HierarchyTree";
 import { useHierarchy } from "../HierarchyTree/useHierarchy";
@@ -49,12 +50,14 @@ function ChartArea({
   cache,
   offline,
   history,
+  changeTab,
 }: {
   boardId: string;
   tab: Tab;
   cache: ChartHistory;
   offline: boolean;
   history: () => void;
+  changeTab: (tab: Tab) => void;
 }) {
   const chart = useChartData(boardId, tab, cache);
   const isStatic = useSetting("isStatic");
@@ -82,6 +85,7 @@ function ChartArea({
       />
     );
   }
+  if (tab.id === "grid") return <GridView chart={chart} boardId={boardId} changeTab={changeTab} />;
   return <div className="chart-space" data-view={tab.id} data-time-format={chart.timeFormat} />;
 }
 
@@ -150,6 +154,7 @@ export function TelemetryLayout() {
               cache={cache}
               offline={status !== "CONNECTED"}
               history={history}
+              changeTab={changeTab}
             />
           </section>
         )}
