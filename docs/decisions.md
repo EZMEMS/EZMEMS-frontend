@@ -53,3 +53,5 @@ Owner clarification and captures, 2026-12-23, supersede earlier audit assumption
 
 - D24 Restore the saved TelemetryTab mode into the session, including when UserContext formerly started false. Keep the inactive global date and mode controls hidden. Use a valid TEMP preference for both temperature consumers, falling back to TMP. See Q16.
 - D25 Save backup preferences and handle only. Do not enumerate files or delete handles on load. Defer execution and permission validation to M23 and Q09. Preserve other builds’ unknown fields without enabling their features.
+- D26 Owner confirmed TEMP as the only temperature identifier in processing, chart points, gaps, graphs and new preferences. Read legacy TMP preferences with TEMP precedence. Supersedes D24 on temperature only.
+- D27 Keep the rolling live backfill and explicit static range independent. Use the original browser epoch bounds unchanged. Preserve dictionary keys and both clocks. Q13 remains open. Match the reference's covered-property reuse with bounded session-local storage and short revalidation on subsequent requests.

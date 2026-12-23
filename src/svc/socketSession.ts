@@ -284,6 +284,8 @@ export function createSocketSession(
     getBoards: () => boards,
     getTelemetry: () => telemetry.state,
     read: telemetry.read,
+    getRules: () => preferences.rules,
+    readPoints: telemetry.readPoints,
     dispatch(action: ConsumerAction) {
       if (!disposed) dispatch(action);
     },

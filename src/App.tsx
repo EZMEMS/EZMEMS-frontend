@@ -1,3 +1,4 @@
+import { TelemetryLayout } from "./components/Telemetry/TelemetryLayout";
 import { WSMgr } from "./components/WSMgr";
 import { HierarchyTree } from "./components/HierarchyTree/HierarchyTree";
 import { HashRouter, Route, Routes } from "react-router-dom";
@@ -19,7 +20,8 @@ export function App() {
                 <Routes>
                   {/* Keep the original shell until individual feature routes are ported. */}
                   <Route path="/" element={null} />
-                  {["telemetry", "alerts", "geolocation"].map((path) => (
+                  <Route path="/:brand?/telemetry" element={<TelemetryLayout />} />
+                  {["alerts", "geolocation"].map((path) => (
                     <Route key={path} path={"/:brand?/" + path} element={<HierarchyTree />} />
                   ))}
                   {navigation

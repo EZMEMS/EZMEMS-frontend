@@ -38,7 +38,7 @@ it("routes only the plural live envelope, once per applicable property", () => {
   expect(points.map((p) => p.values)).toEqual([
     { EC: 8 },
     { PH: 7 },
-    { TMP: 0 },
+    { TEMP: 0 },
     { ACC_X: 1, ACC_Y: 2, ACC_Z: 3 },
   ]);
   for (const point of points)
@@ -80,7 +80,7 @@ it("uses the XHR key even when a shared payload contains more measurements", () 
   };
   const streams = historyStreams({ EC: [], PH: [], TEMP: [row], FLW: [row], ACC: [] }, board);
   expect([...streams.keys()]).toEqual(["FLW", "TEMP"]);
-  expect(formatTelemetry(streams.get("TEMP")![0]!).values).toEqual({ TMP: 9 });
+  expect(formatTelemetry(streams.get("TEMP")![0]!).values).toEqual({ TEMP: 9 });
   const point = formatTelemetry(streams.get("FLW")![0]!);
   expect(point.values).toEqual({ FLW_ORIGINAL: 4 });
   expect(point.sample.wire).toEqual(row);

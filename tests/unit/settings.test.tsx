@@ -60,7 +60,7 @@ it("restores legacy numbers, booleans, aliases and partial nested objects includ
   put("INIT_DATES", { from: 0, to: 999 });
   put("BACKUP_PER", 86400000);
   expect(readSettings()).toMatchObject({
-    units: { TEMP: "°F", TMP: "°F", PRS: "Bar", FLW: "L/min" },
+    units: { TEMP: "°F", PRS: "Bar", FLW: "L/min" },
     custom: { PRS: true, EC: false, TEMP: false },
     period: 1200,
     backup: 86400000,
@@ -160,14 +160,14 @@ it("keeps runtime edits across unrelated saves, and saves a tab without persisti
   store.save({ ...store.getDefaults(), custom: { ...store.getDefaults().custom, EC: true } });
   expect(store.getCurrent()).toMatchObject({
     custom: { TEMP: true, EC: true },
-    units: { TEMP: "°F", TMP: "°F" },
+    units: { TEMP: "°F" },
     isStatic: true,
     period: 300,
   });
   store.saveTab("TEMP");
   expect(readSettings()).toMatchObject({
     custom: { TEMP: true, EC: true },
-    units: { TEMP: "°F", TMP: "°F" },
+    units: { TEMP: "°F" },
     isStatic: false,
     period: 300,
   });
@@ -191,7 +191,7 @@ it("applies static defaults and retains mode over board changes, with no storage
     expect(session.getTelemetry()).toMatchObject({
       mode: "static",
       periodMs: 300000,
-      units: { TMP: "°F" },
+      units: { TEMP: "°F" },
     });
     const data = { BOARD_ID: "002", propNames: ["TEMP"], TEMP: 10, ts: 9000 };
     const board = { boardId: "002" };
@@ -208,10 +208,10 @@ it("applies static defaults and retains mode over board changes, with no storage
     expect(write).not.toHaveBeenCalled();
     const display = () => session.read(board, "TEMP").display;
     expect(display().length).toBeGreaterThan(1500);
-    expect(display()[0]?.point.values.TMP).toBe(50);
+    expect(display()[0]?.point.values.TEMP).toBe(50);
     store.save({ ...changeUnit(store.getDefaults(), "TEMP", "°C"), period: 60 });
     expect(session.getTelemetry()).toMatchObject({ mode: "live", periodMs: 60000 });
-    expect(display()[0]?.point.values.TMP).toBe(10);
+    expect(display()[0]?.point.values.TEMP).toBe(10);
   } finally {
     disconnect();
     session.dispose();

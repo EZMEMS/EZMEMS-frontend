@@ -1,0 +1,159 @@
+import { useMemo, useState } from "react";
+import { HierarchyPanel } from "../HierarchyTree/HierarchyTree";
+import { useHierarchy } from "../HierarchyTree/useHierarchy";
+import { useConnections, useSocketSession } from "../WSMgr";
+import { useAuth } from "../../context/AuthContext";
+import { useSetting, useSettingsStore } from "../../context/SettingsContext";
+import { createChartHistory, type ChartHistory } from "../../svc/chartHistory";
+import { statusOf } from "../../utils/hierarchy";
+import { tabs, tile, useChartData, type Tab } from "../../utils/hooks/useChartData";
+import { TabsNavIcon } from "../IconComponents/TabsNavIcon";
+import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
+import { TelemetryFilters } from "./TelemetryFilters";
+import unselected from "../../../resources/images/telemetry/schema_notSelected.png";
+import disconnected from "../../../resources/images/telemetry/schema_notInserted.png";
+import "./TelemetryLayout.css";
+
+const statuses = {
+  CONNECTED: ["check", "State: OK"],
+  OUTSERTED: ["warning", "Not inserted"],
+  UNCONNECTED: ["error", "Not connected"],
+  ERROR: ["error", "Not connected"],
+  WAITING: ["warning", "Loading..."],
+} as const;
+function Placeholder({
+  text,
+  history,
+  waiting = false,
+}: {
+  text: string;
+  history?: () => void;
+  waiting?: boolean;
+}) {
+  return (
+    <div className="telemetry-placeholder" role="status">
+      <img src={history || waiting ? disconnected : unselected} alt="" />
+      <p>{text}</p>
+      {history && (
+        <button onClick={history}>
+          <TelemetryIcon name="list" />
+          History
+        </button>
+      )}
+    </div>
+  );
+}
+function ChartArea({
+  boardId,
+  tab,
+  cache,
+  offline,
+  history,
+}: {
+  boardId: string;
+  tab: Tab;
+  cache: ChartHistory;
+  offline: boolean;
+  history: () => void;
+}) {
+  const chart = useChartData(boardId, tab, cache);
+  const isStatic = useSetting("isStatic");
+  const connections = useConnections();
+  if (offline && (!isStatic || tile(tab.id)))
+    return (
+      <Placeholder
+        text="Multisnesor not inserted or Docking Station not connected. Only Telemetry history is available."
+        history={history}
+      />
+    );
+  if (chart.isLoading)
+    return <div className="chart-loader" role="status" aria-label="Loading..." />;
+  if (chart.error) return <div role="alert">{chart.error}</div>;
+  if (chart.isNoData) {
+    if (isStatic) return <Placeholder text="NO DATA FOUND" />;
+    return (
+      <Placeholder
+        waiting
+        text={
+          connections?.live.phase === "open"
+            ? "Waiting for telemetry..."
+            : "Telemetry socket unavailable"
+        }
+      />
+    );
+  }
+  return <div className="chart-space" data-view={tab.id} data-time-format={chart.timeFormat} />;
+}
+
+export function TelemetryLayout() {
+  const tree = useHierarchy();
+  const { selected, boards } = tree;
+  const session = useSocketSession();
+  const connections = useConnections();
+  const auth = useAuth();
+  const cache = useMemo(() => createChartHistory(auth), [auth, session]);
+  const store = useSettingsStore();
+  const [tab, changeTab] = useState(tabs[0]!);
+  const info = selected ? boards?.get(selected) : undefined;
+  const connected = connections?.connectivity.phase === "open";
+  const status = connected ? (statusOf(info) ?? (info ? "WAITING" : "UNCONNECTED")) : "UNCONNECTED";
+  const [icon, label] = statuses[status];
+  function history() {
+    if (tile(tab.id)) changeTab(tabs.find((t) => t.id === "list")!);
+    store.update({ isStatic: true });
+  }
+  return (
+    <div className="telemetry-layout">
+      <HierarchyPanel {...tree} />
+      <main className="telemetry-main">
+        <header className="telemetry-header">
+          {selected ? (
+            <>
+              <h2>Docking station {selected}</h2>
+              <p
+                className={status === "CONNECTED" ? "success" : ""}
+                title={connected ? label : "Connectivity socket unavailable"}
+              >
+                <TelemetryIcon name={icon} />
+                {label}
+              </p>
+            </>
+          ) : null}
+          <nav aria-label="Telemetry">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                aria-label={t.title}
+                title={t.title}
+                aria-pressed={t === tab}
+                onClick={() => changeTab(t)}
+              >
+                <TabsNavIcon name={t.id} />
+              </button>
+            ))}
+          </nav>
+        </header>
+        {!selected ? (
+          <Placeholder text="Select a Docking Station or Multisensor to get started." />
+        ) : (
+          <section
+            className={
+              tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
+            }
+          >
+            {tab.id !== "grid" && tab.id !== "compact" && (
+              <TelemetryFilters key={tab.id} id={tab.id} boardId={selected} />
+            )}
+            <ChartArea
+              boardId={selected}
+              tab={tab}
+              cache={cache}
+              offline={status !== "CONNECTED"}
+              history={history}
+            />
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

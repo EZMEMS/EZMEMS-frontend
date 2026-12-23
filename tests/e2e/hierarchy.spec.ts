@@ -24,6 +24,8 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
     if (url.origin === baseURL) {
       if (path === "/" || path.startsWith("/assets/") || path === "/emFavicon.png")
         return route.continue();
+      if (path === "/api/telemetry/get" && req.method() === "GET")
+        return route.fulfill({ json: { results: {} } });
       const respond = (data: unknown) => route.fulfill({ json: { data } });
       if (path === "/api/admin/getNewSessionUUID") return respond({ sessionUUID: "fixture" });
       if (path === "/api/admin/getSensorTypes") return respond({});
@@ -84,10 +86,10 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
     { BOARD_ID: "00009012", ts: now - 120000, SENSOR_CONNECTED: true },
   ];
   connectivity!.send(JSON.stringify({ boardInfo: [first, ...others] }));
-  await expect(page.getByText("0000ABCD")).toBeVisible();
+  await expect(page.locator(".device-hierarchy").getByText("0000ABCD")).toBeVisible();
   await expect(page.locator(".active.node")).toHaveCount(0);
   await capture("populated");
-  await page.getByText("00001234").click();
+  await page.locator(".device-hierarchy").getByText("00001234").click();
   await expect.poll(() => sent).toEqual(['{"boardId":"00001234"}']);
   await capture("selected");
   await page.getByText("Line A").click();
@@ -104,15 +106,15 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   await expect(page.locator(".tree-wrapper")).toBeHidden();
   await page.locator(".hierarchy_toggler").click();
   await live[0]!.close({ code: 1012 });
-  await page.getByText("00003456").click();
+  await page.locator(".device-hierarchy").getByText("00003456").click();
   await expect.poll(() => sent.at(-1)).toBe('{"boardId":"00003456"}');
   await expect(page.locator(".active.node")).toContainText("Unknown");
-  await page.getByText("00001234").click();
+  await page.locator(".device-hierarchy").getByText("00001234").click();
   connectivity!.send(
     JSON.stringify({ boardInfo: [{ ...first, ts: now + 1, SENSOR_CONNECTED: false }, ...others] }),
   );
   await expect(page.locator(".active.node")).toContainText("Not inserted");
-  await page.getByText("00009012").click();
+  await page.locator(".device-hierarchy").getByText("00009012").click();
   await expect(page.locator(".active.node")).toContainText("Not connected");
   await page.getByRole("button", { name: "Dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

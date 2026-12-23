@@ -20,6 +20,8 @@ Updated 2026-12-23. Use this with the [source trace](telemetry-audit.md) and [op
 
 ### Confirmed follow-up
 
+- TEMP is canonical for temperature throughout. Read TMP solely for legacy preferences. TEMP takes precedence when both are valid.
+
 - Numeric averaging is parameter-specific. [Dictionary defaults](averaging-defaults.json) derive from code where available. [Assumptions](architecture.md#parameter-specific-averaging) are provisional.
 - Historical data remains accessible for unreachable devices. Hide device controls and prohibit commands while unreachable.
 - ABS excludes NTU-only commands even if a shared workflow previously triggered them. Spectrum offsets are unfinished upstream and deferred.

@@ -7,7 +7,7 @@ export interface RangeQuery {
   tsFrom: number;
   tsUntil: number;
 }
-interface Query extends RangeQuery {
+export interface Query extends RangeQuery {
   propNames: readonly Property[] | Property | null;
   limit: number;
   props?: string;

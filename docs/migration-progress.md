@@ -1,5 +1,19 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 6 checkpoint and pause
+
+M14 implementation 1dc2685 on phase6. Isolated ABS/Renolit rerun passed 111/111 without worker warnings. All four NTU/ABS × default/Renolit production builds passed four intercepted Chrome tests each. Confirmed 36 ignored 1920×1080 PNGs under review/m14 and inspected representative NTU and ABS states. No original runtime comparison, live backend, legacy tests or hardware. Hardware skipped separately.
+
+Next assignment M15 + M16 together with shared tile fixtures and distinct checkpoints. Follow with M18 then M17, M19 then M20. Preserve Q13 boundary uncertainty, Q16 mode and blank-bound questions, Q04 spectrum deferral and Q10 visual review. Pause before M15. No merge or push.
+
+## 2026-12-23 • Phase 6 M14 implementation
+
+Created phase6 from clean local main 2a3f7df containing Phase 5 a3142ba. Targeted read-only inspection of rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No merge, push or reference changes.
+
+- [M14](architecture.md#m14-telemetry-and-history) implements TelemetryLayout, variant tabs, filters, live backfill, static ranges, cache, cancellation and offline history. D26 closes TEMP precedence in Q16. D27 preserves Q13. Chart, model, legend, recording and offset work remains in later phases. Native selectors and date-time editor differ visually. No original runtime or visual parity claim.
+- Node 26.15.1. Corrected initial TypeScript narrowing, status and DOM title errors. First Chrome telemetry test missed the wrapped Period select, fixed with role-based lookup. npm run check passed strict types, ESLint, Prettier and 111 NTU tests in 15 files. ABS passed 111 with three worker termination warnings during concurrent browser validation. Three-worker configuration unchanged.
+- 2,000 mock frames across 20 batches caused zero extra renders of the connections, hierarchy data and period probe and zero extra HTTP requests. Repeated reads of an unchanged 151-point series went from 100 new arrays per 100 reads to zero. Duplicate static readers shared one request. No live services or hardware tests. Next finish production matrix and isolated ABS rerun.
+
 ## 2026-12-23 • Phase 5 checkpoint and pause
 
 M13 implemented in 4238615 on phase5 from clean merged main 8b80969, containing phase4 906250a with identical tree. Verified origin and pushed the requested phase4 backup, already up to date. No phase5 push or main merge. Reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c inspected through read-only Git.
