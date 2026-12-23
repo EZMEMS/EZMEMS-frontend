@@ -19,7 +19,7 @@ export interface Connections {
   subscribedBoard: string | null;
 }
 
-type BoardInfo = ReturnType<typeof connectivityRows>[number];
+export type BoardInfo = ReturnType<typeof connectivityRows>[number];
 type Boards = ReadonlyMap<string, BoardInfo>;
 function sameBoard(a: BoardInfo | undefined, b: BoardInfo) {
   if (!a || a.fresh !== b.fresh) return false;
@@ -53,12 +53,42 @@ export function createSocketSession(
     subscribedBoard: null,
   };
   let boards: Boards = new Map();
+  const lastKnown = new Map<string, BoardInfo>();
+  const listed = new Set<string>();
+  let pending: AbortController | undefined;
+  function canCommand(id: string) {
+    const row = boards.get(id);
+    return (
+      !disposed &&
+      connections.requestedBoard === id &&
+      ids.includes(id) &&
+      connections.connectivity.phase === "open" &&
+      connections.live.phase === "open" &&
+      row?.fresh === true &&
+      epochMs(row.serverReceivedTimestamp) &&
+      Date.now() - row.serverReceivedTimestamp < freshnessMs &&
+      row.sensorConnected === true &&
+      typeof row.wire.SENSOR_ID === "number" &&
+      Number.isSafeInteger(row.wire.SENSOR_ID) &&
+      row.wire.SENSOR_ID > 0 &&
+      row.wire.SENSOR_ID !== 0xffffffff &&
+      auth.isAuthenticated &&
+      auth.can("device-command")
+    );
+  }
+  function cancelCommands() {
+    const previous = pending;
+    pending = undefined;
+    previous?.abort();
+  }
   let ids: string[] = [];
   let poll: number | undefined;
   let expiry: number | undefined;
   let disposed = false;
 
   function notify() {
+    if (pending && (!connections.requestedBoard || !canCommand(connections.requestedBoard)))
+      cancelCommands();
     for (const listener of listeners) listener();
   }
   function dispatch(action: Action) {
@@ -69,10 +99,30 @@ export function createSocketSession(
   function updateBoards(message: Wire) {
     if (!Array.isArray(message.boardInfo)) return;
     const now = Date.now();
-    const rows = connectivityRows(message, now);
-    if (message.boardInfo.length && !rows.length) return;
-    if (boards.size === rows.length && rows.every((row) => sameBoard(boards.get(row.boardId), row)))
-      return;
+    const incoming = connectivityRows(message, now);
+    if (message.boardInfo.length && !incoming.length) return;
+    const rows: BoardInfo[] = [];
+    for (const row of incoming) {
+      const previous = lastKnown.get(row.boardId);
+      const current = boards.get(row.boardId);
+      if (
+        previous &&
+        epochMs(previous.serverReceivedTimestamp) &&
+        epochMs(row.serverReceivedTimestamp) &&
+        row.serverReceivedTimestamp < previous.serverReceivedTimestamp
+      ) {
+        if (current) rows.push(current);
+        continue;
+      }
+      if (epochMs(row.serverReceivedTimestamp)) lastKnown.set(row.boardId, row);
+      if (
+        connections.requestedBoard === row.boardId &&
+        current?.wire.SENSOR_ID !== row.wire.SENSOR_ID
+      )
+        cancelCommands();
+      rows.push(current && sameBoard(current, row) ? current : row);
+    }
+    if (boards.size === rows.length && rows.every((row) => boards.get(row.boardId) === row)) return;
     boards = new Map(rows.map((row) => [row.boardId, row]));
     scheduleExpiry(now);
     notify();
@@ -154,6 +204,7 @@ export function createSocketSession(
   function selectBoard(id: string | null) {
     if (disposed || connections.requestedBoard === id || (id !== null && !boardId(id))) return;
     const wasSubscribed = connections.subscribedBoard !== null;
+    cancelCommands();
     connections = { ...connections, requestedBoard: id, subscribedBoard: null };
     telemetry.dispatch({ type: "select", selection: id === null ? null : { boardId: id } });
     if (id === null && wasSubscribed) {
@@ -180,14 +231,42 @@ export function createSocketSession(
   connectivity.start(navigator.onLine);
   live.start(navigator.onLine);
 
+  function runCommand(id: string, action: (signal: AbortSignal) => void) {
+    if (!canCommand(id)) return false;
+    pending ??= new AbortController();
+    action(pending.signal);
+    return true;
+  }
   return {
     selectBoard,
+    canCommand,
+    runCommand,
+    // Delayed controls must dispatch through this guard again at execution time.
+    scheduleCommand(id: string, delay: number, action: (signal: AbortSignal) => void) {
+      return runCommand(id, (signal) => {
+        const cancel = () => window.clearTimeout(timer);
+        const timer = window.setTimeout(() => {
+          signal.removeEventListener("abort", cancel);
+          if (!signal.aborted) runCommand(id, action);
+        }, delay);
+        signal.addEventListener("abort", cancel, { once: true });
+      });
+    },
+    lastReport: (id: string) => lastKnown.get(id)?.wire,
+    // An authoritative removal supersedes socket discovery for this session.
+    rememberListedBoards(stations: readonly { id: string }[]) {
+      for (const station of stations) listed.add(station.id);
+    },
+    wasListed: (id: string) => listed.has(id),
     setPollingBoards(next: readonly string[]) {
       if (disposed) return;
       const valid = next.filter(boardId);
       if (valid.length === ids.length && valid.every((id, i) => id === ids[i])) return;
       ids = valid;
+      if (pending && connections.requestedBoard && !canCommand(connections.requestedBoard))
+        cancelCommands();
       restorePolling();
+      notify();
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -211,6 +290,7 @@ export function createSocketSession(
     dispose() {
       if (disposed) return;
       disposed = true;
+      cancelCommands();
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
       window.removeEventListener("pageshow", resume);

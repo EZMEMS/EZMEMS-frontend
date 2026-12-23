@@ -22,9 +22,10 @@ test("production shell uses the selected build and keeps routing independent of 
       return;
     }
     channels[name]++;
-    socket.onMessage(() =>
-      unexpected.push("unexpected subscription without hierarchy or selection"),
-    );
+    socket.onMessage((message) => {
+      if (name !== "connectivity" || message !== '["001"]')
+        unexpected.push("unexpected subscription");
+    });
     if (name === "connectivity") {
       socket.send("{");
       socket.send(
@@ -39,6 +40,18 @@ test("production shell uses the selected build and keeps routing independent of 
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
+    if (
+      url.origin === baseURL &&
+      path === "/api/admin/getSensorGroupHierarchyById" &&
+      route.request().method() === "POST"
+    )
+      return route.fulfill({ json: { data: { assetHierarchy: [] } } });
+    if (
+      url.origin === baseURL &&
+      path === "/api/admin/getMyBoards" &&
+      route.request().method() === "GET"
+    )
+      return route.fulfill({ json: { data: { boards: [{ id: "001" }] } } });
     if (route.request().method() === "GET" && url.origin === baseURL) {
       if (path === "/api/admin/getNewSessionUUID" || path === "/api/admin/getSensorTypes") {
         calls.push(path);
