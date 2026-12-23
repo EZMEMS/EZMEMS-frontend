@@ -44,3 +44,5 @@ Base 95089a3, reference rewrite-reference 074105bd unchanged. M06 transport impl
 M06 commit 5f185a3. M08 implemented ordered variant registries, flags, units, precision, channels, inverse and static lists. Q01 preserved as coded. npm run check passed 34 tests. Builds pending final matrix. Next M09.
 
 M08 commit 9c5bf0f. M09 processing implemented against reference formatting, gap and ordering paths. npm run check passed 42 tests. Synthetic clock and identity assumptions only. Q12/Q13 wire verification pending. Next M10.
+
+M09 commit 0da60f5. M10 partial. Dictionary validation, sparse preferences, averaging and TEMP buckets passed npm run check (48 tests) after correcting the initial registry type error. Positive/nonnegative settings capped at signed 32-bit maximum as an implementation bound. Next reducer, retention and replay.
