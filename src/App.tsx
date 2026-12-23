@@ -1,3 +1,4 @@
+import { WSMgr } from "./components/WSMgr";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { AppHeader, navigation } from "./components/AppHeader/AppHeader";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -10,19 +11,21 @@ export function App() {
     <ErrorBoundary>
       <AuthProvider>
         <UserContextProvider>
-          <ThemeWrapper>
-            <HashRouter>
-              <AppHeader />
-              <Routes>
-                {/* Keep the original shell until individual feature routes are ported. */}
-                <Route path="/" element={null} />
-                {navigation.map(({ path }) => (
-                  <Route key={path} path={path} element={null} />
-                ))}
-                <Route path="*" element={null} />
-              </Routes>
-            </HashRouter>
-          </ThemeWrapper>
+          <WSMgr>
+            <ThemeWrapper>
+              <HashRouter>
+                <AppHeader />
+                <Routes>
+                  {/* Keep the original shell until individual feature routes are ported. */}
+                  <Route path="/" element={null} />
+                  {navigation.map(({ path }) => (
+                    <Route key={path} path={path} element={null} />
+                  ))}
+                  <Route path="*" element={null} />
+                </Routes>
+              </HashRouter>
+            </ThemeWrapper>
+          </WSMgr>
         </UserContextProvider>
       </AuthProvider>
     </ErrorBoundary>

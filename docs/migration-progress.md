@@ -64,3 +64,5 @@ Applied owner captures and D18–D21 before committing the reducer. Removed prov
 ## 2026-12-23 • Phase 3 transport milestone
 
 phase3 from 452694b (identical tree to merged main c1ec306). Reference rewrite-reference 074105bd unchanged. M11 partial. Added channel ownership, token reacquisition with optional cancellation, attempt deadlines, retry and cleanup. First typecheck flagged ES2024 test helper on ES2023 target. Replaced helper, then npm run check passed 74 tests. Next session subscriptions, polling, React lifecycle, stress and production validation. No live services or hardware.
+
+M11 channel milestone 14cc2e0. Wired WSMgr to the authenticated app and Phase 2 store. Added selection, polling, receipt expiry and isolated alert delivery. npm run check passed 82 tests including mounted StrictMode replay and 250 dual-channel recovery cycles. NTU default production Chrome smoke passed with intercepted restart and reload. Next validate auth replacement, final variant matrix and documentation.

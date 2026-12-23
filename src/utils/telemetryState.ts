@@ -27,7 +27,7 @@ export type Action =
   | { type: "mode"; mode: State["mode"] }
   | { type: "period"; periodMs: number }
   | { type: "units"; units: Units }
-  | { type: "reset" | "refresh" }
+  | { type: "reset" | "refresh" | "resetPending" }
   | { type: "history"; generation: number; results: unknown }
   | { type: "live"; generation: number; wire: unknown };
 
@@ -242,12 +242,13 @@ export function createTelemetryStore(options: {
         return state.mode === action.mode ? state : reset({ ...state, mode: action.mode });
       case "reset":
         return reset(state);
+      case "resetPending":
       case "refresh":
         for (const s of streams.values()) {
           s.pending = [];
           s.rule = null;
         }
-        return { ...state, generation: state.generation + 1 };
+        return action.type === "refresh" ? { ...state, generation: state.generation + 1 } : state;
       case "period": {
         const periodMs = validatePeriod(action.periodMs);
         if (state.updatedTS !== null) prune(state.updatedTS, periodMs);
