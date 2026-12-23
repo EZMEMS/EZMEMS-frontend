@@ -42,3 +42,5 @@ Record date, destination branch and revision if available, reference SHA, comple
 Base 95089a3, reference rewrite-reference 074105bd unchanged. M06 transport implemented. History retains the envelope and browser range inputs. Recording POST and telemetry GET preserve opaque bytes. Q09 remains open. Stop clears UI activity only, stale completions cannot overwrite stop status. Failure retains the source active flag until stop or retry. No backup or export format changes. Initial npm run check passed 31 tests. No live or hardware tests. Next M08.
 
 M06 commit 5f185a3. M08 implemented ordered variant registries, flags, units, precision, channels, inverse and static lists. Q01 preserved as coded. npm run check passed 34 tests. Builds pending final matrix. Next M09.
+
+M08 commit 9c5bf0f. M09 processing implemented against reference formatting, gap and ordering paths. npm run check passed 42 tests. Synthetic clock and identity assumptions only. Q12/Q13 wire verification pending. Next M10.

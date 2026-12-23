@@ -34,3 +34,8 @@
 - P01 Retain reducer/context, service modules, existing styling and chart approach. Use a typed build profile and explicit import map. See [architecture](architecture.md).
 - P02 Characterize raw telemetry, ordering, conversions and transport envelopes before UI work. Track independent parity for each build, using simulated hardware states.
 - P03 Keep direct-only routes in scope assessment. Resolve [questions](pending-questions.md) before excluding or exposing functionality. No decision yet on old links, numeric corrections or dormant controls.
+
+## Phase 2 implementation boundaries
+
+- Q12 accepts unambiguous scalar or plural property names. Reject conflicting live envelopes. Keep FLW_MEAN as displayed and FLW_COMP separate. Preserve exact board and source IDs, using explicit context for missing history identity. Unidentified streams stay separate from identified ones. SENSOR_ID in synthetic fixtures is provisional. No controller masks.
+- Q13 keeps original wire values. Only finite numbers within the safe magnitude enter device ordering, preserving fractions. No parsing of clock strings. Missing device time excludes a sample from timed processing. Scalar invalid data produces NaN for chart gaps, spectra use null. Empty strings and booleans are treated as missing to avoid false zeroes. Device-axis durations require millisecond inputs. No server-time fallback or cross-channel alignment.
