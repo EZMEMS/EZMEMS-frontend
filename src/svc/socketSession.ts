@@ -19,7 +19,16 @@ export interface Connections {
   subscribedBoard: string | null;
 }
 
-type Boards = ReadonlyMap<string, ReturnType<typeof connectivityRows>[number]>;
+type BoardInfo = ReturnType<typeof connectivityRows>[number];
+type Boards = ReadonlyMap<string, BoardInfo>;
+function sameBoard(a: BoardInfo | undefined, b: BoardInfo) {
+  if (!a || a.fresh !== b.fresh) return false;
+  const keys = Object.keys(a.wire);
+  return (
+    keys.length === Object.keys(b.wire).length &&
+    keys.every((key) => Object.hasOwn(b.wire, key) && a.wire[key] === b.wire[key])
+  );
+}
 type AlertListener = (alert: Wire) => void;
 type ConsumerAction = Exclude<Action, { type: "live" | "select" }>;
 export type SocketSession = ReturnType<typeof createSocketSession>;
@@ -62,6 +71,8 @@ export function createSocketSession(
     const now = Date.now();
     const rows = connectivityRows(message, now);
     if (message.boardInfo.length && !rows.length) return;
+    if (boards.size === rows.length && rows.every((row) => sameBoard(boards.get(row.boardId), row)))
+      return;
     boards = new Map(rows.map((row) => [row.boardId, row]));
     scheduleExpiry(now);
     notify();
@@ -79,7 +90,7 @@ export function createSocketSession(
   function expire() {
     if (disposed) return;
     const now = Date.now();
-    let changed: Map<string, ReturnType<typeof connectivityRows>[number]> | undefined;
+    let changed: Map<string, BoardInfo> | undefined;
     for (const [id, row] of boards) {
       if (
         row.fresh &&

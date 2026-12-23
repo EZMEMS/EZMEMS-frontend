@@ -46,6 +46,7 @@ export function createSocketChannel(options: Options) {
   let timer: number | undefined;
   let online = true;
   let credentials: AbortController | undefined;
+  let deadline = 0;
   function change(next: ChannelState) {
     state = next;
     options.onState(next);
@@ -136,6 +137,7 @@ export function createSocketChannel(options: Options) {
     if (!options.auth.isAuthenticated) return change({ phase: "denied" });
     if (!online) return change({ phase: "offline" });
     const id = generation;
+    deadline = Date.now() + policy.connectMs;
     timer = window.setTimeout(() => {
       if (id === generation) fail();
     }, policy.connectMs);
@@ -158,6 +160,8 @@ export function createSocketChannel(options: Options) {
       online = isOnline;
       if (state.phase === "stopped" || state.phase === "denied") return;
       if (socket && socket.readyState >= 2) return fail();
+      if (state.phase === "connecting" && Date.now() >= deadline && socket?.readyState !== 1)
+        return fail();
       if (!online && state.phase === "retrying") {
         release();
         change({ phase: "offline" });

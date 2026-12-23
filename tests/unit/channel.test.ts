@@ -163,3 +163,27 @@ it("pauses retries offline and recovers a closed socket on wake without replacin
   expect(sockets).toHaveLength(2);
   channel.stop();
 });
+it("recovers a constructor failure and an overdue handshake after sleep", async () => {
+  const { channel, sockets, onState } = setup();
+  const Working = WebSocket;
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      constructor() {
+        throw Error();
+      }
+    },
+  );
+  await tick();
+  expect(onState).toHaveBeenLastCalledWith({ phase: "retrying", retryAt: Date.now() + 900 });
+  vi.stubGlobal("WebSocket", Working);
+  await tick(900);
+  vi.setSystemTime(Date.now() + 600000);
+  channel.resume(true);
+  expect(sockets[0]!.handlers).toBe(0);
+  await tick(1800);
+  expect(sockets).toHaveLength(2);
+  sockets[1]!.open();
+  expect(onState).toHaveBeenLastCalledWith({ phase: "open" });
+  channel.stop();
+});

@@ -15,8 +15,9 @@ export function connectivityRows(message: unknown, nowMs: number) {
     return {
       wire,
       boardId: id,
-      boardStatus: wire.BOARD_STATUS,
-      sensorConnected: wire.SENSOR_CONNECTED,
+      boardStatus: typeof wire.BOARD_STATUS === "number" ? wire.BOARD_STATUS : undefined,
+      sensorConnected:
+        typeof wire.SENSOR_CONNECTED === "boolean" ? wire.SENSOR_CONNECTED : undefined,
       serverReceivedTimestamp: receipt,
       fresh: epochMs(receipt) && nowMs - receipt < freshnessMs,
     };

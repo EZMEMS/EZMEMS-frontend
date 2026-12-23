@@ -226,3 +226,18 @@ it("survives 250 dual-channel disconnect cycles without accumulating resources o
   expect(sockets.every((s) => s.handlers === 0 && s.readyState === 3)).toBe(true);
   expect(vi.getTimerCount()).toBe(0);
 });
+it("keeps repeated polls stable and leaves malformed hardware fields unknown", async () => {
+  const { c } = await setup();
+  c.open();
+  const notify = vi.fn();
+  session.subscribe(notify);
+  const wire = { BOARD_ID: "001", SENSOR_CONNECTED: "no", BOARD_STATUS: "bad", ts: Date.now() };
+  c.receive({ boardInfo: [wire] });
+  c.receive({ boardInfo: [wire] });
+  expect(notify).toHaveBeenCalledTimes(1);
+  expect(session.getBoards().get("001")).toMatchObject({
+    sensorConnected: undefined,
+    boardStatus: undefined,
+    wire,
+  });
+});

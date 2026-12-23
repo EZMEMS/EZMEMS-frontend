@@ -11,7 +11,7 @@ import {
 } from "../../src/components/WSMgr";
 import { AuthProvider } from "../../src/context/AuthContext";
 import { onPrem } from "../../src/context/onPrem";
-import { UserContext } from "../../src/UserContext";
+import { UserContext, UserContextProvider } from "../../src/UserContext";
 import { mockSockets } from "./mockSockets";
 
 // Observe the real provider through a consumer where feature screens will mount.
@@ -140,4 +140,36 @@ it("suspends without auth or session and closes superseded session sockets", asy
   ui.rerender(tree("b", false));
   expect(sockets.every((ws) => ws.readyState === 3)).toBe(true);
   expect(owner).toBeNull();
+});
+
+it("never requests new credentials for the previous adapter's session", async () => {
+  const { paths, sockets } = mockSockets();
+  const next = { ...onPrem, getAccessTokenSilently: vi.fn(onPrem.getAccessTokenSilently) };
+  for (const id of ["original", "replacement"])
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ data: { sessionUUID: id } }))
+      .mockResolvedValueOnce(Response.json({ data: {} }));
+  function tree(adapter: typeof onPrem) {
+    return (
+      <AuthProvider adapter={adapter}>
+        <UserContextProvider>
+          <WSMgr>
+            <ConnectionProbe />
+          </WSMgr>
+        </UserContextProvider>
+      </AuthProvider>
+    );
+  }
+  const ui = render(tree(onPrem));
+  await waitFor(() => expect(paths).toHaveLength(2));
+  ui.rerender(tree(next));
+  expect(owner).toBeNull();
+  expect(sockets.every((socket) => socket.handlers === 0)).toBe(true);
+  await waitFor(() => expect(paths).toHaveLength(4));
+  expect(paths.slice(2)).toEqual([
+    "/api/telemetry/connectivity/replacement",
+    "/api/telemetry/live/replacement",
+  ]);
+  expect(next.getAccessTokenSilently).toHaveBeenCalledTimes(2);
+  ui.unmount();
 });

@@ -6,7 +6,7 @@ Static findings at [baseline](source-baseline.md). No runtime failures asserted.
 |---|---|---|
 | I01 | Legacy placeholder descriptions predate SpectrumTile and current 14/8 property lists. | Q01 compare actual tab and list behavior |
 | I02 | telemetryBuffer.js returns batches. processSensorData.js averages later. averageTelemetryRows.js includes timestamps and unrelated fields. | D11 use the property dictionary and retain raw clock pairs |
-| I03 | WSMgr.jsx reconnects connectivity without onmessage, retries only unclean 1006, no explicit session socket cleanup. Selected board effect lacks wsTelemetry dependency. | D12 repair both socket lifecycles including late opens and repeated mounts |
+| I03 | WSMgr.jsx reconnects connectivity without onmessage, retries only unclean 1006, no explicit session socket cleanup. Selected board effect lacks wsTelemetry dependency. | D12 implemented in M11. Deterministic dual-channel restart, late open, remount and resource tests passed. Deployed behavior remains unverified |
 | I04 | SpectrumOffsetModal.jsx Apply branches do no work and reset references accessToken without local binding. Priming still targets NTU optical properties in ABS. | D13 defer spectrum offsets and exclude NTU-only commands from ABS |
 | I05 | GeneralView uses mask 0xf and DvcMngrMonitor 0xff. checkSensorInserted accepts connected, status uses ts or UT64 by caller. ID normalization differs between tree and transport. | Q05 compare sentinel, stale timestamps, mixed IDs and firmware |
 | I06 | common.getBrand can treat an unbranded route as brand. AppLogo points to an unmatched root. | Q06 test direct entry, refresh, logo and old bookmarks |
@@ -15,7 +15,7 @@ Static findings at [baseline](source-baseline.md). No runtime failures asserted.
 | I09 | useTelemetryDownloader passes signal but telemetryMgmt.downloadTelemetry does not forward it. Hook defaults xlsx, service fallback csv.gz, recording caller zip. Auto backup writes sample text. | Q09 inspect mock filenames, cancellation and intended backup behavior |
 | I10 | NodeManagementForm invokes asset changes without awaiting completion. HierarchyTree changes refs before async marker/alert reads complete. | Simulate delayed failures and rapid switching before deciding on fixes |
 | I11 | DeviceHierarchyMgmt calls SensorMgmtSvc.c2dMsg while the current method lives on telemetrySvc. Legacy diagnostics and SvcDev include side effects. | Q07 review direct links without running diagnostics |
-| I12 | WSMgr logs entire socket events. Service URLs include authentication data. Some catches discard errors. | Exclude sensitive fields from all output. Test error UI with synthetic failures |
+| I12 | WSMgr logs entire socket events. Service URLs include authentication data. Some catches discard errors. | M11 avoids socket and credential logging. Browser transport diagnostics remain outside app control |
 
 ## Additional findings from 2026-12-23
 
@@ -29,3 +29,8 @@ Static findings at [baseline](source-baseline.md). No runtime failures asserted.
 ## Performance hypotheses
 
 No measured bottlenecks in this offline audit. Telemetry.jsx iterates connectivity IDs around full hierarchy resets and repeated board scans, and hydrates sequentially on location changes. Profile realistic board counts and repeated navigation. processSensorData filters stored series per flush, live arrays prepend, useListViewGraphData joins and scans timestamps, useSpectrumData sorts per-channel maps. Measure heap, commit frequency, dropped frames, conversion time and retained points across short and long periods. Include Three.js resource disposal and resize. Compare identical fixture replays before and after any proposed optimization. Require matching samples, timing semantics, axes, tooltips and screenshots.
+
+## M11 deployment checks
+
+- I18 Browser WebSocket errors may hide handshake rejection behind 1006. M11 applies capped retries to opaque failures. Confirm private authorization close codes and session survival across backend restart under Q14. No synthetic heartbeat or automatic new session request on disconnect.
+- I19 M11 receives exact string board IDs per D18. Check hierarchy prefixes against captured polling and live subscription requests before M12 integration. Keep any required formatting at the operation boundary.
