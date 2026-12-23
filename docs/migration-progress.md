@@ -1,5 +1,15 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 4 checkpoint and pause
+
+M12 implemented and mock-validated in 8d901d3 on phase4 from clean phase3 a6efd90. Verified destination fetch and push URL. First sandboxed push could not connect, approved phase3 backup push returned Everything up-to-date. Protected destination index required scoped Git permission. No phase4 push or main merge. Targeted read-only reference review at rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c.
+
+- [Hierarchy and connectivity](architecture.md#phase-4-hierarchy-and-connectivity) covers asset and station loading, filters, group indicators, sensor identity and lifespan, expansion, selection, recovery, polling, stale receipt handling and offline history. D22 and D23 document deliberate differences and conservative command gating. Controls and delayed dispatch use the same eligibility checks. History tested through store integration. No future screens, device operations, marker requests, recording or alert badges implemented.
+- Node 26.15.1. An early test helper used Promise.withResolvers outside ES2023 and was replaced. One npm run check invocation timed out starting all 12 Vitest workers before tests ran. Separate final npm run check passed type checking, ESLint, formatting and 91/91 NTU tests. APP_VARIANT=Absorbance npm test with three workers passed 91/91. Both used all 12 files.
+- npm run test:e2e across NTU and ABS × default and Renolit passed four production builds and eight Chrome test executions. HTTP and WebSockets intercepted. Includes reconnect, switching to a board without a report, filtering and scrolling to station 250. Sixteen ignored screenshots under review/m12/ with populated, selected, disconnected and empty states per build. Reviewed light and dark captures. No runtime reference screenshot, so visual equivalence remains unverified. See [owner review](known-issues.md#m12-owner-review).
+- StrictMode React Profiler fixture with one station measured zero hierarchy commits for 200 live frames and 20 commits for 20 alternating insertion updates. Neither stream triggered hierarchy reconstruction or additional requests beyond the two initial hierarchy calls. Separate 5,000-station, 50-group fixture checked counts only. No production speed or hardware claims.
+- No live services, legacy tests or hardware. Hardware skipped. Outstanding Q05 controller details, Q14 recovery semantics and Q15 policy. Next assignment M13 settings, storage and static/live defaults. M14 will connect history UI. Paused before M13.
+
 ## 2026-12-23 • Phase 3 checkpoint and pause
 
 M11 implemented and validated with mocks on local phase3 from 452694b, identical tree to main merge c1ec306. Read-only reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No merge or push.

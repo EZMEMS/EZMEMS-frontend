@@ -34,3 +34,8 @@ No measured bottlenecks in this offline audit. Telemetry.jsx iterates connectivi
 
 - I18 Browser WebSocket errors may hide handshake rejection behind 1006. M11 applies capped retries to opaque failures. Confirm private authorization close codes and session survival across backend restart under Q14. No synthetic heartbeat or automatic new session request on disconnect.
 - I19 M11 receives exact string board IDs per D18. Check hierarchy prefixes against captured polling and live subscription requests before M12 integration. Keep any required formatting at the operation boundary.
+
+## M12 owner review
+
+- The original tree can display a lifespan bar beside No sensor found if an uninserted report includes sensorTTL. The white All bulb blends into the light selector. Tiny count badges may crowd multiple digits. Preserved for review. No source runtime screenshot available for direct comparison. Compare native scrollbar behavior, focus, typography, badge placement and narrow widths when one is available.
+- The protocol identifies live rows by board ID without an echoed generation. After A → B → A, a delayed same-ID frame on the same connection cannot be distinguished from a current observation by subscription alone. Existing time ordering and history generations still apply. No invented wire fields.
