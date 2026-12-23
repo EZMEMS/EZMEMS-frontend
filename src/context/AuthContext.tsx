@@ -4,7 +4,7 @@ import { onPrem } from "./onPrem";
 export interface Auth {
   readonly isAuthenticated: boolean;
   can(permission: string): boolean;
-  getAccessTokenSilently(): Promise<string>;
+  getAccessTokenSilently(signal?: AbortSignal): Promise<string>;
 }
 
 const AuthContext = createContext<Auth | null>(null);

@@ -60,3 +60,7 @@ M09 commit 0da60f5. M10 partial. Dictionary validation, sparse preferences, aver
 M10 preferences commit 25fb605. Added typed reducer, per-board property windows, storage-event handling, live/history merge and unit replay. Two early retention assertions incorrectly counted pending samples. Corrected expectations and verified the next arrival flushes them. A separate pending/history overlap defect was fixed and regression tested. Initial replay suite reached 59 passes.
 
 Applied owner captures and D18–D21 before committing the reducer. Removed provisional source-ID subdivision and singular live handling. Confirmed chart and freshness clocks, history key routing and variant flow policy. npm run check passed 65 tests. ABS rerun passed 65. All four production builds and intercepted Chrome shell tests passed. No live or hardware tests. Next record the final checkpoint.
+
+## 2026-12-23 • Phase 3 transport milestone
+
+phase3 from 452694b (identical tree to merged main c1ec306). Reference rewrite-reference 074105bd unchanged. M11 partial. Added channel ownership, token reacquisition with optional cancellation, attempt deadlines, retry and cleanup. First typecheck flagged ES2024 test helper on ES2023 target. Replaced helper, then npm run check passed 74 tests. Next session subscriptions, polling, React lifecycle, stress and production validation. No live services or hardware.
