@@ -1,6 +1,6 @@
 # Observed wire contracts
 
-Static client evidence only. Paths below use src/svc filenames and component callers. Treat all operations as mocked during development tests by default. No backend validation performed. Endpoint names do not confer permission to call them.
+Static client evidence supplemented by owner-provided captures on 2026-12-23. Paths below use src/svc filenames and component callers. Treat all operations as mocked during development tests by default. No backend validation performed. Endpoint names do not confer permission to call them.
 
 ## Transport and initialization
 
@@ -20,7 +20,12 @@ Relative to `/api/admin/`, GET getNewSessionUUID → {sessionUUID}, getSensorTyp
 
 Follow [domain rules](domain-knowledge.md) and [occurrence register](telemetry-audit.md). Use exact property identifiers for telemetry selectors and results. Never send a psids history selector. Treat the optional props query independently. Preserve both UT64 and ts at ingress. Query range units, server filtering clock and blob columns require confirmation. Browser date values alone do not establish server semantics.
 
-The source contract document describes scalar propName and FLW_COMP. WSMgr actually iterates propNames, and formatTelemetry takes FLW_MEAN as the main value. Capture both alternatives in mock tests before resolving Q12. Do not invent a PSID fallback.
+**Confirmed by owner and captures, 2026-12-23**
+
+- Live messages carry BOARD_ID as a string and propNames as a string array. Process each known property once, including combined EC, PH, TEMP and ACC frames. Ignore singular propName, PSID and SCHEMA. Preserve the raw payload. Primary FLW is selected by build configuration from FLW_MEAN for both products.
+- History returns results keyed by property. Empty arrays are valid. A row can contain shared measurements, Time and Elapsed. Use only its dictionary key for routing and the requested board when BOARD_ID is absent. No ts is required for charting.
+- Connectivity returns a boardInfo array. Preserve diagnostics, BOARD_STATUS and SENSOR_CONNECTED separately. The freshness check compares now against numeric ts with the reference strict 120000 ms threshold. The seven-day unknown-board filter is a separate operation.
+- UT64 is device measurement time and ts is last server receipt. Both are Unix milliseconds. Plot UT64 unchanged. No inferred latency, cross-clock substitution or change to query semantics.
 
 Current getBoardAlerts callers use boardId alone except SvcDev. saveBoardAlerts callers send psid 2. Source documentation explicitly leaves the save requirement open. Preserve the top-level field and any pass-through definition fields in the dedicated service serializer pending Q11. Keep compatibility invisible to threshold matching, calculations and state.
 

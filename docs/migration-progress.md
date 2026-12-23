@@ -1,5 +1,15 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 2 checkpoint and pause
+
+Local phase2 from 95089a3. Read-only reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No push or merge.
+
+- M08 registries implemented in 9c5bf0f. All 15 properties, variant graphs, legend defaults, units, channels and tab queries tested. Q01 preserves existing list membership.
+- M06 transport implemented in 5f185a3 with string board IDs finalized in 7559789. Full Q09 acceptance remains partial pending export, cancellation and backup decisions. Stop changes UI status only. A file can still arrive.
+- M09 processing in 0da60f5 and M10 preferences in 25fb605, both finalized in 7559789 with reducer, retention and owner-confirmed D18–D21. Foundation behavior tested with synthetic inputs. Integration parity remains unverified. Q12 resolved. Q13 resolved for Unix milliseconds, UT64 chart time and ts freshness. No automatic device-clock reset, cross-channel synchronization or latency inference.
+- Node 26.15.1. npm run check passed strict types, lint, formatting and 65 tests in 8 files. ABS rerun passed the same 65. npm run test:e2e built NTU and ABS with default and Renolit logos and passed one intercepted Chrome shell test per combination. Optical labels were exclusive to the expected bundles. Earlier failures and corrections below. No legacy tests or live requests. Hardware skipped separately. No UI parity claim for unmounted telemetry modules.
+- Next assignment M11 socket lifecycle with mocked replay, then M12. Before resolving remaining contract questions request sanitized range requests paired with responses around a boundary, example export headers and rows, and a sequence spanning device clock reset and asynchronous spectra. Keep spectrum offsets deferred.
+
 ## 2026-12-23 • Phase 1 foundation
 
 Local main started from b56716a. Foundation commit bc87ede plus the deployment and documentation checkpoint. Reference unchanged at 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No push.
@@ -36,3 +46,17 @@ This remains a documentation and data checkpoint, 0/32 implementation tasks comp
 ## Next checkpoint format
 
 Record date, destination branch and revision if available, reference SHA, completed and partial IDs, files changed, checks and outcomes, skips/blockers, new decisions, outstanding questions and next eligible ID. Keep prior meaningful checkpoints.
+
+## 2026-12-23 • Phase 2 on phase2
+
+Base 95089a3, reference rewrite-reference 074105bd unchanged. M06 transport implemented. History retains the envelope and browser range inputs. Recording POST and telemetry GET preserve opaque bytes. Q09 remains open. Stop clears UI activity only, stale completions cannot overwrite stop status. Failure retains the source active flag until stop or retry. No backup or export format changes. Initial npm run check passed 31 tests. No live or hardware tests. Next M08.
+
+M06 commit 5f185a3. M08 implemented ordered variant registries, flags, units, precision, channels, inverse and static lists. Q01 preserved as coded. npm run check passed 34 tests. Builds pending final matrix. Next M09.
+
+M08 commit 9c5bf0f. M09 processing implemented against reference formatting, gap and ordering paths. npm run check passed 42 tests. Synthetic clock and identity assumptions only. Q12/Q13 wire verification pending. Next M10.
+
+M09 commit 0da60f5. M10 partial. Dictionary validation, sparse preferences, averaging and TEMP buckets passed npm run check (48 tests) after correcting the initial registry type error. Positive/nonnegative settings capped at signed 32-bit maximum as an implementation bound. Next reducer, retention and replay.
+
+M10 preferences commit 25fb605. Added typed reducer, per-board property windows, storage-event handling, live/history merge and unit replay. Two early retention assertions incorrectly counted pending samples. Corrected expectations and verified the next arrival flushes them. A separate pending/history overlap defect was fixed and regression tested. Initial replay suite reached 59 passes.
+
+Applied owner captures and D18–D21 before committing the reducer. Removed provisional source-ID subdivision and singular live handling. Confirmed chart and freshness clocks, history key routing and variant flow policy. npm run check passed 65 tests. ABS rerun passed 65. All four production builds and intercepted Chrome shell tests passed. No live or hardware tests. Next record the final checkpoint.

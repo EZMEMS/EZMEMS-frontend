@@ -1,4 +1,7 @@
+export type FlowField = "FLW_MEAN" | "FLW_COMP" | "FLW";
 export type Capabilities = {
+  readonly flowField: FlowField;
+  readonly telemetry: ReturnType<typeof import("../utils/registry").registry>;
   readonly opticalTabs: readonly string[];
   readonly opticalProperties: readonly string[];
 } & (

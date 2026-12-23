@@ -34,3 +34,12 @@
 - P01 Retain reducer/context, service modules, existing styling and chart approach. Use a typed build profile and explicit import map. See [architecture](architecture.md).
 - P02 Characterize raw telemetry, ordering, conversions and transport envelopes before UI work. Track independent parity for each build, using simulated hardware states.
 - P03 Keep direct-only routes in scope assessment. Resolve [questions](pending-questions.md) before excluding or exposing functionality. No decision yet on old links, numeric corrections or dormant controls.
+
+## Phase 2 implementation boundaries
+
+Owner clarification and captures, 2026-12-23, supersede earlier audit assumptions.
+
+- D18 One sensor per string BOARD_ID. Use board and property as stream identity. Live propNames only. History dictionary keys alone determine membership. Retain raw fields including diagnostics. Neither PSID nor SCHEMA participates in processing.
+- D19 UT64 and ts are Unix milliseconds. Use UT64 for chart coordinates and ts for connectivity freshness. Preserve absence and precision. Never derive guaranteed latency from their difference. Require finite numeric device times within safe magnitude for ordering.
+- D20 Both variant modules select FLW_MEAN. Active formatTelemetry.js maps that field into FLW. GridView, CompactView, useListViewGraphData, SingleViewGraph and PrsAndFlwPrimingStep consume the formatted parameter. The FLW_COMP alternative is commented out. No fallback for missing mean. FLW_ORIGINAL and FLW_COMP remain distinct, as do max, min, unfiltered and frequency series.
+- D21 Implementation choices pending further evidence. Live rows already pending when history reaches their time are retained unaveraged and take priority on overlap. Start subsequent averages above the merged high-water mark. Keep reference board-wide retention available and isolate per-property retention as an explicit option. Scalar empty strings and booleans count as missing to avoid false zeroes. Invalid scalars use NaN and spectra use null. Preference integers are bounded at 2147483647.
