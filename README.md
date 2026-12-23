@@ -1,6 +1,6 @@
 # EZMEMS frontend
 
-Phase 1 provides the on-premises shell. The original header, hash links, theme and session bootstrap are active. Feature areas intentionally remain empty. Information and Settings are disabled pending migration.
+The on-premises shell supports hash navigation, theme, session bootstrap, device hierarchy and default settings. Open Telemetry for the device tree. Use Settings to choose units, period, scale and backup preferences. Automated backups and chart screens are pending migration. Information remains disabled.
 
 ## Run locally
 

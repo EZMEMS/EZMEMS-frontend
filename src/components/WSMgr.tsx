@@ -7,6 +7,8 @@ import {
   type PropsWithChildren,
 } from "react";
 import { useUser } from "../UserContext";
+import { createSettings } from "../utils/settings";
+import { SettingsContext, connectSettings } from "../context/SettingsContext";
 import { useAuth, type Auth } from "../context/AuthContext";
 import { createSocketSession, type SocketSession } from "../svc/socketSession";
 
@@ -38,6 +40,8 @@ export function DeviceControls({ boardId, children }: PropsWithChildren<{ boardI
 }
 
 export function WSMgr({ children }: PropsWithChildren) {
+  const [settings] = useState(createSettings);
+  useEffect(() => settings.initialize(), [settings]);
   const auth = useAuth();
   const { sessionUUID } = useUser();
   const [owner, setOwner] = useState<{ session: SocketSession; id: string; auth: Auth } | null>(
@@ -46,10 +50,18 @@ export function WSMgr({ children }: PropsWithChildren) {
   useEffect(() => {
     if (!sessionUUID || !auth.isAuthenticated) return;
     const session = createSocketSession(sessionUUID, auth);
+    const detach = connectSettings(settings, session);
     setOwner({ session, id: sessionUUID, auth });
-    return () => session.dispose();
-  }, [sessionUUID, auth, auth.isAuthenticated]);
+    return () => {
+      detach();
+      session.dispose();
+    };
+  }, [sessionUUID, auth, auth.isAuthenticated, settings]);
   const session =
     auth.isAuthenticated && owner?.id === sessionUUID && owner.auth === auth ? owner.session : null;
-  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+  return (
+    <SettingsContext.Provider value={settings}>
+      <SessionContext.Provider value={session}>{children}</SessionContext.Provider>
+    </SettingsContext.Provider>
+  );
 }

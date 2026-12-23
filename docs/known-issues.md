@@ -39,3 +39,8 @@ No measured bottlenecks in this offline audit. Telemetry.jsx iterates connectivi
 
 - The original tree can display a lifespan bar beside No sensor found if an uninserted report includes sensorTTL. The white All bulb blends into the light selector. Tiny count badges may crowd multiple digits. Preserved for review. No source runtime screenshot available for direct comparison. Compare native scrollbar behavior, focus, typography, badge placement and narrow widths when one is available.
 - The protocol identifies live rows by board ID without an echoed generation. After A → B → A, a delayed same-ID frame on the same connection cannot be distinguished from a current observation by subscription alone. Existing time ordering and history generations still apply. No invented wire fields.
+
+## M13 follow-up
+
+- Reference defaults may disagree between TEMP and TMP, or between the saved tab mode and the initial global mode. See D24. Failed storage writes may leave partial persistence across keys. Changes remain in memory for the current session. No new error banner.
+- Backup preferences do not schedule backups. The reference timer writes test text. Confirm intended content before M23. Chrome picker validation used a synthetic handle only. Compare the modal, scroll area and dropdowns against approved runtime captures under Q10.
