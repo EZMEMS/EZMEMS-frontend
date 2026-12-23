@@ -37,5 +37,9 @@
 
 ## Phase 2 implementation boundaries
 
-- Q12 accepts unambiguous scalar or plural property names. Reject conflicting live envelopes. Keep FLW_MEAN as displayed and FLW_COMP separate. Preserve exact board and source IDs, using explicit context for missing history identity. Unidentified streams stay separate from identified ones. SENSOR_ID in synthetic fixtures is provisional. No controller masks.
-- Q13 keeps original wire values. Only finite numbers within the safe magnitude enter device ordering, preserving fractions. No parsing of clock strings. Missing device time excludes a sample from timed processing. Scalar invalid data produces NaN for chart gaps, spectra use null. Empty strings and booleans are treated as missing to avoid false zeroes. Device-axis durations require millisecond inputs. No server-time fallback or cross-channel alignment.
+Owner clarification and captures, 2026-12-23, supersede earlier audit assumptions.
+
+- D18 One sensor per string BOARD_ID. Use board and property as stream identity. Live propNames only. History dictionary keys alone determine membership. Retain raw fields including diagnostics. Neither PSID nor SCHEMA participates in processing.
+- D19 UT64 and ts are Unix milliseconds. Use UT64 for chart coordinates and ts for connectivity freshness. Preserve absence and precision. Never derive guaranteed latency from their difference. Require finite numeric device times within safe magnitude for ordering.
+- D20 Both variant modules select FLW_MEAN. Active formatTelemetry.js maps that field into FLW. GridView, CompactView, useListViewGraphData, SingleViewGraph and PrsAndFlwPrimingStep consume the formatted parameter. The FLW_COMP alternative is commented out. No fallback for missing mean. FLW_ORIGINAL and FLW_COMP remain distinct, as do max, min, unfiltered and frequency series.
+- D21 Implementation choices pending further evidence. Live rows already pending when history reaches their time are retained unaveraged and take priority on overlap. Start subsequent averages above the merged high-water mark. Keep reference board-wide retention available and isolate per-property retention as an explicit option. Scalar empty strings and booleans count as missing to avoid false zeroes. Invalid scalars use NaN and spectra use null. Preference integers are bounded at 2147483647.

@@ -1,3 +1,5 @@
+import { config } from "../config";
+import type { FlowField } from "../config/types";
 import dictionary from "../../docs/averaging-defaults.json";
 import { paramByProperty, uv, wavelengths, type Units, type Channel } from "./registry";
 import type { Timed, Wire } from "./telemetryRows";
@@ -33,6 +35,7 @@ export function formatTelemetry(
   sample: Timed,
   units: Units = {},
   measurements: Wire = sample.wire,
+  flowField: FlowField = config.capabilities.flowField,
 ): Point {
   const { property: p, wire } = sample;
   const values: Point["values"] = {};
@@ -49,8 +52,10 @@ export function formatTelemetry(
   } else if (p === "PRS" || p === "FLW") {
     for (const field of dictionary.properties[p].fields) {
       if (!Object.hasOwn(measurements, field)) continue;
-      const key = field === p ? p + "_ORIGINAL" : field === p + "_MEAN" ? p : field;
-      values[key] = convertMeasure(measurements[field], units[p]);
+      const converted = convertMeasure(measurements[field], units[p]);
+      if (field === p) values[p + "_ORIGINAL"] = converted;
+      else if (field !== p + "_MEAN") values[field] = converted;
+      if (field === (p === "FLW" ? flowField : "PRS_MEAN")) values[p] = converted;
     }
     const indicator = p + "_INDICATOR";
     if (Object.hasOwn(wire, indicator)) values[indicator] = wire[indicator];
@@ -71,15 +76,15 @@ export function formatHistory(rows: readonly Timed[], units: Units, rules: GapRu
   if (!property) return points;
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i]!;
-    if (
-      row.boardId !== rows[0]!.boardId ||
-      row.sourceId !== rows[0]!.sourceId ||
-      row.property !== property
-    )
+    if (row.boardId !== rows[0]!.boardId || row.property !== property)
       throw new RangeError("Expected one telemetry stream");
     points.push(formatTelemetry(row, units));
   }
-  if (property === "ACC") return points;
+  return bridgeGaps(points, rules);
+}
+export function bridgeGaps(points: Point[], rules: GapRules) {
+  const property = points[0]?.sample.property;
+  if (!property || property === "ACC") return points;
   const spectrum = points[0]?.spectrum;
   if (spectrum) {
     const limit = rules.spectrumGapMs;

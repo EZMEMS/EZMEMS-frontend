@@ -46,3 +46,7 @@ M06 commit 5f185a3. M08 implemented ordered variant registries, flags, units, pr
 M08 commit 9c5bf0f. M09 processing implemented against reference formatting, gap and ordering paths. npm run check passed 42 tests. Synthetic clock and identity assumptions only. Q12/Q13 wire verification pending. Next M10.
 
 M09 commit 0da60f5. M10 partial. Dictionary validation, sparse preferences, averaging and TEMP buckets passed npm run check (48 tests) after correcting the initial registry type error. Positive/nonnegative settings capped at signed 32-bit maximum as an implementation bound. Next reducer, retention and replay.
+
+M10 preferences commit 25fb605. Added typed reducer, per-board property windows, storage-event handling, live/history merge and unit replay. Two early retention assertions incorrectly counted pending samples. Corrected expectations and verified the next arrival flushes them. A separate pending/history overlap defect was fixed and regression tested. Initial replay suite reached 59 passes.
+
+Applied owner captures and D18–D21 before committing the reducer. Removed provisional source-ID subdivision and singular live handling. Confirmed chart and freshness clocks, history key routing and variant flow policy. npm run check passed 65 tests. ABS rerun passed 65. All four production builds and intercepted Chrome shell tests passed. No live or hardware tests. Next record the final checkpoint.

@@ -3,8 +3,8 @@ import { historyStreams, liveSamples, timed } from "../../src/utils/telemetryRow
 import { formatTelemetry, formatHistory, convertMeasure } from "../../src/utils/formatTelemetry";
 import { allTelemetry } from "../../src/utils/telemetryProperties";
 // Synthetic device coordinates in milliseconds. Server values intentionally unrelated.
-const board = { boardId: 0 };
-const source = { BOARD_ID: 0, SENSOR_ID: 1 };
+const board = { boardId: "000" };
+const source = { BOARD_ID: "000" };
 const rules = { historyGapMs: 90000, spectrumGapMs: 180000 };
 it("preserves clocks, separates envelope properties and rejects ambiguous names", () => {
   const wire = { ...source, propNames: ["PRS", "TEMP", "PRS"], UT64: 0.5, ts: "00001" };
@@ -19,14 +19,14 @@ it("preserves clocks, separates envelope properties and rejects ambiguous names"
     null,
     {},
     [],
-    { ...wire, propName: "PRS" },
+    { ...source, propName: "PRS" },
     { ...wire, propNames: "PRS" },
     { ...wire, propNames: ["TMP"] },
     { ...wire, propNames: [1] },
   ])
     expect(liveSamples(invalid)).toEqual([]);
   for (const UT64 of [undefined, null, NaN, Infinity, 2 ** 53, "1"]) {
-    const sample = liveSamples({ ...source, UT64, ts: 3, propName: "PH" })[0]!;
+    const sample = liveSamples({ ...source, UT64, ts: 3, propNames: ["PH"] })[0]!;
     expect(timed(sample)).toBe(false);
     expect(sample.serverReceivedTimestamp).toBe(3);
   }
@@ -38,8 +38,8 @@ it("history isolates identities, sorts and keeps first same-time pair", () => {
         { UT64: 0 },
         { UT64: 2, ts: 0 },
         { UT64: 2, ts: 9 },
-        { UT64: 2, SENSOR_ID: 2 },
-        { BOARD_ID: 1, UT64: 1 },
+
+        { BOARD_ID: "001", UT64: 1 },
         null,
         { ts: 3 },
         { UT64: 5, propName: "EC" },
@@ -55,10 +55,10 @@ it("history isolates identities, sorts and keeps first same-time pair", () => {
     ),
   ).toEqual([
     [
+      [5, undefined],
       [2, 0],
       [0, undefined],
     ],
-    [[2, undefined]],
     [[2, undefined]],
   ]);
   for (const bad of [null, [], {}, 0, { PRS: "x" }])

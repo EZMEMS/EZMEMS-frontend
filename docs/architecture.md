@@ -21,12 +21,12 @@ Apply [domain knowledge](domain-knowledge.md) and [the detailed trace](telemetry
 
 ## Parameter-specific averaging
 
-[averaging-defaults.json](averaging-defaults.json) is a versioned build input keyed by all 15 canonical API properties under properties. Each record inherits defaults and can override timing independently. Apply to accepted live rows before unit conversion. Partition by board, property and available physical source identity. Keep historical samples unchanged.
+[averaging-defaults.json](averaging-defaults.json) is a versioned build input keyed by all 15 canonical API properties under properties. Each record inherits defaults and can override timing independently. Apply to accepted live rows before unit conversion. Partition by exact string BOARD_ID and property under D18. Keep historical samples unchanged.
 
 | Setting | Default and source |
 |---|---|
 | bufferMs, targetPoints | 100 from cfg/common.env WS_TELEMETRY_BUFFERING_LEN and 1000 from telemetryBuffer.js's hardcoded pixel divisor. Keep independent of query limits |
-| mode and fields | mean on explicit fields. averageTelemetryRows.js uses arithmetic means. formatTelemetry.js supplies measurements. PRS/FLW include numeric statistics using the same mean, including MIN and MAX. FLW_COMP remains separate from FLW_MEAN pending Q12. Keep indicators unchanged |
+| mode and fields | mean on explicit fields. averageTelemetryRows.js uses arithmetic means. formatTelemetry.js supplies measurements. PRS/FLW include numeric statistics using the same mean, including MIN and MAX. FLW_COMP remains separate from displayed FLW_MEAN under D20. Keep indicators unchanged |
 | Spectra and vectors | ABS and T90 each have nine wavelength keys. UV uses the three ABS keys actually projected. ACC axes stay independent. Derived from telemetryProperties.js and formatTelemetry.js |
 | minRetentionMs | Zero adds no extra floor. ABS, T90 and UV have a 180000 ms floor from telemetryRetention.js. Retain max(periodMs, floor) |
 | historyGapMs, spectrumGapMs | 90000 from processSensorData.js and 180000 from useSpectrumData.js. These control display gaps only |

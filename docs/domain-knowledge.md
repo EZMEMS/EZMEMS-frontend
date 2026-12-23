@@ -11,6 +11,13 @@ Updated 2026-12-23. Use this with the [source trace](telemetry-audit.md) and [op
 - UT64 originates at the device or sensor. Use `deviceTimestamp` internally. For received telemetry `ts` originates at the receiving server process. Use `serverReceivedTimestamp` for that field. The clocks can disagree. Preserve both when present, using original field names on the wire.
 - Verify each timestamp's representation, units and precision before conversion. No universal clock precedence, substitution or implicit fallbacks. Establish which time an operation means before using it. Treat a missing time as missing.
 
+### Owner clarification and captures, 2026-12-23
+
+- One board identifies one sensor. Keep BOARD_ID as the exact string, including leading zeros. Partition measurements by board and canonical property. Sensor insertion details and type bits remain separate controller concerns.
+- Live propNames is an array of strings. History results keys identify the requested observations, even when a shared row contains several measurements. Ignore PSID and SCHEMA in all telemetry decisions.
+- UT64 and ts are Unix epoch milliseconds. Plot measurement time UT64. Connectivity freshness uses the last server receipt ts, independently of BOARD_STATUS and SENSOR_CONNECTED. Preserve both without rescaling or substitution. Clock skew prevents guaranteed latency estimates.
+- Preserve flow display per reference. Both current products display FLW_MEAN in the primary formatted series. Retain FLW and FLW_COMP separately. See D20.
+
 ### Confirmed follow-up
 
 - Numeric averaging is parameter-specific. [Dictionary defaults](averaging-defaults.json) derive from code where available. [Assumptions](architecture.md#parameter-specific-averaging) are provisional.
@@ -23,10 +30,10 @@ Updated 2026-12-23. Use this with the [source trace](telemetry-audit.md) and [op
 | Term | Evidence and limits |
 |---|---|
 | Property, parameter, tab | telemetryProperties.js and tabList.js distinguish wire TEMP → UI TMP → tab TEMP, PH → PH → pH and T90IR/T90VS → TURB1/TURB2 → turb90. A shared tab is a display grouping. T90 is a separate spectrum property. |
-| Stream | WSMgr and telemetryBuffer partition by normalized board and property. History is requested per board and grouped by property. This partition does not prove that a board/property pair uniquely identifies a physical sensor across insertions. |
+| Stream | WSMgr and telemetryBuffer partition by normalized board and property. History is requested per board and grouped by property. Owner confirmed one sensor per board. |
 | Board and sensor | BOARD_ID selects the docking station stream. SENSOR_ID, insertion status, type bits and firmware inform display. Mask width and controller-specific interpretation remain open under Q05. |
-| Event time | Source docs/telemetry-property-contract.md describes live UT64 as finite Unix milliseconds. Legacy arithmetic is consistent with that scale. Actual wire type, precision, epoch, history agreement and server ts scale require independent verification. |
-| Other time fields | Marker ts is handled as an ISO date, spectrum selection ts is a local chart coordinate, and boardInfo.ts is used for freshness. Do not transfer telemetry receipt semantics to unrelated structures without evidence. |
+| Event time | Source docs/telemetry-property-contract.md describes live UT64 as finite Unix milliseconds. Legacy arithmetic is consistent with that scale. The owner confirmed numeric milliseconds for both clocks. History filtering remains a separate question. |
+| Other time fields | Marker ts is handled as an ISO date, spectrum selection ts is a local chart coordinate, and boardInfo.ts is used for freshness. Connectivity receipt is confirmed. Keep marker and chart fields distinct. |
 
 ## Applying these rules
 

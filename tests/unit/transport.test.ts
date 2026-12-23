@@ -71,9 +71,9 @@ it("tracks local filenames, timeout, failure and UI stop", async () => {
   const { result } = renderHook(() => useTelemetryDownloader());
   const ms = new Date(2020, 0, 1).getTime();
   const start = () =>
-    result.current.downloadTelemetry({ tsFrom: ms, tsUntil: ms, boardId: 1, accessToken: "" });
+    result.current.downloadTelemetry({ tsFrom: ms, tsUntil: ms, boardId: "001", accessToken: "" });
   await act(start);
-  expect(names[0]).toBe("telemetry_1_from_2020-01-01_00-00-00_to_2020-01-01_00-00-00.xlsx");
+  expect(names[0]).toBe("telemetry_001_from_2020-01-01_00-00-00_to_2020-01-01_00-00-00.xlsx");
   expect(mock().mock.calls[0]?.[0]).toContain("limit=500000&download=true");
   expect(result.current.status).toBe("success");
   act(() => {

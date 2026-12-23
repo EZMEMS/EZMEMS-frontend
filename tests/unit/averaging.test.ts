@@ -76,7 +76,7 @@ it("averages only explicit representative measurements, preserves metadata and p
             { UT64: 1, ts: 0, [field!]: 0.125, ...values, other: 4 },
           ],
         },
-        { boardId: 1 },
+        { boardId: "001" },
       ).values(),
     ][0]!.reverse();
     expect(means(rows, rule)).toEqual({
@@ -88,7 +88,10 @@ it("averages only explicit representative measurements, preserves metadata and p
     expect(batchPolicy(rule, 101000)).toEqual({ average: true, span: 101 });
   }
   const rows = [
-    ...historyStreams({ TEMP: [{ UT64: 0 }, { UT64: 9 }, { UT64: 10 }] }, { boardId: 1 }).values(),
+    ...historyStreams(
+      { TEMP: [{ UT64: 0 }, { UT64: 9 }, { UT64: 10 }] },
+      { boardId: "001" },
+    ).values(),
   ][0]!;
   expect(temperatureBuckets(rows, 320, prefs.rules.TEMP).get(0)?.deviceTimestamp).toBe(9);
   prefs.dispose();

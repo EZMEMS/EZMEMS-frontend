@@ -3,7 +3,7 @@ import { ApiError, fetchResponse } from "./general";
 import type { Property } from "../utils/telemetryProperties";
 
 export interface RangeQuery {
-  boardId: string | number;
+  boardId: string;
   tsFrom: number;
   tsUntil: number;
 }
@@ -18,7 +18,7 @@ export function createTelemetryQuery(
 ) {
   const params = new URLSearchParams({
     propNames: typeof propNames === "string" ? propNames : (propNames?.join(",") ?? ""),
-    boardId: String(boardId),
+    boardId,
     tsFrom: String(tsFrom),
     tsUntil: String(tsUntil),
     limit: String(limit),

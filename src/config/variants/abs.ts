@@ -2,6 +2,7 @@ import { registry } from "../../utils/registry";
 import type { Capabilities } from "../types";
 
 export default {
+  flowField: "FLW_MEAN",
   telemetry: registry(
     [
       ["ABS", "ABS", "Absorbance Spectrum"],
