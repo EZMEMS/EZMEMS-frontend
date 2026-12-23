@@ -1,5 +1,15 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 3 checkpoint and pause
+
+M11 implemented and validated with mocks on local phase3 from 452694b, identical tree to main merge c1ec306. Read-only reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No merge or push.
+
+- 14cc2e0 owns individual socket attempts. 67e10b6 integrates WSMgr with the app and Phase 2 telemetry. f2c440c guards adapter changes and resume, and records [recovery behavior](architecture.md#socket-recovery-and-device-access).
+- Each channel retries independently with 1–30 s exponential delays and up to 20% downward jitter. A 15 s deadline bounds establishment and 30 s stable open resets retry delay. Restore one immediate and five-second poll for supplied IDs and only the current live selection. Completed readings survive. No command replay or UI change.
+- Node 26.15.1. npm run check passed strict types, ESLint, Prettier and 85 tests in 11 files. ABS rerun passed 85. A deterministic 250-cycle simultaneous restart test verified 502 total mocked sockets, only two current owners after recovery, one polling interval when open, and zero active sockets, handlers or timers after disposal. Mounted StrictMode and adapter replacement tests passed.
+- All four NTU/ABS × default/Renolit production builds and Chrome smoke checks passed with intercepted bootstrap, malformed and valid connectivity frames, live restart and reload. No live requests, legacy suite or physical hardware tests. Hardware skipped. No claims about deployed network recovery.
+- [Q14](pending-questions.md) covers terminal codes and UUID survival. Silent half-open sockets rely on browser detection. The shell has no hierarchy IDs or selection until M12. M11 exposes these inputs and alert delivery without adding M12 or M29 UI. Next assignment M12 hierarchy and connectivity with offline history access and command gating.
+
 ## 2026-12-23 • Phase 2 checkpoint and pause
 
 Local phase2 from 95089a3. Read-only reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No push or merge.
