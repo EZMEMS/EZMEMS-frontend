@@ -17,11 +17,17 @@
 
 ## Follow-up decisions • 2026-12-23
 
-- D10 Ignore legacy tests. Write new coverage later from confirmed behavior.
+- D10 Ignore legacy tests. Build fresh coverage from confirmed behavior, starting with the authorized Phase 1 tests.
 - D11 Use [property defaults](averaging-defaults.json) and sparse browser preferences. Parameterize hardcoded timing, retention and display rules. [Storage design](architecture.md#parameter-specific-averaging) records inferred choices.
 - D12 Fix incomplete WebSocket handling, including reconnection, cleanup and subscription restoration.
 - D13 Exclude NTU-only commands from ABS, including priming callbacks. Defer spectrum offsets until the reference work is ready. Review via Sync reference before porting.
 - D14 Unreachable devices retain historical access without device controls. This concerns connectivity independently of dormant screens.
+
+## Phase 1 implementation
+
+- D15 Use Vite aliases to select one brand and one capability module. Validate public profile values in cfg/profile.ts and expose only the typed connection object. Keep the full property vocabulary independent of optical display capabilities.
+- D16 Preserve the on-prem header, root logo link and hash paths. No landing redirect or URL branding. Unmigrated routes render the shell only. Information and Settings are disabled until their behavior is ported. Use local Lato/Roboto fonts and CSS theme variables for the shell.
+- D17 Keep the session and sensor lookup independent with their original bootstrap authorization arguments. Keep the public bypass value in the replaceable adapter. Live sockets and telemetry operations remain future work.
 
 ## Proposed for implementation
 

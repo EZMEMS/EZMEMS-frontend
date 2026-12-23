@@ -17,7 +17,7 @@ Approximately 15–24 full-time engineering weeks excluding external waiting, ne
 
 ## Additional acceptance gates • 2026-12-23
 
-The following extend the existing 32 tasks. Complete them alongside the task rows. Keep unresolved decisions visible in [questions](pending-questions.md). Defer test authoring to the later [fresh coverage plan](testing-strategy.md#required-property-and-clock-regressions).
+The following extend the existing 32 tasks. Complete them alongside the task rows. Keep unresolved decisions visible in [questions](pending-questions.md). Extend the foundation tests according to the [fresh coverage plan](testing-strategy.md#required-property-and-clock-regressions).
 
 | Tasks | Additional acceptance |
 |---|---|
@@ -32,15 +32,15 @@ The following extend the existing 32 tasks. Complete them alongside the task row
 
 ## Backlog
 
-All tasks pending. Dependencies are minimum prerequisites. Ignore source tests and write new ones later. Until then use applicable type checks, reference comparison, recording differences and a [progress](migration-progress.md) checkpoint. Use [questions](pending-questions.md) to defer only affected decisions. No task authorizes automatic external changes.
+See [progress](migration-progress.md) for completion and partial scope. Dependencies are minimum prerequisites. Use fresh tests, type checks, reference comparisons and checkpoints. Defer only affected [decisions](pending-questions.md). No task authorizes automatic external changes.
 
 | ID | Depends on | Work and acceptance |
 |---|---|---|
 | M01 | — | Verify latest compatible stable toolchain and Active LTS on Windows. Record versions, peer constraints and npm lock strategy. Confirm destination history before integration |
-| M02 | M01 | Scaffold strict React TS/Vite. Verify npm build and type check. Defer the new test suite |
+| M02 | M01 | Scaffold strict React TS/Vite. Verify npm build, type check, lint, formatting and fresh foundation tests |
 | M03 | M02 | Map build profiles and public values. Both production builds and local profiles select correct variant, addresses and services without secrets |
 | M04 | M03 | Port root, HashRouter, header, theme, global styles and logos. Four variant/brand pairs navigate identically with dark/light persistence. Record Q06 |
-| M05 | M02 | Establish safe isolation boundaries for future fixtures. No live traffic or file writes. Test authoring deferred |
+| M05 | M02 | Establish mock network boundaries for unit and browser coverage. No live traffic or hardware actions |
 | M06 | M03, M05 | Port general transport, history query, blob helpers and download state. Verify envelopes, encoding, filenames, HTTP failures and Q09 |
 | M07 | M04, M06 | Port allow-all auth, UserContext shell and session. Mock UUID, placeholder semantics, sensor type bootstrap and absence of login verified |
 | M08 | M03, M05 | Type channel, graph, tab and unit registries. Verify both variants, legends, static lists, inverse mapping and all 15 dictionary keys |
@@ -65,6 +65,6 @@ All tasks pending. Dependencies are minimum prerequisites. Ignore source tests a
 | M27 | M04, M12 | Review direct-only routes with Q07. Preserve scoped geo and user flows, record parity or approved disposition for each diagnostic and dormant path |
 | M28 | M16, M17, M19, M20, M21 | Compare chart screenshots across brand, theme and variant matrix. Document viewport and resolve or track diffs |
 | M29 | M12, M15 | Port alerts, sets, highlights and notifications. Verify mock thresholds, copy, snooze, update and expiry |
-| M30 | M22, M23, M25, M26, M27, M28, M29 | Write a fresh suite in the later testing phase and run mocked E2E, controller matrix and remaining visual checks. Report unresolved cases and prepare separate manual checklist |
+| M30 | M22, M23, M25, M26, M27, M28, M29 | Extend fresh coverage and run mocked E2E, controller matrix and remaining visual checks. Report unresolved cases and prepare separate manual checklist |
 | M31 | M03, M07 | Package Docker/Nginx. Both builds serve root, hashes, assets and HTTP/WS proxies against stubs |
 | M32 | M30, M31 | Review parity and release readiness. Profile replay and memory, fix only proven bottlenecks, retest production bundles, report gaps and manual hardware status |

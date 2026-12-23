@@ -5,18 +5,18 @@ import { useAuth } from "../../context/AuthContext";
 import { HeaderIcon } from "../IconComponents/HeaderIcon";
 import "./AppHeader.css";
 
-export const navigation = [
+const pages = [
   { path: "/telemetry", title: "Telemetry", icon: "telemetry" },
   { path: "/alerts", title: "Alerts", icon: "bell" },
   { path: "/device-manager", title: "Device Manager", icon: "device" },
-  { path: "/label-management", title: "Label Management", icon: "flag" },
 ] as const;
+const labels = { path: "/label-management", title: "Label Management", icon: "flag" } as const;
+export const navigation = [...pages, labels];
 
 export function AppHeader() {
   const { isDarkTheme, toggleTheme } = useTheme();
   const auth = useAuth();
   const { brand } = config;
-  const labels = navigation[3];
 
   return (
     <header className="app-header">
@@ -27,8 +27,8 @@ export function AppHeader() {
         <HeaderIcon name="home" />
       </div>
       <nav>
-        {navigation
-          .filter((item) => item !== labels && auth.can(item.path))
+        {pages
+          .filter((item) => auth.can(item.path))
           .map((item) => (
             <NavLink key={item.path} to={item.path}>
               <HeaderIcon name={item.icon} />

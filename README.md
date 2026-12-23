@@ -1,0 +1,42 @@
+# EZMEMS frontend
+
+Phase 1 provides the on-premises shell. The original header, hash links, theme and session bootstrap are active. Feature areas intentionally remain empty. Information and Settings are disabled pending migration.
+
+## Run locally
+
+Use Node 26 LTS (see .nvmrc), npm and Chrome. Run `npm ci` then `npm run dev`. Open http://localhost:9202/ with a local backend on port 3000. Opening the app requests a session and sensor types. Tests use isolated responses.
+
+| Command                                                                       | Purpose                                                        |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `npm run dev`                                                                 | NTU development                                                |
+| `npm.cmd run dev -- --mode onprem_abs`                                        | ABS development in PowerShell                                  |
+| `npm.cmd run dev -- --mode onprem_local_panel_pc`                             | Panel PC backend                                               |
+| `npm run build`                                                               | Production with build_onprem defaults                          |
+| `npm run build:ntu` or `npm run build:abs`                                    | Select a production profile and replace dist/                  |
+| `npm run preview`                                                             | Preview dist/ locally. No Nginx proxy                          |
+| `npm run check`                                                               | Type checking, ESLint, Prettier check and Vitest               |
+| `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run format` | Individual checks or formatting                                |
+| `npm test`, `npm run test:e2e`                                                | Unit/component tests or production build and Chrome smoke test |
+
+## Build settings
+
+Profiles live in cfg/env. See [addresses](docs/build-variants.md). In PowerShell use `npm.cmd` for argument forwarding. Public environment overrides take precedence over the selected profile. Omit APP_VARIANT for NTU or set it to Absorbance. APP_BRAND accepts default or renolit independently. BE_URL is an HTTP(S) origin including port, empty for same-origin. DEBUG_WS_TELEMETRY accepts true or false. Never place secrets in client configuration.
+
+```powershell
+$env:APP_BRAND = "renolit"
+npm run build:abs
+$env:APP_BRAND = $null
+```
+
+For development from another machine, use a trusted LAN, set BE_URL to the reachable backend origin and run `npm.cmd run dev -- --host 0.0.0.0`. The backend must permit that development origin. Production uses same-origin requests through Nginx.
+
+## Docker
+
+```sh
+docker build -t ezmems-frontend .
+docker build --build-arg BUILD_PROFILE=build_onprem_abs --build-arg APP_BRAND=renolit -t ezmems-frontend:abs-renolit .
+```
+
+Run on a Docker network where `web-api` resolves to the backend on port 3000. Publish container port 80 at the site root. Nginx proxies /api and /ws including WebSocket upgrades. Rebuild to change configuration.
+
+See [migration progress](docs/migration-progress.md) for remaining work.

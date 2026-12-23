@@ -22,7 +22,7 @@ Read [domain knowledge](docs/domain-knowledge.md) before migration work. Consult
 
 ## Confirmed migration updates • 2026-12-23
 
-- Ignore legacy tests. Write a fresh suite later from confirmed behavior.
+- Ignore legacy tests. Keep the new foundation suite and extend it from confirmed behavior.
 - Use the [per-property averaging dictionary](docs/averaging-defaults.json) and [storage rules](docs/architecture.md#parameter-specific-averaging). Parameterize special cases. Never average arbitrary numeric metadata.
 - Fix incomplete WebSocket handling during implementation. Restore handlers and subscriptions, clean up resources and reject stale events.
 - Keep spectrum offsets open for a later reference update. Exclude NTU-only commands from ABS at build time, including timers and priming paths.
@@ -38,7 +38,7 @@ All application configuration is build-time. Exactly NTU (omit APP_VARIANT) and 
 
 ## Testing and safety
 
-Follow [testing strategy](docs/testing-strategy.md). Defer new test authoring to the later testing phase. Cover units, components, API contracts, mocked sockets, telemetry, controllers, both variants, branding, visual regression and end-to-end workflows. Later read-only backend requests are authorized subject to sandbox permissions. Judge side effects by behavior. Never automatically modify backend data or device state. Prepare manual user-run mutation tests. Automated CRUD needs separate approval for isolated data and cleanup. Keep physical sensor manipulation, power cycling and hardware-dependent tests disabled placeholders. Report skipped hardware separately, never as passing.
+Follow [testing strategy](docs/testing-strategy.md). Run `npm run check` and `npm run test:e2e` for foundation changes. Use [local setup](README.md). Cover units, components, API contracts, mocked sockets, telemetry, controllers, both variants, branding, visual regression and end-to-end workflows. Later read-only backend requests are authorized subject to sandbox permissions. Judge side effects by behavior. Never automatically modify backend data or device state. Prepare manual user-run mutation tests. Automated CRUD needs separate approval for isolated data and cleanup. Keep physical sensor manipulation, power cycling and hardware-dependent tests disabled placeholders. Report skipped hardware separately, never as passing.
 
 ## Operating commands
 

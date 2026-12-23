@@ -1,5 +1,16 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 1 foundation
+
+Local main started from b56716a. Foundation commit bc87ede plus the deployment and documentation checkpoint. Reference unchanged at 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No push.
+
+- M01–M05 and M07 implemented for the on-premises shell. M06 covers general GET/POST transport and bootstrap. History, blobs and download state remain for the next phase. M08 has build capabilities only. M31 files are prepared. Docker engine unavailable, so container startup and proxy upgrades remain unverified.
+- Node 26.15.1 LTS used project-locally, npm 11.11.0 and lockfile v3. System Node 24.11.0 also served the panel PC dev profile. React 19.3.1, Vite 8.4.5 and TypeScript 6.0.3. TypeScript 7.1.2 falls outside typescript-eslint 8.77.0's peer range below 6.1.
+- Validation covered strict type checking, ESLint, Prettier, 27 fresh tests, both production variants with both brands, original asset hashes and Chrome shell checks with intercepted requests. No live backend or hardware operations. See [setup](../README.md).
+- Next assignment should complete M06, then tackle M08–M10 using Q12 and Q13 for wire evidence. Keep spectrum offsets deferred. No feature screens or live socket manager in Phase 1.
+
+## Earlier audit checkpoints
+
 2026-12-21 • Initialization and static audit complete. **0 of 32 implementation tasks completed.** No scaffold, dependency installation or application code. Stopped at assignment boundary.
 
 - Verified [baseline](source-baseline.md) and recorded the [inventory](source-inventory.md), [architecture](architecture.md), [API contracts](api-contracts.md) and [build variants](build-variants.md).

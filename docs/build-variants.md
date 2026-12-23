@@ -1,5 +1,9 @@
 # Build profiles, variants and hardware
 
+## Destination profiles
+
+Use [the local commands](../README.md). The 11 on-prem profiles use BE_URL with the port included, deriving the WebSocket base from the same origin. Only the production root builds use an empty origin. The two cloud_stage entries below are historical and excluded from the single-user build. No Auth0 environment values were imported.
+
 ## Verified profiles
 
 cfg/webpack.config.js reads CFG_FILE selected by Windows npm scripts and cfg/common.env. Webpack development mode even for build scripts, Babel polyfill and JSX, dotenv plugins, explicit APP_VARIANT default empty and debug define. Dev host localhost:9202. Common services general.jsx, telemetryMgmt.jsx, userMgmt.jsx, sensorGroupMgmt.jsx and deviceMgmt.jsx selected by environment import strings. Common defaults HTTPS false, SHOW_SOFT_PARAMS false, query window 30000 ms, limit and TOTAL_DATA_POINTS 1000, connectivity interval 5000 ms, buffer 100 ms.

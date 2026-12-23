@@ -6,9 +6,9 @@ Initial audit was static only. Later use deterministic local fixtures and a deny
 
 Later attended read-only backend requests are permitted subject to sandbox limits. Confirm operation semantics first, including session creation, POST reads and socket subscription side effects. Avoid live APIs unattended. Never automate real mutations, including timer-driven commands. A mocked command test only proves client behavior.
 
-## Deferred fresh suite
+## Foundation and future coverage
 
-Ignore legacy tests entirely. Write new tests later using user-confirmed behavior and source observations. The matrix below is future planning only. No test implementation or execution in this assignment.
+Ignore the legacy suite. Phase 1 uses fresh Vitest, React Testing Library and Chrome tests for configuration, branding, authentication, API envelopes, session startup and shell navigation. Browser API requests are intercepted. See [commands](../README.md). Extend this coverage as features migrate.
 
 ## Required property and clock regressions
 
