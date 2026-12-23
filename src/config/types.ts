@@ -1,4 +1,5 @@
 export type Capabilities = {
+  readonly telemetry: ReturnType<typeof import("../utils/registry").registry>;
   readonly opticalTabs: readonly string[];
   readonly opticalProperties: readonly string[];
 } & (
