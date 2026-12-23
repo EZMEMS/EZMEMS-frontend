@@ -1,0 +1,68 @@
+.app-header,
+.app-logo,
+.app-header nav,
+.app-header nav a,
+.header-actions,
+.header-actions > * {
+  display: flex;
+  align-items: center;
+}
+.app-header {
+  z-index: 401;
+  height: calc(100vh * 94 / 1080);
+  width: 100vw;
+  background-color: var(--bg-header);
+  padding: 0 2rem;
+  justify-content: space-between;
+}
+.app-logo {
+  height: 100%;
+  padding: calc(100vh * 4 / 1080);
+  gap: 0.4rem;
+}
+.app-logo a {
+  display: flex;
+  max-height: 100%;
+  max-width: 12.3rem;
+}
+.app-logo img {
+  max-width: 100%;
+  object-fit: contain;
+}
+.app-header nav {
+  gap: 1rem;
+}
+.app-header nav a {
+  height: 4.07vh;
+  padding: 0 1.2rem;
+  gap: 1.2rem;
+  min-width: max-content;
+  font-size: 1.8rem;
+  letter-spacing: 0;
+  border-radius: 1.2rem;
+}
+.header-actions {
+  gap: 2.8rem;
+}
+.header-actions > * {
+  justify-content: center;
+  width: min(4rem, 3.7037vh);
+  height: min(4rem, 3.7037vh);
+  border-radius: min(1.2rem, 1.1111vh);
+  padding: 0;
+  background: transparent;
+}
+.header-actions button {
+  color: var(--text-header);
+}
+.header-actions button svg {
+  stroke: var(--text-header);
+}
+.app-header nav a:hover,
+.header-actions > :hover {
+  background-color: var(--bg-hover);
+}
+.app-header a.active {
+  color: white;
+  background-color: var(--accent);
+}

@@ -1,0 +1,66 @@
+@import "@fontsource/lato/latin-400.css";
+@import "@fontsource/lato/latin-700.css";
+@import "@fontsource/roboto/latin-400.css";
+
+:root {
+  --bg-primary: #f6f7fa;
+  --bg-header: #fff;
+  --bg-hover: #ebf4ff80;
+  --text-primary: #000000de;
+  --text-header: #212121;
+  --accent: #2b66ff;
+}
+:root[data-theme="dark"] {
+  --bg-primary: #080808;
+  --bg-header: #010101;
+  --bg-hover: #2c2c2c80;
+  --text-primary: #ffffffde;
+  --text-header: #dedede;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+html {
+  font-size: 0.52083dvw;
+  line-height: 1.6;
+}
+body {
+  font:
+    400 1.4em/1.6 Lato,
+    sans-serif;
+  letter-spacing: 0.25px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+img {
+  vertical-align: top;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}

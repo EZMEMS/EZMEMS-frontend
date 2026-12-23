@@ -1,0 +1,10 @@
+declare const __CONNECTION__: import("./types").Connection;
+
+declare module "@selected-brand" {
+  const brand: import("./types").Brand;
+  export default brand;
+}
+declare module "@selected-variant" {
+  const capabilities: import("./types").Capabilities;
+  export default capabilities;
+}

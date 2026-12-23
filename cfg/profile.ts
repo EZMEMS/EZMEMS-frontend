@@ -1,0 +1,92 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
+import type { Connection, Variant } from "../src/config/types";
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+const brands = ["default", "renolit"] as const;
+const profiles = [
+  "onprem",
+  "onprem_abs",
+  "onprem_local_vok",
+  "onprem_abs_local_vok",
+  "onprem_remote_vok",
+  "onprem_local_panel_pc",
+  "onprem_azure",
+  "build_onprem",
+  "build_onprem_abs",
+  "build_onprem_debug",
+  "build_onprem_azure",
+];
+
+export function selectVariant(value?: string): Variant {
+  if (value === undefined) return "ntu";
+  if (value.trim().toLowerCase() === "absorbance") return "abs";
+  throw new Error("APP_VARIANT must be omitted or set to Absorbance");
+}
+
+export function selectBrand(value = "default") {
+  const brand = brands.find((name) => name === value);
+  if (!brand) throw new Error("Unsupported APP_BRAND");
+  return brand;
+}
+
+function connection(env: Env): Connection {
+  const raw = env.BE_URL;
+  const debug = env.DEBUG_WS_TELEMETRY ?? "false";
+  if (debug !== "true" && debug !== "false") throw new Error("Invalid DEBUG_WS_TELEMETRY");
+  if (raw === undefined) throw new Error("BE_URL is required (empty for same origin)");
+  if (raw === "") return { origin: "", wsApi: "/api", debugWsTelemetry: debug === "true" };
+
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error("Invalid BE_URL");
+  }
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/" ||
+    url.search ||
+    url.hash ||
+    !/^https?:\/\/[^/?#@\\\s]+\/?$/.test(raw)
+  ) {
+    throw new Error("BE_URL must be a public HTTP(S) origin without credentials, path or query");
+  }
+  return {
+    origin: url.origin,
+    wsApi: url.origin.replace(/^http/, "ws") + "/api",
+    debugWsTelemetry: debug === "true",
+  };
+}
+
+export function parseProfile(env: Env) {
+  return {
+    variant: selectVariant(env.APP_VARIANT),
+    brand: selectBrand(env.APP_BRAND),
+    connection: connection(env),
+  };
+}
+
+export function loadProfile(mode: string, overrides: Env) {
+  const profile =
+    mode === "production"
+      ? "build_onprem"
+      : mode === "development" || mode === "test"
+        ? "onprem"
+        : mode;
+  if (!profiles.includes(profile)) throw new Error("Unknown build profile");
+  const env = parseEnv(readFileSync(join(import.meta.dirname, "env", profile + ".env"), "utf8"));
+  for (const key of ["APP_VARIANT", "APP_BRAND", "BE_URL", "DEBUG_WS_TELEMETRY"]) {
+    const value = overrides[key];
+    if (value !== undefined) env[key] = value;
+  }
+  const result = parseProfile(env);
+  if (profile.includes("_abs") && result.variant !== "abs") {
+    throw new Error("Absorbance profile requires APP_VARIANT=Absorbance");
+  }
+  return result;
+}

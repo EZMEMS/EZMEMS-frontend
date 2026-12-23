@@ -1,0 +1,10 @@
+docs/
+AGENTS.md
+package-lock.json
+dist/
+.npm-cache/
+.toolchain/
+coverage/
+playwright-report/
+test-results/
+.vscode/

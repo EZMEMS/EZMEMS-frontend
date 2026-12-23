@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+
+test("production shell uses the selected build and keeps routing independent of branding", async ({
+  page,
+  baseURL,
+}) => {
+  const calls: string[] = [];
+  const unexpected: string[] = [];
+  page.on("pageerror", () => unexpected.push("uncaught application error"));
+  await page.routeWebSocket("**/*", (socket) => {
+    unexpected.push("WebSocket");
+    socket.close();
+  });
+  await page.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    if (route.request().method() === "GET" && url.origin === baseURL) {
+      if (path === "/api/admin/getNewSessionUUID" || path === "/api/admin/getSensorTypes") {
+        calls.push(path);
+        const data = path.endsWith("UUID") ? { sessionUUID: "local-fixture" } : {};
+        return route.fulfill({ json: { data } });
+      }
+      if (path === "/" || path === "/emFavicon.png" || path.startsWith("/assets/")) {
+        return route.continue();
+      }
+    }
+    unexpected.push("unexpected request");
+    return route.abort();
+  });
+  const brand = process.env.APP_BRAND === "renolit" ? "Renolit" : "EZMEMS";
+  const variant = process.env.APP_VARIANT?.trim().toLowerCase() === "absorbance" ? "abs" : "ntu";
+  await page.goto("/#/telemetry");
+  await expect(page.locator("#root")).toHaveAttribute("data-variant", variant);
+  const logo = page.getByRole("img", { name: brand });
+  await expect(logo).toBeVisible();
+  await expect
+    .poll(() => logo.evaluate((element) => (element as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
+  const original = await logo.getAttribute("src");
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  await expect(logo).not.toHaveAttribute("src", original!);
+  await page.getByRole("link", { name: "Device Manager" }).click();
+  await expect(page).toHaveURL(/#\/device-manager$/);
+  await expect(page.getByRole("link", { name: "Device Manager" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(calls.sort()).toEqual(["/api/admin/getNewSessionUUID", "/api/admin/getSensorTypes"]);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Dark theme" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("link", { name: "Label Management" })).toHaveAttribute(
+    "href",
+    "#/label-management",
+  );
+  expect(unexpected).toEqual([]);
+});
