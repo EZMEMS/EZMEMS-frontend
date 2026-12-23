@@ -1,3 +1,4 @@
+import { mockSockets } from "./mockSockets";
 import { StrictMode } from "react";
 import { render, screen, renderHook, fireEvent, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -90,6 +91,7 @@ it("ignores URL brand segments, switches original logos and persists theme", asy
   localStorage.setItem("IS_DARK_THEME", "false");
   const { brand } = config;
   window.location.hash = brand.name === "Renolit" ? "#/default/telemetry" : "#/renolit/telemetry";
+  mockSockets();
   render(<App />);
   expect(screen.getByRole("img", { name: brand.name }).getAttribute("src")).toBe(brand.logo.light);
   const link = screen.getByRole("link", { name: "Telemetry" });

@@ -1,20 +1,25 @@
-import { boardId, epochMs, record } from "./telemetryRows";
+import { boardId, epochMs, record, type Wire } from "./telemetryRows";
 
+export const freshnessMs = 120000;
 // Pure envelope projection. Fresh receipt, board status and insertion are independent.
 export function connectivityRows(message: unknown, nowMs: number) {
   if (!record(message) || !Array.isArray(message.boardInfo)) return [];
-  return message.boardInfo.filter(record).flatMap((wire) => {
-    if (!boardId(wire.BOARD_ID)) return [];
+  const merged = new Map<string, Wire>();
+  for (const row of message.boardInfo) {
+    if (!record(row) || !boardId(row.BOARD_ID)) continue;
+    const prior = merged.get(row.BOARD_ID);
+    merged.set(row.BOARD_ID, prior ? { ...prior, ...row } : row);
+  }
+  return Array.from(merged, ([id, wire]) => {
     const receipt = wire.ts;
-    return [
-      {
-        wire,
-        boardId: wire.BOARD_ID,
-        boardStatus: wire.BOARD_STATUS,
-        sensorConnected: wire.SENSOR_CONNECTED,
-        serverReceivedTimestamp: receipt,
-        fresh: epochMs(receipt) && nowMs - receipt < 120000,
-      },
-    ];
+    return {
+      wire,
+      boardId: id,
+      boardStatus: typeof wire.BOARD_STATUS === "number" ? wire.BOARD_STATUS : undefined,
+      sensorConnected:
+        typeof wire.SENSOR_CONNECTED === "boolean" ? wire.SENSOR_CONNECTED : undefined,
+      serverReceivedTimestamp: receipt,
+      fresh: epochMs(receipt) && nowMs - receipt < freshnessMs,
+    };
   });
 }

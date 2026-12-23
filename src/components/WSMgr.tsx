@@ -1,0 +1,47 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type PropsWithChildren,
+} from "react";
+import { useUser } from "../UserContext";
+import { useAuth, type Auth } from "../context/AuthContext";
+import { createSocketSession, type SocketSession } from "../svc/socketSession";
+
+const SessionContext = createContext<SocketSession | null>(null);
+export function useSocketSession() {
+  return useContext(SessionContext);
+}
+const idle = () => () => {};
+const empty = () => null;
+export function useConnections() {
+  const session = useSocketSession();
+  return useSyncExternalStore(session?.subscribe ?? idle, session?.getConnections ?? empty);
+}
+export function useBoardsConnectivity() {
+  const session = useSocketSession();
+  return useSyncExternalStore(session?.subscribe ?? idle, session?.getBoards ?? empty);
+}
+export function useTelemetryState() {
+  const session = useSocketSession();
+  return useSyncExternalStore(session?.subscribe ?? idle, session?.getTelemetry ?? empty);
+}
+
+export function WSMgr({ children }: PropsWithChildren) {
+  const auth = useAuth();
+  const { sessionUUID } = useUser();
+  const [owner, setOwner] = useState<{ session: SocketSession; id: string; auth: Auth } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!sessionUUID || !auth.isAuthenticated) return;
+    const session = createSocketSession(sessionUUID, auth);
+    setOwner({ session, id: sessionUUID, auth });
+    return () => session.dispose();
+  }, [sessionUUID, auth, auth.isAuthenticated]);
+  const session =
+    auth.isAuthenticated && owner?.id === sessionUUID && owner.auth === auth ? owner.session : null;
+  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}

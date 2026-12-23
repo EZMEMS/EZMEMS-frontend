@@ -1,0 +1,243 @@
+import { it, expect, beforeEach, afterEach, vi } from "vitest";
+import { onPrem } from "../../src/context/onPrem";
+import { createSocketSession, type SocketSession } from "../../src/svc/socketSession";
+import { mockSockets } from "./mockSockets";
+
+const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
+const board = { boardId: "0001" };
+const retry = { baseMs: 200, capMs: 800, jitter: 0, stableMs: 1000, connectMs: 5000 };
+let session: SocketSession;
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  session.dispose();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+async function setup() {
+  const mocks = mockSockets();
+  session = createSocketSession("synthetic", onPrem, retry);
+  await tick();
+  return { ...mocks, c: mocks.connectivity[0]!, l: mocks.live[0]! };
+}
+it("restores only the latest choices during initial open, independent recovery and restart", async () => {
+  const { paths, c, l, live, connectivity } = await setup();
+  expect(paths).toEqual(["/api/telemetry/connectivity/synthetic", "/api/telemetry/live/synthetic"]);
+  session.setPollingBoards(["", "0001", "002"]);
+  session.selectBoard("002");
+  session.selectBoard("0001");
+  expect(session.getConnections()).toMatchObject({ requestedBoard: "0001", subscribedBoard: null });
+  c.open();
+  l.open();
+  l.open();
+  c.open();
+  session.selectBoard("0001");
+  session.setPollingBoards(["0001", "002"]);
+  expect(c.sent).toEqual(['["0001","002"]']);
+  expect(l.sent).toEqual(['{"boardId":"0001"}']);
+  await tick(5000);
+  expect(c.sent).toHaveLength(2);
+  l.disconnect();
+  session.selectBoard("002");
+  session.selectBoard("003");
+  expect(session.getConnections()).toMatchObject({
+    requestedBoard: "003",
+    subscribedBoard: null,
+    live: { phase: "retrying" },
+    connectivity: { phase: "open" },
+  });
+  await tick(200);
+  live[1]!.open();
+  expect(live[1]!.sent).toEqual(['{"boardId":"003"}']);
+  session.selectBoard("004");
+  c.disconnect();
+  await tick(200);
+  session.setPollingBoards(["004"]);
+  connectivity[1]!.open();
+  expect(connectivity[1]!.sent).toEqual(['["004"]']);
+  await tick(5000);
+  expect(c.sent).toHaveLength(2);
+  expect(connectivity[1]!.sent).toHaveLength(2);
+  live[1]!.disconnect(1012);
+  connectivity[1]!.disconnect(1012);
+  await tick(200);
+  live[2]!.open();
+  connectivity[2]!.open();
+  expect(live[2]!.sent).toEqual(['{"boardId":"004"}']);
+  expect(connectivity[2]!.sent).toEqual(['["004"]']);
+  session.setPollingBoards([]);
+  await tick(10000);
+  expect(connectivity[2]!.sent).toHaveLength(1);
+});
+it("merges partial boardInfo, ages receipt through disconnection and preserves hardware status", async () => {
+  const { c, connectivity } = await setup();
+  c.open();
+  c.onmessage?.({ data: "{" });
+  for (const message of [null, {}, [], { boardInfo: 1 }, { boardInfo: [null, {}, 3] }])
+    c.receive(message);
+  const now = Date.now();
+  c.receive({
+    boardInfo: [
+      { BOARD_ID: "0001", ts: now, UT64: 2, BOARD_STATUS: 1 },
+      { BOARD_ID: "0001", SENSOR_CONNECTED: true },
+      { BOARD_ID: "1", ts: now - 120000, SENSOR_CONNECTED: false },
+    ],
+  });
+  const entry = () => session.getBoards().get("0001");
+  expect(entry()).toMatchObject({
+    wire: { UT64: 2 },
+    serverReceivedTimestamp: now,
+    boardStatus: 1,
+    sensorConnected: true,
+    fresh: true,
+  });
+  expect(session.getBoards().get("1")?.fresh).toBe(false);
+  const stale = c.onmessage!;
+  c.disconnect();
+  expect(entry()?.sensorConnected).toBe(true);
+  await tick(200);
+  connectivity[1]!.open();
+  stale({ data: '{"boardInfo":[]}' });
+  await tick(119799);
+  expect(entry()?.fresh).toBe(true);
+  await tick(1);
+  expect(entry()).toMatchObject({ fresh: false, sensorConnected: true });
+  connectivity[1]!.receive({
+    boardInfo: [{ BOARD_ID: "0001", ts: Date.now(), SENSOR_CONNECTED: false }],
+  });
+  expect(entry()).toMatchObject({ sensorConnected: false, fresh: true });
+});
+it("processes rapid multi-property frames without metadata routing, bogus frames or receipt ordering", async () => {
+  const { l } = await setup();
+  session.selectBoard("0001");
+  l.open();
+  const notify = vi.fn(),
+    alert = vi.fn();
+  session.subscribe(notify);
+  const off = session.onAlert(alert);
+  const wire = {
+    BOARD_ID: "0001",
+    propNames: ["TEMP", "PH", "ACC"],
+    alert: { prop: "PH" },
+    TEMP: 0,
+    PH: 7,
+    ACC_X: 3,
+  };
+  l.onmessage?.({ data: "not json" });
+  l.onmessage?.({ data: new ArrayBuffer(0) });
+  for (const frame of [
+    null,
+    {},
+    wire,
+    { ...wire, UT64: -1, error: true },
+    { ...wire, BOARD_ID: "1", UT64: -1 },
+    { ...wire, propNames: ["UNKNOWN"], UT64: 0 },
+  ])
+    l.receive(frame);
+  expect(notify).not.toHaveBeenCalled();
+  for (let i = 0; i < 1010; i++) l.receive({ ...wire, PSID: i, UT64: i, ts: 2000 - i });
+  expect(alert).not.toHaveBeenCalled();
+  expect(notify).toHaveBeenCalledTimes(10);
+  for (const prop of ["TEMP", "PH", "ACC"] as const) {
+    const stream = session.read(board, prop);
+    expect(stream.raw).toHaveLength(1010);
+    expect(stream.raw[0]).toMatchObject({ deviceTimestamp: 1009, serverReceivedTimestamp: 991 });
+    expect(stream.display[0]?.point.timestamp).toBe(0);
+  }
+  l.receive({ alert: wire.alert });
+  off();
+  l.receive({ alert: wire.alert });
+  expect(alert).toHaveBeenCalledTimes(1);
+});
+it("retains completed data and outstanding history across reconnect but resets subscription buffers", async () => {
+  const { l, live } = await setup();
+  session.selectBoard("0001");
+  l.open();
+  const generation = session.getTelemetry().generation;
+  const wire = { BOARD_ID: "0001", propNames: ["TEMP"], TEMP: 0 };
+  for (const UT64 of [0, 100, 101]) l.receive({ ...wire, UT64 });
+  const read = () => session.read(board, "TEMP");
+  expect(read().pending).toBe(1);
+  l.disconnect();
+  expect(read().pending).toBe(0);
+  expect(read().raw).toHaveLength(2);
+  session.dispatch({ type: "history", generation, results: { TEMP: [{ UT64: -10, TEMP: 8 }] } });
+  await tick(200);
+  live[1]!.open();
+  for (const UT64 of [100, 201, 301]) live[1]!.receive({ ...wire, UT64 });
+  expect(read().raw.map((r) => r.deviceTimestamp)).toEqual([301, 201, 100, 0, -10]);
+  session.selectBoard(null);
+  await tick();
+  live[2]!.open();
+  expect(live[2]!.sent).toHaveLength(0);
+  expect(session.getConnections().subscribedBoard).toBeNull();
+});
+it("handles sleep and offline recovery without replacing open sockets or restarting disposed owners", async () => {
+  const { sockets, c, l } = await setup();
+  const online = vi.spyOn(navigator, "onLine", "get");
+  l.open();
+  c.open();
+  online.mockReturnValue(false);
+  window.dispatchEvent(new Event("offline"));
+  l.disconnect();
+  await tick(50000);
+  expect(session.getConnections().live.phase).toBe("offline");
+  online.mockReturnValue(true);
+  window.dispatchEvent(new Event("online"));
+  await tick();
+  sockets[2]!.open();
+  c.close();
+  window.dispatchEvent(new Event("pageshow"));
+  document.dispatchEvent(new Event("visibilitychange"));
+  await tick(200);
+  expect(sockets).toHaveLength(4);
+  session.dispose();
+  window.dispatchEvent(new Event("online"));
+  await tick(60000);
+  expect(sockets).toHaveLength(4);
+  expect(vi.getTimerCount()).toBe(0);
+});
+it("survives 250 dual-channel disconnect cycles without accumulating resources or replaying commands", async () => {
+  const { connectivity, live, sockets } = await setup();
+  session.selectBoard("0001");
+  session.setPollingBoards(["0001"]);
+  for (let i = 0; i < 250; i++) {
+    const c = connectivity[i]!,
+      l = live[i]!;
+    c.open();
+    l.open();
+    expect(c.handlers + l.handlers).toBe(8);
+    expect(c.sent).toEqual(['["0001"]']);
+    expect(l.sent).toEqual(['{"boardId":"0001"}']);
+    expect(vi.getTimerCount()).toBe(3);
+    const stale = l.onclose!;
+    l.onerror?.();
+    l.disconnect();
+    stale({ code: 1006 });
+    c.disconnect();
+    expect(c.handlers + l.handlers).toBe(0);
+    expect(vi.getTimerCount()).toBe(2);
+    await tick(Math.min(800, 200 * 2 ** i));
+    expect(sockets).toHaveLength((i + 2) * 2);
+  }
+  expect(sockets.filter((s) => s.readyState < 2)).toHaveLength(2);
+  session.dispose();
+  expect(sockets.every((s) => s.handlers === 0 && s.readyState === 3)).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});
+it("keeps repeated polls stable and leaves malformed hardware fields unknown", async () => {
+  const { c } = await setup();
+  c.open();
+  const notify = vi.fn();
+  session.subscribe(notify);
+  const wire = { BOARD_ID: "001", SENSOR_CONNECTED: "no", BOARD_STATUS: "bad", ts: Date.now() };
+  c.receive({ boardInfo: [wire] });
+  c.receive({ boardInfo: [wire] });
+  expect(notify).toHaveBeenCalledTimes(1);
+  expect(session.getBoards().get("001")).toMatchObject({
+    sensorConnected: undefined,
+    boardStatus: undefined,
+    wire,
+  });
+});

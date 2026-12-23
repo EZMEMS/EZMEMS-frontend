@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, type PropsWithChildren } from "react";
-import { useAuth } from "./context/AuthContext";
+import { useAuth, type Auth } from "./context/AuthContext";
 import { deviceMgmtSvc, type SensorTypes } from "./svc/deviceMgmt";
 import { userMgmtSvc } from "./svc/userMgmt";
 import { ApiError } from "./svc/general";
@@ -12,21 +12,28 @@ interface UserState {
 const initialState: UserState = { sessionUUID: null, sensorTypes: null, errors: {} };
 
 type Action =
-  | { type: "reset" }
+  | { type: "reset"; adapter: Auth }
   | { type: "setSessionUUID"; payload: string }
   | { type: "updateSensorTypes"; payload: SensorTypes }
   | { type: "failed"; resource: "session" | "sensorTypes"; error: ApiError };
 
-function reducer(state: UserState, action: Action): UserState {
+interface Bootstrap {
+  user: UserState;
+  adapter: Auth | null;
+}
+function reducer(state: Bootstrap, action: Action): Bootstrap {
   switch (action.type) {
     case "reset":
-      return initialState;
+      return { user: initialState, adapter: action.adapter };
     case "setSessionUUID":
-      return { ...state, sessionUUID: action.payload };
+      return { ...state, user: { ...state.user, sessionUUID: action.payload } };
     case "updateSensorTypes":
-      return { ...state, sensorTypes: action.payload };
+      return { ...state, user: { ...state.user, sensorTypes: action.payload } };
     case "failed":
-      return { ...state, errors: { ...state.errors, [action.resource]: action.error } };
+      return {
+        ...state,
+        user: { ...state.user, errors: { ...state.user.errors, [action.resource]: action.error } },
+      };
   }
 }
 
@@ -35,9 +42,9 @@ export const useUser = () => useContext(UserContext);
 
 export function UserContextProvider({ children }: PropsWithChildren) {
   const auth = useAuth();
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer(reducer, { user: initialState, adapter: null });
   useEffect(() => {
-    dispatch({ type: "reset" });
+    dispatch({ type: "reset", adapter: auth });
     if (!auth.isAuthenticated) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -67,6 +74,8 @@ export function UserContextProvider({ children }: PropsWithChildren) {
       );
     });
     return () => controller.abort();
-  }, [auth]);
-  return <UserContext.Provider value={state}>{children}</UserContext.Provider>;
+  }, [auth, auth.isAuthenticated]);
+  // Never pair an old session with a replacement authentication adapter.
+  const current = state.adapter === auth && auth.isAuthenticated ? state.user : initialState;
+  return <UserContext.Provider value={current}>{children}</UserContext.Provider>;
 }

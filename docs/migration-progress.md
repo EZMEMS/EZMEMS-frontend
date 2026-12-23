@@ -1,5 +1,15 @@
 # Migration checkpoint
 
+## 2026-12-23 • Phase 3 checkpoint and pause
+
+M11 implemented and validated with mocks on local phase3 from 452694b, identical tree to main merge c1ec306. Read-only reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No merge or push.
+
+- 14cc2e0 owns individual socket attempts. 67e10b6 integrates WSMgr with the app and Phase 2 telemetry. f2c440c guards adapter changes and resume, and records [recovery behavior](architecture.md#socket-recovery-and-device-access).
+- Each channel retries independently with 1–30 s exponential delays and up to 20% downward jitter. A 15 s deadline bounds establishment and 30 s stable open resets retry delay. Restore one immediate and five-second poll for supplied IDs and only the current live selection. Completed readings survive. No command replay or UI change.
+- Node 26.15.1. npm run check passed strict types, ESLint, Prettier and 85 tests in 11 files. ABS rerun passed 85. A deterministic 250-cycle simultaneous restart test verified 502 total mocked sockets, only two current owners after recovery, one polling interval when open, and zero active sockets, handlers or timers after disposal. Mounted StrictMode and adapter replacement tests passed.
+- All four NTU/ABS × default/Renolit production builds and Chrome smoke checks passed with intercepted bootstrap, malformed and valid connectivity frames, live restart and reload. No live requests, legacy suite or physical hardware tests. Hardware skipped. No claims about deployed network recovery.
+- [Q14](pending-questions.md) covers terminal codes and UUID survival. Silent half-open sockets rely on browser detection. The shell has no hierarchy IDs or selection until M12. M11 exposes these inputs and alert delivery without adding M12 or M29 UI. Next assignment M12 hierarchy and connectivity with offline history access and command gating.
+
 ## 2026-12-23 • Phase 2 checkpoint and pause
 
 Local phase2 from 95089a3. Read-only reference rewrite-reference 074105bd0a1c98f140e4fec5f3e2ef138e671e4c. No push or merge.
@@ -60,3 +70,11 @@ M09 commit 0da60f5. M10 partial. Dictionary validation, sparse preferences, aver
 M10 preferences commit 25fb605. Added typed reducer, per-board property windows, storage-event handling, live/history merge and unit replay. Two early retention assertions incorrectly counted pending samples. Corrected expectations and verified the next arrival flushes them. A separate pending/history overlap defect was fixed and regression tested. Initial replay suite reached 59 passes.
 
 Applied owner captures and D18–D21 before committing the reducer. Removed provisional source-ID subdivision and singular live handling. Confirmed chart and freshness clocks, history key routing and variant flow policy. npm run check passed 65 tests. ABS rerun passed 65. All four production builds and intercepted Chrome shell tests passed. No live or hardware tests. Next record the final checkpoint.
+
+## 2026-12-23 • Phase 3 transport milestone
+
+phase3 from 452694b (identical tree to merged main c1ec306). Reference rewrite-reference 074105bd unchanged. M11 partial. Added channel ownership, token reacquisition with optional cancellation, attempt deadlines, retry and cleanup. First typecheck flagged ES2024 test helper on ES2023 target. Replaced helper, then npm run check passed 74 tests. Next session subscriptions, polling, React lifecycle, stress and production validation. No live services or hardware.
+
+M11 channel milestone 14cc2e0. Wired WSMgr to the authenticated app and Phase 2 store. Added selection, polling, receipt expiry and isolated alert delivery. npm run check passed 82 tests including mounted StrictMode replay and 250 dual-channel recovery cycles. NTU default production Chrome smoke passed with intercepted restart and reload. Next validate auth replacement, final variant matrix and documentation.
+
+M11 application milestone 67e10b6. Fixed auth adapter replacement, overdue handshakes on wake and unchanged polling snapshots. npm run check passed 85 tests. ABS passed 85. All four production Chrome runs passed intercepted restart and reload. Q14 covers terminal private codes and UUID lifetime. No real backend or hardware validation. Next checkpoint and pause.

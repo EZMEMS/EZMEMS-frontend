@@ -17,5 +17,6 @@ Q02, Q03 and Q12 are resolved. Q13 is partially resolved. Q04 is deferred. Keep 
 | Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? Should the broken NTU offset click open the existing property-based modal? | M06, M19, M22, M27, M29 |
 | Q12 | Resolved 2026-12-23 by owner captures and D18–D20. One sensor per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |
 | Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. Which clock filters history ranges and which columns appear in each export? How should device clock resets and asynchronous channel alignment be handled? | M06, M09, M10, M17, M20, M23 |
+| Q14 | Which WebSocket close codes are terminal authorization denials, and does a backend restart invalidate the existing session UUID? Confirm with sanitized server evidence before adding session renewal. | M11, M32 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

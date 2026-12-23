@@ -7,9 +7,34 @@ test("production shell uses the selected build and keeps routing independent of 
   const calls: string[] = [];
   const unexpected: string[] = [];
   page.on("pageerror", () => unexpected.push("uncaught application error"));
+  const channels = { connectivity: 0, live: 0 };
   await page.routeWebSocket("**/*", (socket) => {
-    unexpected.push("WebSocket");
-    socket.close();
+    const url = new URL(socket.url());
+    const name = url.pathname.split("/")[3];
+    if (
+      (name !== "connectivity" && name !== "live") ||
+      url.pathname !== "/api/telemetry/" + name + "/local-fixture" ||
+      url.host !== new URL(baseURL!).host ||
+      !url.searchParams.has("token")
+    ) {
+      unexpected.push("unexpected socket");
+      void socket.close();
+      return;
+    }
+    channels[name]++;
+    socket.onMessage(() =>
+      unexpected.push("unexpected subscription without hierarchy or selection"),
+    );
+    if (name === "connectivity") {
+      socket.send("{");
+      socket.send(
+        JSON.stringify({
+          boardInfo: [{ BOARD_ID: "001", ts: Date.now(), SENSOR_CONNECTED: true }],
+        }),
+      );
+    } else if (channels.live === 1) {
+      void socket.close({ code: 1012 });
+    }
   });
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
@@ -46,6 +71,9 @@ test("production shell uses the selected build and keeps routing independent of 
     "page",
   );
   expect(calls.sort()).toEqual(["/api/admin/getNewSessionUUID", "/api/admin/getSensorTypes"]);
+  await expect
+    .poll(() => ({ ...channels }), { timeout: 10000 })
+    .toEqual({ connectivity: 1, live: 2 });
   await page.reload();
   await expect(page.getByRole("button", { name: "Dark theme" })).toHaveAttribute(
     "aria-pressed",
@@ -55,5 +83,6 @@ test("production shell uses the selected build and keeps routing independent of 
     "href",
     "#/label-management",
   );
+  await expect.poll(() => ({ ...channels })).toEqual({ connectivity: 2, live: 3 });
   expect(unexpected).toEqual([]);
 });

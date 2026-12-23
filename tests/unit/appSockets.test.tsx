@@ -1,0 +1,175 @@
+import { StrictMode } from "react";
+import { act, render, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../../src/App";
+import {
+  WSMgr,
+  useSocketSession,
+  useBoardsConnectivity,
+  useConnections,
+  useTelemetryState,
+} from "../../src/components/WSMgr";
+import { AuthProvider } from "../../src/context/AuthContext";
+import { onPrem } from "../../src/context/onPrem";
+import { UserContext, UserContextProvider } from "../../src/UserContext";
+import { mockSockets } from "./mockSockets";
+
+// Observe the real provider through a consumer where feature screens will mount.
+let owner: ReturnType<typeof useSocketSession>;
+let connections: ReturnType<typeof useConnections>;
+let boards: ReturnType<typeof useBoardsConnectivity>;
+let data: ReturnType<typeof useTelemetryState>;
+const connectionRender = vi.fn();
+function ConnectionProbe() {
+  owner = useSocketSession();
+  connections = useConnections();
+  connectionRender();
+  return null;
+}
+function DataProbe() {
+  boards = useBoardsConnectivity();
+  data = useTelemetryState();
+  return null;
+}
+vi.mock("../../src/components/AppHeader/AppHeader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/components/AppHeader/AppHeader")>();
+  return {
+    ...actual,
+    AppHeader: () => (
+      <>
+        <actual.AppHeader />
+        <ConnectionProbe />
+        <DataProbe />
+      </>
+    ),
+  };
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+it("runs the real app with StrictMode and two authenticated sockets across unmount and remount", async () => {
+  const { paths, sockets } = mockSockets();
+  const add = vi.spyOn(window, "addEventListener");
+  const remove = vi.spyOn(window, "removeEventListener");
+  const visibility = vi.spyOn(document, "addEventListener");
+  const clear = vi.spyOn(document, "removeEventListener");
+  for (let i = 0; i < 2; i++) {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ data: { sessionUUID: "test-" + i } }))
+      .mockResolvedValueOnce(Response.json({ data: {} }));
+    const ui = render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    await waitFor(() => expect(sockets).toHaveLength(2 * i + 2));
+    expect(paths.slice(i * 2)).toEqual([
+      "/api/telemetry/connectivity/test-" + i,
+      "/api/telemetry/live/test-" + i,
+    ]);
+    const c = sockets[2 * i]!,
+      l = sockets[2 * i + 1]!;
+    act(() => {
+      owner!.setPollingBoards(["001"]);
+      owner!.selectBoard("001");
+      c.open();
+      l.open();
+    });
+    expect(c.sent).toEqual(['["001"]']);
+    expect(l.sent).toEqual(['{"boardId":"001"}']);
+    expect(connections?.subscribedBoard).toBe("001");
+    const before = connectionRender.mock.calls.length;
+    act(() => {
+      c.receive({ boardInfo: [{ BOARD_ID: "001", ts: Date.now(), SENSOR_CONNECTED: true }] });
+      for (const UT64 of [0, 100])
+        l.receive({
+          BOARD_ID: "001",
+          propNames: ["TEMP", "PH"],
+          TEMP: 0,
+          PH: 6,
+          UT64,
+          ts: 100 - UT64,
+        });
+    });
+    expect(connectionRender).toHaveBeenCalledTimes(before);
+    expect(boards?.get("001")?.fresh).toBe(true);
+    expect(data?.updatedTS).toBe(100);
+    expect(owner!.read({ boardId: "001" }, "TEMP").raw[0]?.serverReceivedTimestamp).toBe(0);
+    act(() => l.disconnect());
+    expect(connections?.subscribedBoard).toBeNull();
+    expect(boards?.get("001")?.sensorConnected).toBe(true);
+    ui.unmount();
+    expect(sockets.every((ws) => !ws.handlers && ws.readyState === 3)).toBe(true);
+  }
+  for (const [type, handler] of add.mock.calls) {
+    if (["online", "offline", "pageshow", "storage"].includes(type))
+      expect(remove).toHaveBeenCalledWith(type, handler);
+  }
+  for (const [type, handler] of visibility.mock.calls) {
+    if (type === "visibilitychange") expect(clear).toHaveBeenCalledWith(type, handler);
+  }
+  expect(fetch).toHaveBeenCalledTimes(4);
+});
+it("suspends without auth or session and closes superseded session sockets", async () => {
+  const { sockets, paths } = mockSockets();
+  const denied = { ...onPrem, isAuthenticated: false };
+  function tree(sessionUUID: string | null, allowed = true) {
+    return (
+      <StrictMode>
+        <AuthProvider adapter={allowed ? onPrem : denied}>
+          <UserContext.Provider value={{ sessionUUID, sensorTypes: null, errors: {} }}>
+            <WSMgr>
+              <ConnectionProbe />
+            </WSMgr>
+          </UserContext.Provider>
+        </AuthProvider>
+      </StrictMode>
+    );
+  }
+  const ui = render(tree(null));
+  await act(async () => ui.rerender(tree("a", false)));
+  expect(sockets).toHaveLength(0);
+  await act(async () => ui.rerender(tree("a")));
+  const stale = sockets[0]!.onopen!;
+  await act(async () => ui.rerender(tree("b")));
+  expect(paths).toHaveLength(4);
+  expect(sockets[0]!.handlers + sockets[1]!.handlers).toBe(0);
+  act(() => stale());
+  expect(connections?.connectivity.phase).toBe("connecting");
+  ui.rerender(tree("b", false));
+  expect(sockets.every((ws) => ws.readyState === 3)).toBe(true);
+  expect(owner).toBeNull();
+});
+
+it("never requests new credentials for the previous adapter's session", async () => {
+  const { paths, sockets } = mockSockets();
+  const next = { ...onPrem, getAccessTokenSilently: vi.fn(onPrem.getAccessTokenSilently) };
+  for (const id of ["original", "replacement"])
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ data: { sessionUUID: id } }))
+      .mockResolvedValueOnce(Response.json({ data: {} }));
+  function tree(adapter: typeof onPrem) {
+    return (
+      <AuthProvider adapter={adapter}>
+        <UserContextProvider>
+          <WSMgr>
+            <ConnectionProbe />
+          </WSMgr>
+        </UserContextProvider>
+      </AuthProvider>
+    );
+  }
+  const ui = render(tree(onPrem));
+  await waitFor(() => expect(paths).toHaveLength(2));
+  ui.rerender(tree(next));
+  expect(owner).toBeNull();
+  expect(sockets.every((socket) => socket.handlers === 0)).toBe(true);
+  await waitFor(() => expect(paths).toHaveLength(4));
+  expect(paths.slice(2)).toEqual([
+    "/api/telemetry/connectivity/replacement",
+    "/api/telemetry/live/replacement",
+  ]);
+  expect(next.getAccessTokenSilently).toHaveBeenCalledTimes(2);
+  ui.unmount();
+});
