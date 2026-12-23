@@ -16,7 +16,7 @@ export type Rule = Readonly<Settings & { fields: readonly string[] }>;
 export type Rules = Readonly<Record<Property, Rule>>;
 type Changes = Partial<Settings>;
 type Overrides = Partial<Record<Property, Changes>>;
-const defaults: Rules = Object.fromEntries<Rule>(
+export const defaults: Rules = Object.fromEntries<Rule>(
   allTelemetry.map((property): [Property, Rule] => {
     const { mode, ...config } = dictionary.properties[property];
     if (mode !== "mean") throw new Error("Invalid averaging default");

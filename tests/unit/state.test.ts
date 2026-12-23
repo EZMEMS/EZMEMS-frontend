@@ -71,7 +71,7 @@ it("retains both clocks, source rows and unit-independent statistics through lat
     ],
   });
   const aggregate = temp().display.at(-1)!;
-  expect(aggregate.point.values.TMP).toBe(68);
+  expect(aggregate.point.values.TEMP).toBe(68);
   expect(aggregate.point.sample).toMatchObject({
     deviceTimestamp: 102,
     serverReceivedTimestamp: -2,
@@ -79,8 +79,8 @@ it("retains both clocks, source rows and unit-independent statistics through lat
   });
   expect(aggregate.contributors?.map((r) => r.serverReceivedTimestamp)).toEqual([99, -1, -2]);
   expect(temp().raw.map((r) => r.wire.TEMP)).toEqual([102, 101, 1, 0, 5]);
-  dispatch({ type: "units", units: { TMP: "°F" } });
-  expect(temp().display.map((d) => d.point.values.TMP)).toEqual([41, 32, 154.4]);
+  dispatch({ type: "units", units: { TEMP: "°F" } });
+  expect(temp().display.map((d) => d.point.values.TEMP)).toEqual([41, 32, 154.4]);
   preferences.dispose();
 });
 it("applies storage changes at batch boundaries and disposes listeners", () => {
@@ -177,7 +177,7 @@ it("keeps pending live overlaps ahead of history and out of later averages", () 
   expect(temp().pending).toBe(1);
   live(176);
   expect(temp().raw.map((r) => r.deviceTimestamp)).toEqual([176, 75, 60, 50, 0]);
-  expect(temp().display.map((d) => d.point.values.TMP)).toEqual([0, 50, 8, 125.5]);
+  expect(temp().display.map((d) => d.point.values.TEMP)).toEqual([0, 50, 8, 125.5]);
   preferences.dispose();
 });
 it("keeps raw high-water marks after a quiet property expires and the period expands", () => {

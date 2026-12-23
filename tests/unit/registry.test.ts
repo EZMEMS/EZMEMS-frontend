@@ -26,8 +26,8 @@ it.each([abs, ntu])(
   ({ variant, telemetry: t, opticalTabs }) => {
     const isAbs = variant === "abs";
     const optical = isAbs ? ["ABS", "T90"] : ["TURB1", "TURB2", "TURB3", "TURB4", "TURB5", "TURB6"];
-    expect(t.graphs.map((g) => g.param)).toEqual(["TMP", "PRS", "FLW", "EC", "PH", ...optical]);
-    expect(t.compact.map((g) => g.param)).toEqual(["PRS", "TMP", "EC", "FLW", "PH", ...optical]);
+    expect(t.graphs.map((g) => g.param)).toEqual(["TEMP", "PRS", "FLW", "EC", "PH", ...optical]);
+    expect(t.compact.map((g) => g.param)).toEqual(["PRS", "TEMP", "EC", "FLW", "PH", ...optical]);
     expect(t.tabs.map((g) => g.id)).toEqual([
       "grid",
       "compact",
@@ -52,7 +52,7 @@ it.each([abs, ntu])(
     ]);
     expect(t.tabs.at(-2)?.properties).toEqual(isAbs ? ["ABS"] : ["TDIR", "TDVS", "TDUV"]);
     expect(Object.keys(t.legend()).filter((k) => Reflect.get(t.legend(), k))).toEqual([
-      "TMP",
+      "TEMP",
       "PRS",
       "FLW",
     ]);

@@ -46,12 +46,15 @@ class WindowRows<T> {
     this.data.push(row);
   }
   trim(before: number) {
+    const previous = this.start;
     while (this.start < this.data.length && this.time(this.data[this.start]!) < before)
       this.data[this.start++] = undefined;
+    const changed = previous !== this.start;
     if (this.start && this.start * 2 >= this.data.length) {
       this.data = this.data.slice(this.start);
       this.start = 0;
     }
+    return changed;
   }
 
   *values() {
@@ -62,6 +65,7 @@ function stream(property: Property) {
   return {
     property,
     high: -Infinity,
+    points: undefined as Point[] | undefined,
     raw: new WindowRows<Timed>((r) => r.deviceTimestamp),
     display: new WindowRows<Display>((d) => d.point.timestamp),
     pending: [] as Timed[],
@@ -70,6 +74,7 @@ function stream(property: Property) {
 }
 type Stream = ReturnType<typeof stream>;
 function rebuild(s: Stream, units: Units, rule: Rule) {
+  s.points = undefined;
   const display = [...s.display.values()];
   const points = display.map(
     (d) => (d.point = formatTelemetry(d.point.sample, units, d.measurements)),
@@ -127,7 +132,7 @@ export function createTelemetryStore(options: {
     for (const [key, s] of streams) {
       const before = threshold(s, latest, period);
       s.raw.trim(before);
-      s.display.trim(before);
+      if (s.display.trim(before)) s.points = undefined;
       if (s.pending.length && s.pending[0]!.deviceTimestamp < before) {
         s.pending = s.pending.filter((r) => r.deviceTimestamp >= before);
         if (!s.pending.length) s.rule = null;
@@ -167,6 +172,7 @@ export function createTelemetryStore(options: {
     s.pending = [];
     s.rule = null;
     for (const raw of rows) s.raw.push(raw);
+    s.points = undefined;
     if (policy.average) {
       const measurements = means(rows, rule);
       s.display.push({
@@ -215,6 +221,7 @@ export function createTelemetryStore(options: {
       s.raw = new WindowRows((r) => r.deviceTimestamp);
       for (const row of [...raw.values()].sort((a, b) => a.deviceTimestamp - b.deviceTimestamp))
         s.raw.push(row);
+      s.points = undefined;
       s.display = new WindowRows((d) => d.point.timestamp);
       for (const item of shown.sort((a, b) => a.point.timestamp - b.point.timestamp))
         s.display.push(item);
@@ -292,6 +299,12 @@ export function createTelemetryStore(options: {
       }
     },
     // Materialize snapshots only on explicit reads, never during sample ingestion.
+    readPoints(boardId: string, property: Property) {
+      const stream = state.selection?.boardId === boardId ? streams.get(property) : undefined;
+      return stream
+        ? (stream.points ??= Array.from(stream.display.values(), (item) => item.point))
+        : [];
+    },
     read(source: Board, property: Property) {
       const s = state.selection?.boardId === source.boardId ? streams.get(property) : undefined;
       return {

@@ -95,14 +95,14 @@ it("projects stats without mixing flow, metadata, indicators or orientation", ()
     "UV-C ABS": 0,
   }).filter(timed);
   const values = rows.map(
-    (row) => formatTelemetry(row, { TMP: "°F", EC: "µS/cm", FLW: "mL/min", PRS: "Bar" }).values,
+    (row) => formatTelemetry(row, { TEMP: "°F", EC: "µS/cm", FLW: "mL/min", PRS: "Bar" }).values,
   );
   expect(values.slice(0, 12)).toEqual([
     { PRS_ORIGINAL: 1, PRS: 0, PRS_MIN: NaN, PRS_MAX: 2 },
     { FLW_ORIGINAL: 2000, FLW: 0, FLW_COMP: 1000, FLW_INDICATOR: 7, FLW_FRQ: 2000 },
     { EC: 1000 },
     { PH: 7 },
-    { TMP: 32 },
+    { TEMP: 32 },
     { ACC_X: 0, ACC_Y: -1, ACC_Z: 1 },
     { TURB1: 0 },
     { TURB2: 1 },
@@ -139,8 +139,8 @@ it.each([89999, 90000, 90001, 180000, 180001])(
     const [scalar, spectrum] = [...historyStreams({ TEMP: rows, ABS: rows }, board).values()].map(
       (stream) => formatHistory(stream, {}, rules),
     );
-    expect(scalar!.map((p) => p.values.TMP_NULL)).toEqual([0, 0, 5, 5]);
-    expect(scalar!.map((p) => p.values.TMP_PLACEHOLDER)).toEqual(
+    expect(scalar!.map((p) => p.values.TEMP_NULL)).toEqual([0, 0, 5, 5]);
+    expect(scalar!.map((p) => p.values.TEMP_PLACEHOLDER)).toEqual(
       end <= 90000 ? [0, 0, 5, undefined] : Array(4).fill(undefined),
     );
     expect(spectrum!.map((p) => p.spectrum?.[0]?.placeholder)).toEqual(

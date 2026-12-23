@@ -4,7 +4,7 @@ export const propertyByParam = {
   FLW: "FLW",
   EC: "EC",
   PH: "PH",
-  TMP: "TEMP",
+  TEMP: "TEMP",
   TURB1: "T90IR",
   TURB2: "T90VS",
   TURB3: "TDBK",
@@ -28,7 +28,6 @@ export type Channel = (typeof channels)[number];
 export const units = {
   PRS: ["mBar", "Bar", "PSI"],
   FLW: ["L/min", "mL/min", "gpm"],
-  TMP: ["°C", "°F"],
   TEMP: ["°C", "°F"],
   EC: ["mS/cm", "S/cm", "µS/cm"],
   PH: ["pH"],
@@ -76,7 +75,7 @@ type Optical = "turb90" | "turb180" | "turbD" | "ABS" | "T90";
 export type TabId = Basic | Optical | "grid" | "compact" | "list";
 type Graph = readonly [Exclude<Parameter, "UV">, Basic | Optical, string, string?];
 const basic = [
-  ["TMP", "TEMP", "Temperature"],
+  ["TEMP", "TEMP", "Temperature"],
   ["PRS", "PRS", "Pressure"],
   ["FLW", "FLW", "Flow"],
   ["EC", "EC", "EC"],

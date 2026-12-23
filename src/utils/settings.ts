@@ -145,7 +145,6 @@ export function changeBound(
 export function changeUnit(settings: Settings, id: Measurement, unit: Unit): Settings {
   if (!settings.ranges[id] || !units[id].some((u) => u === unit)) return settings;
   const selected = { ...settings.units, [id]: unit };
-  selected.TMP = selected.TEMP;
   return { ...settings, units: selected };
 }
 
@@ -192,8 +191,9 @@ export function readSettings(now = Date.now()): Settings {
     const alias = id === "TEMP" ? "TMP" : id === "pH" ? "PH" : id;
     const selected =
       units[id].find((u) => u === savedUnits[id]) ?? units[id].find((u) => u === savedUnits[alias]);
-    if (selected) Object.assign(settings.units, { [id]: selected, [alias]: selected });
-    settings.custom[id] = custom[id] === true;
+    if (selected)
+      Object.assign(settings.units, { [id]: selected, ...(id === "pH" ? { PH: selected } : {}) });
+    settings.custom[id] = (custom[id] ?? custom[alias]) === true;
     const group = defaults(id);
     const stored = object(ranges[id] ?? ranges[alias]);
     for (const [name, pair] of Object.entries(group)) {

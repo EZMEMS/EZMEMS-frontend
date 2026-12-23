@@ -7,7 +7,14 @@ import { buildDevicesHierarchy } from "../../utils/hierarchy";
 import "./HierarchyTree.css";
 
 export function HierarchyTree() {
-  const { hierarchy, boards, selected, select } = useHierarchy();
+  return <HierarchyPanel {...useHierarchy()} />;
+}
+export function HierarchyPanel({
+  hierarchy,
+  boards,
+  selected,
+  select,
+}: ReturnType<typeof useHierarchy>) {
   const [hidden, hide] = useState(false);
   const [filter, choose] = useState<Filter>("");
   const [query, search] = useState("");

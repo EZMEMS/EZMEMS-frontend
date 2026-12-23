@@ -1,6 +1,6 @@
 # EZMEMS frontend
 
-The on-premises shell supports hash navigation, theme, session bootstrap, device hierarchy and default settings. Open Telemetry for the device tree. Use Settings to choose units, period, scale and backup preferences. Automated backups and chart screens are pending migration. Information remains disabled.
+The on-premises shell supports hash navigation, theme, session bootstrap, device hierarchy and default settings. Open Telemetry, select a board and use List view or a measurement tab to switch between Realtime and Static. Offline boards also offer History. Use Settings to choose units, period, scale and backup preferences. Automated backups and plotting are pending migration. Successful queries leave the chart area blank. Information remains disabled.
 
 ## Run locally
 

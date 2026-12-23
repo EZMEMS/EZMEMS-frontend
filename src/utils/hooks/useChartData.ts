@@ -1,0 +1,134 @@
+import { defaults } from "../averaging";
+import { useEffect, useMemo, useState } from "react";
+import { useSocketSession, useTelemetryState } from "../../components/WSMgr";
+import { useAuth } from "../../context/AuthContext";
+import { useSetting } from "../../context/SettingsContext";
+import { config } from "../../config";
+import { ApiError } from "../../svc/general";
+import { requestRows, type ChartHistory, type Streams } from "../../svc/chartHistory";
+import { allTelemetry, type Property } from "../telemetryProperties";
+import { formatHistory, type Point } from "../formatTelemetry";
+import type { TabId } from "../registry";
+
+export const tabs = config.capabilities.telemetry.tabs.map((tab) => ({
+  ...tab,
+  properties:
+    tab.id === "ABS" || tab.id === "T90" ? [...tab.properties, "UV" as const] : tab.properties,
+}));
+export type Tab = (typeof tabs)[number];
+export const tile = (id: TabId) => id === "grid" || id === "compact";
+type Result = { streams?: Streams; error?: string };
+function failure(error: unknown) {
+  return error instanceof ApiError && error.kind === "invalid-response"
+    ? "Historical data unavailable"
+    : "Unable to load telemetry from server";
+}
+function timeFormat(from: number, to: number) {
+  const local = (n: number) => n - new Date(n).getTimezoneOffset() * 60000;
+  return local(to) - local(from) >= 172800000 ? "DD/MM HH:mm:ss" : "HH:mm:ss";
+}
+
+export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
+  const session = useSocketSession();
+  const auth = useAuth();
+  const state = useTelemetryState();
+  const isStatic = useSetting("isStatic");
+  const period = useSetting("period");
+  const units = useSetting("units");
+  const { from, to } = useSetting("dates");
+  const generation = state?.generation;
+  const properties = tab.properties;
+  // A live backfill belongs to the board and period, independent of the visible tab.
+  const selected = isStatic ? properties : null;
+  const start = isStatic ? from : null,
+    end = isStatic ? to : null;
+  const windowSeconds = isStatic ? null : period;
+  const active = useMemo(() => {
+    if (selected && start !== null && end !== null)
+      return {
+        kind: "static" as const,
+        cache,
+        boardId,
+        properties: selected,
+        from: start,
+        to: end,
+      };
+    if (!session || generation === undefined || !windowSeconds) return null;
+    return { kind: "live" as const, session, generation, boardId, period: windowSeconds, auth };
+  }, [session, generation, boardId, windowSeconds, auth, cache, selected, start, end]);
+  const [completed, setCompleted] = useState<{ owner: typeof active; result: Result }>();
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    const done = (result: Result) => {
+      if (current) setCompleted({ owner: active, result });
+    };
+    const fail = (err: unknown) => done({ error: failure(err) });
+    const { boardId } = active;
+    const limit = config.api.queryLimit;
+    if (active.kind === "static") {
+      const { properties, from, to } = active;
+      const lease = active.cache.acquire({
+        boardId,
+        tsFrom: from,
+        tsUntil: to,
+        limit,
+        propNames: properties,
+      });
+      void lease.promise.then((streams) => done({ streams }), fail);
+      return () => {
+        current = false;
+        lease.release();
+      };
+    }
+    const { session, generation } = active;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const tsUntil = Date.now();
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      void requestRows(
+        active.auth,
+        {
+          boardId,
+          tsFrom: tsUntil - active.period * 1000,
+          tsUntil,
+          limit,
+          propNames: allTelemetry,
+        },
+        signal,
+      ).then((results) => {
+        if (!current) return;
+        session.dispatch({ type: "history", generation, results });
+        done({});
+      }, fail);
+    });
+    return () => {
+      current = false;
+      controller.abort();
+    };
+  }, [active]);
+  const result = completed?.owner === active ? completed?.result : undefined;
+  const streams = result?.streams;
+  const rules = session?.getRules() ?? defaults;
+  const data = useMemo(() => {
+    const points: Partial<Record<Property, Point[]>> = {};
+
+    for (const p of properties) {
+      const rows = streams?.get(p);
+      if (isStatic) {
+        if (rows) points[p] = formatHistory(rows, units, rules[p]);
+      } else if (session && state?.selection?.boardId === boardId)
+        points[p] = session.readPoints(boardId, p);
+    }
+    return points;
+  }, [session, rules, state, boardId, properties, streams, isStatic, units]);
+  const isNoData = properties.every((p) => !data[p]?.length);
+  return {
+    data,
+    isNoData,
+    isLoading: !!active && !result && isNoData,
+    error: isNoData ? result?.error : undefined,
+    timeFormat: isStatic ? timeFormat(from, to) : "HH:mm:ss",
+  };
+}
