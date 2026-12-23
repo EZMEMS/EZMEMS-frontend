@@ -1,4 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
+import { useState } from "react";
+import { DefSettingsMenu } from "../DefSettingsMenu/DefSettingsMenu";
 import { config } from "../../config";
 import { useTheme } from "../../ThemeWrapper";
 import { useAuth } from "../../context/AuthContext";
@@ -14,6 +16,7 @@ const labels = { path: "/label-management", title: "Label Management", icon: "fl
 export const navigation = [...pages, labels];
 
 export function AppHeader() {
+  const [settings, showSettings] = useState(false);
   const { isDarkTheme, toggleTheme } = useTheme();
   const auth = useAuth();
   const { brand } = config;
@@ -45,7 +48,7 @@ export function AppHeader() {
         <button type="button" disabled aria-label="Information">
           <HeaderIcon name="info" />
         </button>
-        <button type="button" disabled aria-label="Settings">
+        <button type="button" onClick={() => showSettings(true)} aria-label="Settings">
           <HeaderIcon name="settings" />
         </button>
         <button
@@ -57,6 +60,7 @@ export function AppHeader() {
           <HeaderIcon name="moon-sun" isDarkTheme={isDarkTheme} />
         </button>
       </div>
+      {settings && <DefSettingsMenu close={() => showSettings(false)} />}
     </header>
   );
 }

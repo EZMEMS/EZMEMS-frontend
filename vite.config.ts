@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => {
     server: { host: "localhost", port: 9202, strictPort: true },
     build: { assetsInlineLimit: 0 },
     test: {
+      // Each file creates an isolated jsdom worker. Bound concurrent cold starts on Windows.
+      maxWorkers: 3,
       include: ["tests/unit/**/*.test.{ts,tsx}"],
       environment: "jsdom",
       setupFiles: ["./tests/setup.ts"],
