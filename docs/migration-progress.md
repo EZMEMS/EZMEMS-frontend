@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## 2026-12-24 • Phase 7.6 domain design and API audit, checkpoint and pause
+
+Created phase7-design at clean phase7 fd51e2a (origin/phase7 locally matched, following 811c874 and M16 e985894). Read-only rewrite-reference 074105b unchanged. Completed the documentation assignment, sections 1–18. See D30–D37, [glossary and hierarchy](design/domain-glossary.md), [naming](design/naming-review.md), [API review](design/api-review.md), [gaps and cycles](design/gap-handling.md), [autoscaling](design/autoscaling.md), [units](design/units.md), [SoftParams](design/soft-parameters.md), [configuration](design/system-configuration.md), [owner choices](design/owner-decisions.md) and [backend register](backend-todos.md). Reused Phase 7.5 evidence.
+
+- M11/M12 still require [] every 10 s independent of membership, complete discovery and a real root with canonical parentPlaceId. Retain getMyBoards. Only getAllAccounts is approved for later removal from active operation. Q15 polling resolved. Q18–Q25 added. B01 blocks switching to places. No server or hardware assumptions verified by execution.
+- Later changes must address full-window recalculation, time positioning, gap isolation, cyclic age, stale extrema and alert unit ambiguity. The earlier 180 s retention floor does not demonstrate per-wavelength persistence. No naming or implementation changes. M17–M20 remain unstarted.
+- Static checks compared 71 distinct literal reference HTTP paths including comments and six destination literals with the inventory, plus separate configured history, socket and dormant SSE review. Checked local links and anchors, table widths, cited source basenames, decision IDs, all 25 question IDs and 22 outstanding/deferred entries. Initial source scan misread dotted test filenames and a proposed module. Corrected and reran. Git whitespace check passed with line-ending normalization warning. Branch creation initially hit a protected Git lock and succeeded with the scoped Git switch.
+- Documentation only. Application tests, builds, browser runs, profiling, installations and live API operations skipped by scope. Hardware separately skipped. No merge. Next eligible work requires a new assignment. Ready to baseline the current destination with sanitized replay under [profiling requirements](performance/profiling-requirements.md). Resolve design questions before relying on new semantics or implementing optimizations.
+
 ## 2026-12-24 • Phase 7.5 telemetry audit and pause
 
 [Audit overview](performance/data-flow-overview.md) compares reference 074105b with phase7 e985894 through M16. Ten documents cover L001–L200 and D001–D120, seven synthetic traces, ownership, rendering, debt classifications, static cost estimates and outstanding profiling needs. Stage counts include conditional and diagnostic work. No optimization or design decision was made.

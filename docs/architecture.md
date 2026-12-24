@@ -1,5 +1,7 @@
 # Architecture and telemetry
 
+**Phase 7.6 precedence.** [D30–D37](decisions.md#phase-76-owner-requirements--2026-12-24) and the [design review](design/system-configuration.md) govern future work. The milestone descriptions below record implementation through M16. The [API review](design/api-review.md) identifies M11/M12 corrections, including empty 10 s polls, complete snapshots and a real root Place.
+
 ## Observed data path
 
 1. AuthRouteOnPrem initializes session and types. Telemetry loads reference data and history. WSMgr handles concurrent connectivity and live data. [Wire details](api-contracts.md) and [channel matrix](build-variants.md) are separate.
@@ -14,12 +16,14 @@
 
 Apply [domain knowledge](domain-knowledge.md) and [the detailed trace](telemetry-audit.md) before porting the observed behavior above. The legacy clock merge conflicts with the confirmed semantics. Apply the per-property policy below.
 
-1. Transport retains original field names, presence and precision. Normalize only verified encodings into deviceTimestamp and, for telemetry ts, serverReceivedTimestamp. Keep board connectivity, marker dates, query windows and UI update times distinct. Preserve the original pair for each contributing observation. Bind both clocks to their source sample through aggregation.
+1. Transport retains original field names, presence and precision. Use deviceTime for UT64 and receivedAt for telemetry ts. Keep board connectivity, marker dates, query windows and UI update times distinct. Preserve the original pair for each contributing observation. Bind both clocks to their source sample through aggregation.
 2. Use exact API property keys for series. Preserve board, sensor and channel context when supplied. Resolve UI parameter and tab IDs only for presentation. Never infer physical identity from equal units, display groups or measurement types. Do not resurrect numeric buckets, including on unknown input.
 3. Keep raw sample metadata separate from measurement statistics and per-view coordinates. Index by the clock appropriate to the operation, with explicit missing-data handling. Avoid merging provenance into a single shared field on a list point. Preserve emitted wire fields without falling back across clocks. Confirm disputed aggregation and freshness behavior before implementing it.
 4. Keep alert compatibility in the save adapter and review direct diagnostics separately. No PSID in shared domain types, state selectors, calculation inputs or view models. Use [build-selected features](build-variants.md#proposed-build-selection) for static differences.
 
 ## Parameter-specific averaging
+
+D34 requires full displayed interval recalculation on averaging changes. Existing batch-boundary handling alone is insufficient. The backend stores originals and handles historical reduction. The browser needs adequate replay inputs, with no requirement for immediate access to every raw measurement. See Q25 before altering retention or historical queries.
 
 [averaging-defaults.json](averaging-defaults.json) is a versioned build input keyed by all 15 canonical API properties under properties. Each record inherits defaults and can override timing independently. Apply to accepted live rows before unit conversion. Partition by exact string BOARD_ID and property under D18. Keep historical samples unchanged.
 
@@ -64,6 +68,8 @@ Keep src/index.tsx, UserContext.tsx, ThemeWrapper.tsx, components, context, svc,
 Use a typed build configuration with explicit service imports, numeric/boolean parsing and brand registry. Avoid eval, unrestricted environment injection and runtime configuration. Replace Auth0 branching in the target with a small replaceable session provider and allow-all access checks. Keep wire DTOs, normalized rows and view models distinct where the source transforms them. Type property keys, parameter IDs and tab IDs separately. Preserve the GET/POST differences, credential handling, blob paths and session order. Test the same fixtures at service, reducer and component boundaries. Verify Vite root imports, JSX currently embedded in JS, case-sensitive paths and model URLs in the container. See [Phase 1 decisions](decisions.md#phase-1-implementation) for implemented scope.
 
 ## Phase 4 hierarchy and connectivity
+
+The following records M12 behavior. [D31 and the join rules](design/domain-glossary.md) supersede synthetic ROOT, reliance on place parentId alone and membership-driven discovery.
 
 The on-premises routes in AuthRouteOnPrem.jsx use TelemetryLayout for telemetry, alerts and geolocation. M12 mounts only the shared HierarchyTree there, including existing brand-prefixed hashes without changing build branding. Device Manager uses its own editor (M26). In Telemetry.jsx accounts are separate reference data. Neither accounts nor the alert or recording requests determine membership. HierarchyTree passes no additional action menu or checkbox mode. The reference has no model or product switch in this tree.
 

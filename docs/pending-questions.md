@@ -1,6 +1,6 @@
 # Pending decisions
 
-Q02, Q03 and Q12 are resolved. Q13 is partially resolved. Q04 is deferred. Keep working on independent tasks. Preserve observed semantics and document conflicts while awaiting answers.
+See [owner decision options and short replies](design/owner-decisions.md) for every outstanding ID. Q02, Q03 and Q12 are resolved. Q04 remains deferred. Q13 clock units and roles, Q15 polling scope and Q16 temperature identity are settled. D30–D37 close terminology, root choice, hierarchy read authority, API keep/obsolete decisions, connectivity protocol, processing ownership and missing-value semantics. Remaining questions concern evidence and choices within those constraints.
 
 | ID | Question | Affected tasks |
 |---|---|---|
@@ -15,11 +15,24 @@ Q02, Q03 and Q12 are resolved. Q13 is partially resolved. Q04 is deferred. Keep 
 | Q09 | Which export formats and cancellation behavior are expected? Is automated backup intended to store real data or remain a test feature? | M06, M23 |
 | Q10 | Which Chrome viewport sizes, scaling and approved reference captures should be used for visual comparison? | M28, M32 |
 | Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? Should the broken NTU offset click open the existing property-based modal? | M06, M19, M22, M27, M29 |
-| Q12 | Resolved 2026-12-23 by owner captures and D18–D20. One sensor per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |
+| Q12 | Resolved by owner captures and D18–D20. One sensor at a time per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |
 | Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. Which clock filters history ranges and which columns appear in each export? How should device clock resets and asynchronous channel alignment be handled? | M06, M09, M10, M17, M20, M23 |
 | Q14 | Which WebSocket close codes are terminal authorization denials, and does a backend restart invalidate the existing session UUID? Confirm with sanitized server evidence before adding session renewal. | M11, M32 |
-| Q15 | Confirm the conservative command requirements in D23, including sensor identity and both socket channels. Can BOARD_STATUS independently veto commands? Confirm polling unassigned boards and suppressing removed directory IDs until relisted or a new session. | M12, M22, M26 |
-| Q17 | Should FRQ remain scaled by the pressure or flow unit despite its Hz label? Should negative temperature bars remain clamped to zero height as in GridViewBarChart? Confirm grid-only alert styling and the inactive compact spectrum navigation. | M15, M16, M20, M29 |
+| Q15 | Polling resolved by D33. Confirm D23 command checks, BOARD_STATUS veto and how to handle old discoveries and directory removals while preserving offline history. | M11, M12, M22, M26 |
 | Q16 | Temperature resolved by D26. Confirm saved static mode over the former live-only UserContext initializer. Should intentionally blank scale bounds stay blank on reload? | M13, M14, M17 |
+
+## Further feature and design questions
+
+| ID | Question | Affected tasks |
+|---|---|---|
+| Q17 | Confirm FRQ scaling despite Hz label, negative TEMP bars, grid-only highlights and compact spectrum navigation. | M15, M16, M20, M29 |
+| Q18 | Confirm board membership aliases, root write encoding and malformed hierarchy handling. | M12, M26 |
+| Q19 | Which per-mode connector styles, geometry, silence thresholds and maximum durations apply? | M14–M20 |
+| Q20 | Which cyclic hold granularity, expiry clock, limit and stale indication apply? | M10, M15, M16, M20 |
+| Q21 | Which auxiliary traces, minimum spans and live contraction limits apply? | M15–M20 |
+| Q22 | Confirm EC and flow definition, save and event units against telemetry. | M08, M29 |
+| Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |
+| Q24 | Which SoftParams, dependency timing and customer definitions need support? | M26, M27 |
+| Q25 | What server resolution and replay inputs support full-window recalculation after averaging changes? | M09, M10, M14 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

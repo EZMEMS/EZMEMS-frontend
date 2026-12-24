@@ -1,6 +1,14 @@
 # EZMEMS domain knowledge
 
-Updated 2026-12-23. Use this with the [source trace](telemetry-audit.md) and [open questions](pending-questions.md). The statements below separate domain facts from observations about one frontend revision.
+Updated 2026-12-24. Use the [glossary and hierarchy mapping](design/domain-glossary.md), [source trace](telemetry-audit.md) and [open questions](pending-questions.md). The statements below separate domain facts from observations about one frontend revision.
+
+## Phase 7.6 owner clarification
+
+- Each Station contains one Board and accommodates one replaceable Sensor at a time. All current devices are docking stations. A Place is a user-defined logical location, a PlaceNode its representation in the tree. Historical hierarchy assets and groups represent Places. Exclude cloud Accounts.
+- Use Metric for measurement identity, Message for parsed socket JSON, Sample for one timestamped metric, Point and Series for charts, SoftParams for user calculations, live and history for modes. Earlier property terminology refers to actual metric codes where used for identity. Preserve external names and UX.
+- Device Manager maintains Places. Read complete assetHierarchy until places is fixed. Start at the actual null-parent Place using parentPlaceId, with legacy parentId fallback only when absent. Keep getMyBoards membership separate, unassigned stations last. Connectivity discovers all boards via empty-array polls every 10000 ms. Use status ts for the 120000 ms offline threshold. One separate selected live board.
+- The backend stores originals and handles historical downsampling, averaging and normalization. The frontend handles live presentation, units, precision and rendering. Recalculate the full displayed interval on averaging changes. See [operating envelope](design/system-configuration.md).
+- Chart windows preserve device-time position. Missing observations never become zero. Keep visual bridges separate from real values. Autoscale visible observations and release obsolete extrema while honoring manual limits. Cyclic optical values can persist between acquisitions with their original timestamps and age.
 
 ## Confirmed by the user
 
@@ -8,12 +16,12 @@ Updated 2026-12-23. Use this with the [source trace](telemetry-audit.md) and [op
 - APP_VARIANT alone selects the application build. Omission means NTU and Absorbance means ABS. A controller, a connected multisensor, a received measurement, a brand and a build are separate concepts. Keep hardware, data and interaction decisions dynamic.
 - PSID describes legacy schema structure and context. The frontend lacks the underlying schema. Actual API property identifiers such as PRS, FLW and TEMP are canonical for telemetry. Eliminate reliance on PSID wherever properties are available. Never infer a schema or introduce a PSID mapping. Isolate any contract-required compatibility at the service boundary.
 - A measurement type does not establish physical sensor identity. Preserve distinct property and source identities even where units, names or timestamps coincide.
-- UT64 originates at the device or sensor. Use `deviceTimestamp` internally. For received telemetry `ts` originates at the receiving server process. Use `serverReceivedTimestamp` for that field. The clocks can disagree. Preserve both when present, using original field names on the wire.
+- Use `deviceTime` for device UT64 and `receivedAt` for server receipt ts. These names supersede earlier deviceTimestamp and serverReceivedTimestamp guidance. Existing code still uses the earlier identifiers. Preserve both independently with original wire names.
 - Verify each timestamp's representation, units and precision before conversion. No universal clock precedence, substitution or implicit fallbacks. Establish which time an operation means before using it. Treat a missing time as missing.
 
 ### Owner clarification and captures, 2026-12-23
 
-- One board identifies one sensor. Keep BOARD_ID as the exact string, including leading zeros. Partition measurements by board and canonical property. Sensor insertion details and type bits remain separate controller concerns.
+- One board selects one sensor stream at a time. Keep BOARD_ID as the exact string, including leading zeros. Partition measurements by board and canonical metric. Sensor insertion details and type bits remain separate controller concerns.
 - Live propNames is an array of strings. History results keys identify the requested observations, even when a shared row contains several measurements. Ignore PSID and SCHEMA in all telemetry decisions.
 - UT64 and ts are Unix epoch milliseconds. Plot measurement time UT64. Connectivity freshness uses the last server receipt ts, independently of BOARD_STATUS and SENSOR_CONNECTED. Preserve both without rescaling or substitution. Clock skew prevents guaranteed latency estimates.
 - Preserve flow display per reference. Both current products display FLW_MEAN in the primary formatted series. Retain FLW and FLW_COMP separately. See D20.

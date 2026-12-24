@@ -33,7 +33,7 @@ No measured bottlenecks in this offline audit. Telemetry.jsx iterates connectivi
 ## M11 deployment checks
 
 - I18 Browser WebSocket errors may hide handshake rejection behind 1006. M11 applies capped retries to opaque failures. Confirm private authorization close codes and session survival across backend restart under Q14. No synthetic heartbeat or automatic new session request on disconnect.
-- I19 M11 receives exact string board IDs per D18. Check hierarchy prefixes against captured polling and live subscription requests before M12 integration. Keep any required formatting at the operation boundary.
+- I19 D33 resolves the protocol. M11/M12 still poll with board IDs at 5 s. Later send [] every 10 s and preserve exact string IDs for live selection. See [required changes](design/api-review.md).
 
 ## M12 owner review
 

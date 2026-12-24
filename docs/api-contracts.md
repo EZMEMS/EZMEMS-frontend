@@ -1,5 +1,7 @@
 # Observed wire contracts
 
+For current requirements and the complete caller inventory see [Phase 7.6 API review](design/api-review.md). The observations below include superseded ID polling and cloud accounts. D31–D33 require assetHierarchy with canonical parentPlaceId, membership from getMyBoards and connectivity snapshots requested with [] every 10000 ms. Retire active getAllAccounts later.
+
 Static client evidence supplemented by owner-provided captures on 2026-12-23. Paths below use src/svc filenames and component callers. Treat all operations as mocked during development tests by default. No backend validation performed. Endpoint names do not confer permission to call them.
 
 ## Transport and initialization
