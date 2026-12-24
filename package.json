@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:abs": "vite --mode onprem_abs",
     "build": "vite build",
     "build:ntu": "vite build --mode build_onprem",
     "build:abs": "vite build --mode build_onprem_abs",
