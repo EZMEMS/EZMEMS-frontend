@@ -1,5 +1,12 @@
 # Migration checkpoint
 
+## 2026-12-24 • Phase 7.5 telemetry audit and pause
+
+[Audit overview](performance/data-flow-overview.md) compares reference 074105b with phase7 e985894 through M16. Ten documents cover L001–L200 and D001–D120, seven synthetic traces, ownership, rendering, debt classifications, static cost estimates and outstanding profiling needs. Stage counts include conditional and diagnostic work. No optimization or design decision was made.
+
+- Verified inventory IDs, table widths, source paths and line bounds across 134 files, plus local document targets. Existing Phase 7 measurements are cited with their limits. No new tests, runtime profiling, reference execution, backend or hardware runs.
+- Q01, Q04, Q05, Q09, Q11, Q13–Q17 remain relevant. In particular, history range clocks, resets, asynchronous channel alignment and array display still need domain evidence. No changes to application code, contracts or dependencies. M18, M17, M19 and M20 remain unstarted. Paused on phase7 without merge or push.
+
 ## 2026-12-24 • Phase 7 M16 checkpoint and pause
 
 M15 01d348c and M16 implemented on phase7. D29 records compact order, lock states, spectrum placement and interaction differences. Shared Tile components, number formatting, tick indices, formatted history reuse and fixtures are available for future charts. Separated shared CSS after screenshot review found compact type and subtitle overrides losing precedence. Exclude null gap coordinates from the SVG paths.

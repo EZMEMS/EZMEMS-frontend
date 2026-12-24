@@ -1,0 +1,28 @@
+# Evidence still needed from runtime
+
+[Overview](data-flow-overview.md) · [Cost symbols](complexity-model.md) · [Source inventory](transformation-inventory.md)
+
+No instrumentation was added or run. These are questions for a separately authorized measurement exercise. Existing [Phase 7 measurements](render-pipeline.md#existing-measurements-and-limits) establish narrow fixture results. They do not establish a production bottleneck. Reference observations here are static. Any future reference runtime evidence would require a separately permitted source, such as owner-supplied traces.
+
+## Measurement boundaries
+
+| Question | Conditions to distinguish | Evidence needed |
+|---|---|---|
+| How often does a frame reach storage? L029–045, D028–036, D059–075 | Steady and burst arrivals, sparse quiet tails, duplicates, stale and malformed rows, many names on one wire, reconnect, static mode | Frame counts and widths, decode time, accepted names, rejects by reason, pending depth and age, released sizes, raw and display counts, publications. Account for unfinished batches at the end. |
+| What work follows a single change? L042–045, D062–076 | Short and full windows, one fast property among quiet streams, simultaneous expiry, scalar and optical floors, mean on/off | Streams visited, expired rows, backing-array copies, pending filters, projected fields, vector hits, reference slots copied and time per release versus per read. Separate steady and compaction events. |
+| Do reports dominate at scale? L013–025, D042–058 | Vary board count, tree depth, duplicate fragments, unknown IDs, identical snapshots, staggered deadlines and wake after sleep | Poll sends versus responses, searches, eligibility changes, published maps, listener calls, hierarchy renders and timer bursts even with zero live frames. |
+| How much repeated history work is there? L054–077, D060–061, D069–074, D085–098 | Cold load, partial/empty response, exact reuse, subset, stale cache, overlapping pending rows, obsolete completion, unit or period change, switch back to live | Bytes and rows received, unique and rejected times, reprocessed rows, requests actually initiated or aborted, cache admission/hits by layer, sort, gap and projection time, peak overlap of old and new datasets. Separate network wait from client processing. |
+| Which work survives visibility changes? L005, L071–089, D033, D093–114 | Grid, compact, inactive tab, collapsed tree, empty chart body, disconnected placeholder, hidden document, alert with no measurement | For the same replay count listeners, selector reads, memo comparisons, parent maps, child render attempts, commits and actual DOM changes separately. Record throttling and mount state. |
+| What does the browser draw? L084–089, D109–114 | Stable versus changed tails, negative TEMP, gaps, resize, theme, many visible tiles | Time for reduction, path creation, reconciliation, layout, paint and composite. Record generated path lengths, frame intervals, missed frames and response to input. jsdom cannot establish these. |
+| How do reference chart costs vary? L090–143 | Aligned versus staggered timestamps, few versus many selected lines, long scalar gaps, repeated zoom and pointer moves, UV/numeric skew | Joined row count, spread/carry passes, dependency serialization, channel slots, sorts, drag scans, tooltip callbacks, library redraws and paint. Phase 7 has no equivalent full chart baseline. |
+| Which objects remain reachable? [Ownership](memory-ownership.md) | Warm-up, long steady capture, growing board IDs, repeated ranges and switches, reconnects, idle after expiry and unmount | Retained heaps by root and object type, allocation rate, GC pauses, peaks and post-collection trend. Distinguish pending rows, contributors, old state, cached arrays, listeners, closures and browser resources. Record active readers when inspecting weak keys. |
+| Are side consumers significant? L144–184, D049, D115–117 | Idle and repeated alerts, recording metadata, export and disposal where available | Timer and notification counts, sort and date work, blob lifetime and status transitions. Isolate server processing and file transfer from rendering. Do not infer threshold computation from a notification. |
+
+## How to interpret future results
+
+1. Record build commit, development or production mode, StrictMode, variant, browser version, hardware, viewport and scaling. Record actual R, P, B, K, N, C, time span, batch rules, field widths and distinct timestamp counts. Use the same sanitized inputs when comparing supported paths. Separate first mount, steady state, transitions and idle.
+2. Keep device UT64, wire ts and client elapsed time independent. A difference between device and server clocks cannot establish client processing time. Match event order and resulting property values before attributing differences in counts to performance.
+3. Report run duration, repeats, sample sizes, per-event and per-second totals, median, p95 and maxima where supported. Separate main-thread CPU, elapsed wait, allocated versus retained memory, commits and browser frames. Identify profiling overhead and missing observations. Preserve zero counts separately from unavailable measurements.
+4. Use the destination fixtures in `tests/unit/session.test.ts`, `tests/unit/chartHistory.test.tsx`, `tests/unit/tiles.test.tsx` and `tests/e2e/tiles.spec.ts` as behavioral context. Their assertions constrain outcomes. They do not provide traffic distributions, heap or browser frame budgets.
+
+Questions about intended channel semantics, range clocks, firmware behavior and exports require domain or contract evidence in addition to timing. See [pending questions](../pending-questions.md).
