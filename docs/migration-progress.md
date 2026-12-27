@@ -1,5 +1,13 @@
 # Migration checkpoint
 
+## 2026-12-27 • Phase 7.8 architecture review and pause
+
+Created phase7-architecture from clean phase7-profiling 69d628f. Completed the design and documentation assignment. D38 records the owner's independent reconstruction principle. P04 remains under review. Start with [requirements](architecture/requirements.md), [alternatives](architecture/alternatives.md) and [recommended design](architecture/recommended-design.md). See also [ownership](architecture/data-ownership.md), [module boundaries](architecture/module-structure.md), [performance targets](architecture/performance-targets.md) and [checkpoint plan](architecture/reconstruction-plan.md).
+
+- Proposed bounded local replay and demand-based presentation. Exact recalculation for opaque historical aggregates remains unresolved under Q13/Q25. Q18–Q24 retain their prior status. No Q26/Q27 text was found in the checkpoint. Obtain owner wording and review before implementing significant decisions.
+- Documentation-only validation covers links, table structure, numerical examples, required artifacts, whitespace and change scope. Prior measurements reused. No performance gains claimed. No application tests, builds, profiling, dependency changes, live services or reference execution. Hardware skipped separately. No production changes, M17–M20 work or merge.
+- Paused for owner review. A0–A6 are future proposals only. No implementation assignment has been granted.
+
 ## 2026-12-27 • Phase 7.7 runtime baseline and pause
 
 Created phase7-profiling from clean phase7-design c786c7d. Completed A–H within [workload limits](performance/workload-definition.md). Added four npm commands and test-only Node and Chrome runners. See [runtime](performance/runtime-baseline.md), [retention](performance/memory-baseline.md) and [requirements gaps](performance/requirements-gaps.md). NTU/default only, synthetic optical inputs. No production code, dependency or contract changes.

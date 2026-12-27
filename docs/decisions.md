@@ -1,5 +1,10 @@
 # Decision record
 
+## Phase 7.8 • 2026-12-27
+
+- D38 Adopt [independent reconstruction](../AGENTS.md#independent-reconstruction). This supersedes any presumption in D01, D05 or P01 that either implementation determines the architecture. Derive the design from confirmed requirements, UX, domain knowledge and external contracts. Verify behavior against the reference. Preserve recognizable functional organization where practical. Significant architectural decisions require owner review before implementation.
+- P04 [Bounded local replay](architecture/recommended-design.md), the [performance budgets](architecture/performance-targets.md) and the [reconstruction sequence](architecture/reconstruction-plan.md) are proposals only. No alternative, policy default or implementation checkpoint has been approved by D38.
+
 ## Fixed by assignment
 
 - D01 Preserve the UX, behavior, naming, architecture and services. Hash routing stays. Brand selection moves out of paths. Default and Renolit are independent of NTU/ABS, controllers and deployment.

@@ -1,5 +1,7 @@
 # Pending decisions
 
+Phase 7.8 [architecture review](architecture/requirements.md#decision-register-for-review) maps the existing questions to design choices. Q26 and Q27 are mentioned in the assignment but have no recorded wording at 69d628f. Reserve both IDs pending owner text and status. Earlier recommendations remain proposals.
+
 See [owner decision options and short replies](design/owner-decisions.md) for every outstanding ID. Q02, Q03 and Q12 are resolved. Q04 remains deferred. Q13 clock units and roles, Q15 polling scope and Q16 temperature identity are settled. D30–D37 close terminology, root choice, hierarchy read authority, API keep/obsolete decisions, connectivity protocol, processing ownership and missing-value semantics. Remaining questions concern evidence and choices within those constraints.
 
 | ID | Question | Affected tasks |

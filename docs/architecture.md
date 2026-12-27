@@ -1,5 +1,7 @@
 # Architecture and telemetry
 
+For the Phase 7.8 reconstruction proposal, start with [requirements](architecture/requirements.md). This file describes earlier behavior and decisions. Under D38, existing implementation choices carry no architectural presumption.
+
 **Phase 7.6 precedence.** [D30–D37](decisions.md#phase-76-owner-requirements--2026-12-24) and the [design review](design/system-configuration.md) govern future work. The milestone descriptions below record implementation through M16. The [API review](design/api-review.md) identifies M11/M12 corrections, including empty 10 s polls, complete snapshots and a real root Place.
 
 ## Observed data path

@@ -11,14 +11,30 @@ Read [progress](docs/migration-progress.md), [plan](docs/migration-plan.md), [de
 - Destination local commits, development branches, merges and pushes to the destination are authorized subject to permissions and task scope. Never administer settings or permissions, modify another repository, force push or discard unrelated work. Keep unattended work on development branches. Never merge to main during unattended weekend work.
 - **Initial audit only** — destination main, offline documentation only. No scaffolding, implementation, installations, backend, network, external services, GitHub connectors, remote Git or pushes. Local documentation commit only if already permitted. Stop after reporting. Later implementation requires a subsequent assignment.
 
+## Independent reconstruction
+
+Reconstruct the application independently from confirmed functional requirements, UX specifications, domain knowledge and external contracts.
+
+Use the legacy implementation to discover and verify required behavior.
+
+Existing algorithms, data structures, component boundaries, dependencies and processing pipelines carry no presumption of correctness or architectural suitability.
+
+This applies equally to the legacy project and the implementation already completed in the destination.
+
+Prefer the simplest maintainable architecture satisfying confirmed product requirements, correctness and measured performance targets.
+
+Preserve recognizable functional organization where practical.
+
+Significant architectural decisions require owner review before implementation.
+
 ## Domain and implementation rules
 
 Read [domain knowledge](docs/domain-knowledge.md) before migration work. Consult the [PSID and timestamp audit](docs/telemetry-audit.md) and keep user-confirmed facts separate from inferred behavior.
 
-- The reference defines intended UX and business behavior. Simplify accumulated patches, redundant transformations, duplicated logic, obsolete compatibility and runtime branches once equivalent results are demonstrated. Profile processing and rendering before performance changes. Record uncertain differences for user review.
+- Use reference evidence to check intended UX and business behavior. Require behavioral evidence for simplification. Profile processing and rendering before performance changes. Record uncertain differences for user review.
 - Select variant-only configuration, capabilities, components and modules at build time wherever practical using APP_VARIANT. Share the application core. Keep hardware, controller capabilities, received data and interaction decisions at runtime.
 - Interpret telemetry by actual API property identifiers. Never map PSIDs to schemas or introduce PSID abstractions. Isolate any required legacy wire fields in the operation's service adapter. Preserve existing contracts pending confirmation. Never infer physical sensor identity from measurement type.
-- Preserve UT64 (deviceTimestamp) and received telemetry ts (serverReceivedTimestamp) independently with original wire names. Verify representation, units and precision before conversion. Never silently substitute, average away or impose global precedence on these clocks. Document ambiguous operation-specific choices. Require regression tests for both clocks and property-based processing.
+- Preserve UT64 (deviceTime) and received telemetry ts (receivedAt) independently with original wire names. Verify representation, units and precision before conversion. Never silently substitute, average away or impose global precedence on these clocks. Document ambiguous operation-specific choices. Require regression tests for both clocks and metric routing by actual API identifiers.
 
 ## Confirmed migration updates • 2026-12-23
 
@@ -30,7 +46,7 @@ Read [domain knowledge](docs/domain-knowledge.md) before migration work. Consult
 
 ## Parity requirements
 
-The reference defines UX and appearance. Preserve logical architecture, component organization, naming and service boundaries wherever practical. Preserve workflows, business logic, endpoints, payloads, response processing, WebSocket behavior, calculations, formatting, units and all controller and device differences. Keep hash routing unless a justified change is approved. No silent UX fixes, speculative redesign or unnecessary abstractions. Preserve uncertain functions and record questions. Remove only demonstrated obsolete code. Optimize only measured bottlenecks with behavior checks.
+Verify UX and appearance against the reference and confirmed owner decisions. Preserve required workflows, business logic, endpoints, payloads, response semantics, WebSocket behavior, calculations, formatting, units and all controller and device differences. Keep hash routing unless a justified change is approved. No silent UX fixes, speculative redesign or unnecessary abstractions. Preserve uncertain functions and record questions. Remove only demonstrated obsolete code. Optimize only measured bottlenecks with behavior checks.
 
 Use npm, latest Active LTS Node.js, latest stable React and latest compatible stable TypeScript (strict) and Vite replacing Webpack. Verify versions at implementation. Use React Router, Vitest, React Testing Library and Playwright. Prioritize Windows 11 and Chrome. Serve single-user on-premises at `/` with Docker and Nginx. Support localhost and LAN.
 
