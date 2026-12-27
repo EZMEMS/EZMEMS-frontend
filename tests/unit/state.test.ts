@@ -1,245 +1,328 @@
 import { history as requestHistory } from "../../src/svc/telemetryMgmt";
-import { afterEach, it, expect, vi } from "vitest";
-import { averagingPreferences, storageKey } from "../../src/utils/averaging";
+import { it, expect, vi } from "vitest";
+import { averagingPreferences, defaults, storageKey } from "../../src/utils/averaging";
 import { createTelemetryStore } from "../../src/utils/telemetryState";
 import type { Property } from "../../src/utils/telemetryProperties";
 const source = { boardId: "001" };
-// Synthetic millisecond device axis. Receipt decreases as device time increases.
-function setup(periodMs = 100000, retentionScope: "board" | "stream" = "board") {
-  const preferences = averagingPreferences();
+
+function setup(
+  periodMs = 30000,
+  delayMs = 0,
+  mode: "continuous" | "freeze" = "continuous",
+  opticalPersistenceMs = 180000,
+) {
+  let now = 100000;
+  const preferences = { rules: { ...defaults } };
   const store = createTelemetryStore({
     periodMs,
     preferences,
-    retentionScope,
+    now: () => now,
+    policy: { liveTimeline: { mode, delayMs }, opticalPersistenceMs },
   });
   const { dispatch, read } = store;
-  dispatch({ type: "select", selection: { boardId: "001" } });
-  function live(t: number, fields: Record<string, unknown> = {}, props: Property[] = ["TEMP"]) {
+  dispatch({ type: "select", selection: source });
+  function live(
+    time: number,
+    extra: Record<string, unknown> = {},
+    propNames: Property[] = ["TEMP"],
+  ) {
     return dispatch({
       type: "live",
       generation: store.state.generation,
-      wire: {
-        BOARD_ID: "001",
-
-        propNames: props,
-        UT64: t,
-        ts: 100 - t,
-        TEMP: t,
-        ...fields,
-      },
+      wire: { BOARD_ID: "001", UT64: time, ts: 100 - time, TEMP: time, propNames, ...extra },
     });
   }
   function history(results: unknown) {
     return dispatch({ type: "history", generation: store.state.generation, results });
   }
-  return { store, read, preferences, dispatch, live, history, temp: () => read(source, "TEMP") };
+  function tick(time: number) {
+    now = time;
+    return dispatch({ type: "tick" });
+  }
+  return {
+    store,
+    preferences,
+    dispatch,
+    live,
+    history,
+    tick,
+    read,
+    temp: () => read(source, "TEMP"),
+    points: () => store.readPoints("001", "TEMP"),
+  };
 }
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-it("keeps 100 second batches raw and independently gates stale, duplicated and wrong-board data", () => {
-  const { live, temp, read, preferences } = setup();
-  const spy = vi.spyOn(Storage.prototype, "getItem");
-  live(0, {}, ["TEMP", "PH"]);
-  live(99);
-  live(99);
-  live(50);
-  live(100, { BOARD_ID: "002" });
-  expect(temp().pending).toBe(2);
-  live(100);
-  live(50);
-  live(100);
-  expect(temp().raw.map((r) => r.deviceTimestamp)).toEqual([100, 99, 0]);
-  expect(temp().display.map((d) => d.point.timestamp)).toEqual([0, 99, 100]);
-  expect(read(source, "PH").pending).toBe(1);
-  expect(spy).not.toHaveBeenCalled();
-  preferences.dispose();
-});
-it("retains both clocks, source rows and unit-independent statistics through late history", () => {
-  const { live, history, temp, dispatch, preferences } = setup(101000);
-  history({ TEMP: [{ UT64: 0, TEMP: 0 }] });
-  live(0);
-  live(1);
-  live(101);
-  expect(temp().display).toHaveLength(1);
-  live(102, { status: 8 });
-  history({
-    TEMP: [
-      { UT64: 1, TEMP: 80 },
-      { UT64: 102, TEMP: 80 },
-      { UT64: -1, TEMP: 5 },
-    ],
-  });
-  const aggregate = temp().display.at(-1)!;
-  expect(aggregate.point.values.TEMP).toBe(68);
-  expect(aggregate.point.sample).toMatchObject({
-    deviceTimestamp: 102,
-    serverReceivedTimestamp: -2,
-    wire: { status: 8, TEMP: 102 },
-  });
-  expect(aggregate.contributors?.map((r) => r.serverReceivedTimestamp)).toEqual([99, -1, -2]);
-  expect(temp().raw.map((r) => r.wire.TEMP)).toEqual([102, 101, 1, 0, 5]);
-  dispatch({ type: "units", units: { TEMP: "°F" } });
-  expect(temp().display.map((d) => d.point.values.TEMP)).toEqual([41, 32, 154.4]);
-  preferences.dispose();
-});
-it("applies storage changes at batch boundaries and disposes listeners", () => {
-  const { live, temp, preferences } = setup(101000);
-  live(0);
-  window.dispatchEvent(
-    new StorageEvent("storage", {
-      key: storageKey,
-      newValue: JSON.stringify({ version: 1, properties: { TEMP: { mode: "raw", bufferMs: 10 } } }),
-    }),
-  );
-  live(100);
-  expect(temp().pending).toBe(2);
-  live(101);
-  live(102);
-  live(112);
-  expect(temp().display.map((d) => d.point.timestamp)).toEqual([101, 102, 112]);
-  preferences.dispose();
-  window.dispatchEvent(new StorageEvent("storage", { key: null }));
-  expect(preferences.rules.TEMP.mode).toBe("raw");
-});
-it("isolates boards, clears pending on refresh and resets selection epochs", () => {
-  const { live, temp, dispatch, store, preferences } = setup();
-  const generation = store.state.generation;
-  live(0);
-  live(100);
-  live(101);
-  dispatch({ type: "select", selection: { boardId: "001" } });
-  expect(temp().pending).toBe(1);
-  dispatch({ type: "refresh" });
-  expect(temp().pending).toBe(0);
-  expect(temp().raw).toHaveLength(2);
-  dispatch({ type: "select", selection: { boardId: "1" } });
-  expect(temp().raw).toEqual([]);
-  live(0, { BOARD_ID: "1", TEMP: 42 });
-  live(100, { BOARD_ID: "1" });
-  expect(store.read({ boardId: "1" }, "TEMP").raw[1]?.wire.TEMP).toBe(42);
-  expect(temp().raw).toHaveLength(0);
-  dispatch({ type: "select", selection: null });
-  expect(store.state.updatedTS).toBeNull();
-  dispatch({ type: "select", selection: { boardId: "002" } });
-  dispatch({ type: "select", selection: { boardId: "001" } });
-  dispatch({ type: "history", generation, results: { TEMP: [{ UT64: 8 }] } });
-  expect(store.state.latestHistoryTS).toBeNull();
-  preferences.dispose();
-});
-it("replaces static history and rejects live events in static mode", () => {
-  const { live, temp, history, dispatch, preferences } = setup();
-  dispatch({ type: "mode", mode: "static" });
-  history({ TEMP: [{ UT64: 1 }] });
-  live(0);
-  live(100);
-  expect(temp().raw).toHaveLength(1);
-  history({});
-  expect(temp().raw).toEqual([]);
-  preferences.dispose();
-});
-it.each(["board", "stream"] as const)(
-  "prunes at inclusive retention boundary using %s scope",
-  (scope) => {
-    const { live, temp, read, preferences, dispatch } = setup(100, scope);
-    live(0, {}, ["TEMP", "ABS"]);
-    live(100, {}, ["TEMP", "ABS"]);
-    live(179900, {}, ["PH"]);
-    live(180000, {}, ["PH"]);
-    expect(temp().raw).toHaveLength(scope === "board" ? 0 : 2);
-    expect(read(source, "ABS").raw).toHaveLength(2);
-    live(180001, {}, ["PH"]);
-    live(180101, {}, ["PH"]);
-    expect(read(source, "ABS").raw).toHaveLength(scope === "board" ? 0 : 2);
-    dispatch({ type: "reset" });
-    preferences.set("TEMP", { minRetentionMs: 150 });
-    for (let i = 0; i <= 500; i += 50) live(i);
-    expect(temp().raw.map((r) => r.deviceTimestamp)).toEqual([400, 350, 300, 250]);
-    expect(temp().pending).toBe(2);
-    live(550);
-    expect(temp().raw.map((r) => r.deviceTimestamp)).toEqual([550, 500, 450, 400]);
-    expect(temp().display).toHaveLength(4);
-    preferences.dispose();
+
+it.each([30, 60, 300, 600, 1200, 1800])(
+  "uses inclusive %i s bounds and a distinct delayed queue",
+  (seconds) => {
+    const period = seconds * 1000;
+    const { live, tick, temp, points } = setup(period, 3000);
+    tick(2000000);
+    const edge = 1997000;
+    live(edge - period - 1);
+    live(edge - period);
+    live(edge);
+    live(edge + 2000);
+    expect(temp().raw).toHaveLength(3);
+    expect(points()).toEqual([]);
+    expect(tick(2000000).window).toEqual({ from: edge - period, to: edge });
+    expect(points().at(-1)?.timestamp).toBe(edge);
+    expect(tick(2001999).window?.to).toBe(edge + 1999);
+    expect(points().at(-1)?.timestamp).toBe(edge);
+    tick(2002000);
+    expect(points().at(-1)?.timestamp).toBe(edge + 2000);
+    tick(2002001 + period);
+    expect(temp().raw).toEqual([]);
+    expect(points()).toEqual([]);
   },
 );
 
-it("keeps pending live overlaps ahead of history and out of later averages", () => {
-  const { live, history, temp, preferences } = setup(101000);
-  live(0);
-  live(50);
-  live(75);
+it("releases quiet batches separately from delayed publication and preserves the original clocks", () => {
+  for (const delay of [0, 250, 3000]) {
+    const { live, tick, temp, points } = setup(30000, delay);
+    live(100000, { ts: 300000, TEMP: 0 });
+    tick(100099);
+    expect(temp().pending).toBe(1);
+    tick(100100);
+    expect(temp().pending).toBe(0);
+    expect(points().length).toBe(delay ? 0 : 1);
+    tick(100100 + delay);
+    expect(points()[0]).toMatchObject({
+      timestamp: 100000,
+      values: { TEMP: 0 },
+      sample: { receivedAt: 300000 },
+    });
+  }
+});
+
+it("freezes at the newest measurement, accepts reordering and reports anomalies without resetting", () => {
+  const { live, tick, store, temp, points } = setup(30000, 3000, "freeze");
+  live(99000);
+  live(100000);
+  live(99500);
+  live(99500);
+  live(99500, { TEMP: 1 });
+  live(99999, { BOARD_ID: "other" });
+  live(NaN);
+  live(Infinity);
+  live(Number.MAX_SAFE_INTEGER);
+  live(1000);
+  expect(tick(100200).window?.to).toBe(100000);
+  expect(points().map((p) => p.timestamp)).toEqual([99000, 99500, 100000]);
+  const same = points();
+  tick(500000);
+  expect(points()).toBe(same);
+  tick(499000);
+  expect(temp().raw).toHaveLength(3);
+  expect(store.diagnostics()).toMatchObject({
+    pcRegressions: 1,
+    late: 1,
+    duplicate: 1,
+    conflict: 1,
+    invalid: 2,
+    outside: 1,
+    future: 1,
+  });
+  live(499000);
+  tick(499100);
+  expect(points().map((p) => p.timestamp)).toEqual([499000]);
+});
+
+it("keeps identity across metrics and detects missing, invalid and signed data", () => {
+  const { live, tick, temp, read } = setup();
+  const spy = vi.spyOn(Storage.prototype, "getItem");
+  live(99500, { TEMP: 0, EC: -3.25, PSID: 9, extra: { bulk: 1 } }, ["TEMP", "EC", "TEMP", "PH"]);
+  live(99700, { PH: "bad", TEMP: -5 }, ["TEMP", "PH"]);
+  tick(100100);
+  const samples = temp().raw;
+  expect(samples[1]!.wire).toBe(read(source, "EC").raw[0]!.wire);
+  expect(samples[1]!.wire).not.toHaveProperty("extra");
+  expect(samples[1]!.wire).not.toHaveProperty("PSID");
+  expect(samples[1]!.wire).not.toHaveProperty("PH");
+  expect(read(source, "PH").raw[0]!.wire.PH).toBe("bad");
+  expect(temp().display.map((d) => d.point.values.TEMP)).toEqual([0, -5]);
+  expect(read(source, "EC").display[0]?.point.values.EC).toBe(-3.25);
+  expect(spy).not.toHaveBeenCalled();
+});
+
+it("trims on shrink, preserves the delay and exposes expansion coverage without inventing rows", () => {
+  const { store, dispatch, live, temp, tick } = setup(1800000, 3000);
+  tick(2000000);
+  for (const t of [200000, 1966999, 1967000, 1997000, 1999500]) live(t);
+  dispatch({ type: "period", periodMs: 30000 });
+  expect(temp().raw.map((r) => r.deviceTime)).toEqual([1999500, 1997000, 1967000]);
+  dispatch({ type: "period", periodMs: 600000 });
+  expect(store.coverage("TEMP").missingPrefix).toEqual({ from: 1397000, to: 1967000 });
+  expect(store.coverage("PH").missingPrefix).toEqual(store.state.window);
+  expect(temp().raw).toHaveLength(3);
+  expect(temp().display.at(-1)?.point.timestamp).toBe(1997000);
+  tick(2002500);
+  expect(temp().display.at(-1)?.point.timestamp).toBe(1999500);
+});
+
+it("expires inactive metrics and separate wavelength observations without another arrival", () => {
+  const { live, tick, store, read } = setup();
+  live(99000, { 415: 0, 445: 4 }, ["ABS"]);
+  live(100000, { 415: null, 445: 5 }, ["ABS"]);
+  live(100000, { "UV-C ABS": -2 }, ["UV"]);
+  tick(100100);
+  expect(store.wavelength("ABS", "415")).toMatchObject({
+    deviceTime: 99000,
+    value: 0,
+    receivedAt: -98900,
+  });
+  expect(store.wavelength("ABS", "445")?.value).toBe(5);
+  tick(140000);
+  expect(read(source, "ABS").raw).toEqual([]);
+  expect(store.wavelength("UV", "UV-C ABS")?.value).toBe(-2);
+  tick(279000);
+  expect(store.wavelength("ABS", "415")).toBeUndefined();
+  expect(store.wavelength("ABS", "445")).toBeDefined();
+  tick(280000);
+  expect([...store.activeStreams()]).toEqual([]);
+  const frozen = setup(30000, 0, "freeze", 500);
+  frozen.live(100000, { 415: 3 }, ["T90"]);
+  frozen.tick(100100);
+  expect(frozen.store.wavelength("T90", "415")?.value).toBe(3);
+  frozen.tick(100500);
+  expect(frozen.store.wavelength("T90", "415")).toBeUndefined();
+});
+
+it("never replays opaque history as live input, including overlapping pending observations", () => {
+  const { live, tick, history, points, temp, dispatch } = setup(101000);
+  live(99000, { TEMP: 4 });
+  live(99050, { TEMP: 8 });
   history({
     TEMP: [
-      { UT64: 50, TEMP: 88 },
-      { UT64: 60, TEMP: 8 },
+      { UT64: 99000, TEMP: 80 },
+      { UT64: 98999, TEMP: 200 },
     ],
   });
-  expect(temp().pending).toBe(1);
-  live(176);
-  expect(temp().raw.map((r) => r.deviceTimestamp)).toEqual([176, 75, 60, 50, 0]);
-  expect(temp().display.map((d) => d.point.values.TEMP)).toEqual([0, 50, 8, 125.5]);
-  preferences.dispose();
-});
-it("keeps raw high-water marks after a quiet property expires and the period expands", () => {
-  const { store, live, temp, dispatch, preferences } = setup(100);
-  live(0);
-  live(100);
-  live(200, {}, ["PH"]);
-  live(300, {}, ["PH"]);
-  expect([...store.activeStreams()]).toEqual([{ ...source, property: "PH" }]);
-  dispatch({ type: "period", periodMs: 1000 });
-  live(0);
-  live(100);
-  expect(temp().pending).toBe(0);
-  expect(temp().raw).toEqual([]);
-  dispatch({ type: "reset" });
-  live(0);
-  live(100);
+  tick(100100);
   expect(temp().raw).toHaveLength(2);
-  preferences.dispose();
+  expect(points().map((p) => p.values.TEMP)).toEqual([200, 6]);
+  expect(temp().display[0]?.contributors.map((r) => r.receivedAt)).toEqual([-98900, -98950]);
+  live(99101, { TEMP: 0 });
+  tick(100200);
+  expect(points().map((p) => p.values.TEMP)).toEqual([200, 4]);
+  dispatch({ type: "units", units: { TEMP: "°F" } });
+  expect(points().map((p) => p.values.TEMP)).toEqual([392, 39.2]);
+  dispatch({ type: "mode", mode: "static" });
+  history({ TEMP: [{ UT64: 1, TEMP: 1 }] });
+  live(99102);
+  expect(temp().raw).toEqual([]);
+  expect(points()).toHaveLength(1);
+  history({});
+  expect(points()).toEqual([]);
 });
-it("uses property-specific timing and retains missing receipt on the newest aggregate", () => {
-  const { read, live, preferences } = setup(101000);
-  preferences.set("ACC", { mode: "raw", bufferMs: 50 });
-  for (const t of [0, 50, 101]) {
+
+it("replays storage changes, avoids cross-board resurrection and disposes listeners", () => {
+  const preferences = averagingPreferences();
+  try {
+    const store = createTelemetryStore({ preferences, periodMs: 101000, now: () => 100000 });
+    const { dispatch } = store;
+    const { generation } = dispatch({ type: "select", selection: source });
+    for (const UT64 of [96000, 96050, 96101])
+      dispatch({
+        type: "live",
+        generation,
+        wire: { BOARD_ID: "001", UT64, propNames: ["TEMP"], TEMP: UT64 },
+      });
+    dispatch({ type: "flush" });
+    expect(store.readPoints("001", "TEMP")).toHaveLength(1);
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: storageKey,
+        newValue: JSON.stringify({ version: 1, properties: { TEMP: { mode: "raw" } } }),
+      }),
+    );
+    dispatch({ type: "tick" });
+    expect(store.readPoints("001", "TEMP")).toHaveLength(3);
+    dispatch({ type: "select", selection: { boardId: "1" } });
+    dispatch({ type: "select", selection: source });
+    dispatch({ type: "history", generation, results: { TEMP: [{ UT64: 96100 }] } });
+    dispatch({
+      type: "live",
+      generation,
+      wire: { BOARD_ID: "001", UT64: 96100, propNames: ["TEMP"] },
+    });
+    dispatch({ type: "flush" });
+    expect(store.readPoints("001", "TEMP")).toEqual([]);
+    expect(store.state.latestHistoryTS).toBeNull();
+  } finally {
+    preferences.dispose();
+  }
+  window.dispatchEvent(new StorageEvent("storage", { key: null }));
+  expect(preferences.rules.TEMP.mode).toBe("raw");
+});
+
+it("uses the averaging dictionary, preserves indicators and keeps an absent receipt missing", () => {
+  const { live, read, tick } = setup(101000);
+  for (const t of [0, 50, 101])
     live(
-      t,
+      99000 + t,
       {
-        ACC_X: t,
         PRS_MEAN: t,
         PRS_INDICATOR: t,
         PRS_MAX: t === 50 ? null : 0,
         ...(t === 101 ? { ts: undefined } : {}),
       },
-      ["ACC", "PRS"],
+      ["PRS"],
     );
-  }
-  expect(read(source, "ACC").display.map((d) => d.point.values.ACC_X)).toEqual([0, 50]);
+  tick(100100);
   const point = read(source, "PRS").display[0]!.point;
-  expect(point.sample.serverReceivedTimestamp).toBeUndefined();
+  expect(point.sample.receivedAt).toBeUndefined();
   expect(point.values).toEqual({ PRS: 151 / 3, PRS_INDICATOR: 101, PRS_MAX: NaN });
-  preferences.dispose();
 });
 
-it("replays board-scoped mock history with independent missing clocks and async spectra", async () => {
-  const { store, history, read, preferences } = setup();
+it("routes board-scoped mock history with independent missing clocks and spectra", async () => {
+  const { store, history, read } = setup();
   const results = {
     ABS: [
-      { UT64: 1, ts: "08", 415: 0 },
+      { UT64: 99001, ts: "08", 415: 0 },
       { ts: 1, 415: 2 },
     ],
-    UV: [{ UT64: 0, "UV-C ABS": 3 }],
+    UV: [{ UT64: 99000, "UV-C ABS": 3 }],
   };
   vi.mocked(fetch).mockResolvedValueOnce(Response.json({ results }));
   const response = await requestHistory(
-    { boardId: "001", propNames: ["ABS", "UV"], limit: 1000, tsFrom: 0, tsUntil: 10 },
+    { boardId: "001", propNames: ["ABS", "UV"], limit: 1000, tsFrom: 0, tsUntil: 100000 },
     "",
   );
   history(response.results);
   const [abs, uv] = [...store.activeStreams()].map((s) => read(s, s.property));
-  expect(abs!.raw.map((r) => r.wire)).toEqual([results.ABS[0]]);
-  expect(uv!.raw[0]!.serverReceivedTimestamp).toBeUndefined();
-  expect(abs!.display[0]!.point.timestamp).toBe(1);
-  expect(uv!.display[0]!.point.timestamp).toBe(0);
-  preferences.dispose();
+  expect(abs!.history[0]!.sample.wire).toEqual(results.ABS[0]);
+  expect(uv!.history[0]!.sample.receivedAt).toBeUndefined();
+  expect(abs!.history[0]!.timestamp).toBe(99001);
+  expect(uv!.history[0]!.timestamp).toBe(99000);
+});
+
+it("retains the boundary of a partially expired cohort across explicit replay", () => {
+  const { live, dispatch, tick, temp } = setup(300000);
+  for (let t = 0; t <= 900; t += 100) live(99000 + t);
+  dispatch({ type: "flush" });
+  tick(399050);
+  const before = temp().display;
+  expect(before[0]!.contributors.map((row) => row.deviceTime)).toEqual([99100, 99200, 99300]);
+  expect(before[0]!.point.values.TEMP).toBe(99200);
+  dispatch({ type: "replay" });
+  expect(temp().display).toEqual(before);
+  tick(399500);
+  const next = temp().display;
+  dispatch({ type: "replay" });
+  expect(temp().display).toEqual(next);
+});
+
+it("keeps the original observations when the PC clock regresses", () => {
+  const { live, tick, temp, points, store } = setup();
+  live(99900);
+  live(100000);
+  tick(100100);
+  expect(points()).toHaveLength(2);
+  tick(99950);
+  expect(points().map((p) => p.timestamp)).toEqual([99900]);
+  expect(temp().raw).toHaveLength(2);
+  tick(100000);
+  expect(points()).toHaveLength(2);
+  expect(store.diagnostics().pcRegressions).toBe(1);
 });

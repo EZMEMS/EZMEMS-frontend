@@ -93,6 +93,6 @@ it("averages only explicit representative measurements, preserves metadata and p
       { boardId: "001" },
     ).values(),
   ][0]!;
-  expect(temperatureBuckets(rows, 320, prefs.rules.TEMP).get(0)?.deviceTimestamp).toBe(9);
+  expect(temperatureBuckets(rows, 320, prefs.rules.TEMP).get(0)?.deviceTime).toBe(9);
   prefs.dispose();
 });

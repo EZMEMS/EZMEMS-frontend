@@ -39,7 +39,7 @@ export function formatTelemetry(
 ): Point {
   const { property: p, wire } = sample;
   const values: Point["values"] = {};
-  const point: Point = { sample, timestamp: sample.deviceTimestamp, values };
+  const point: Point = { sample, timestamp: sample.deviceTime, values };
   if (p === "ACC") {
     for (const field of dictionary.properties.ACC.fields) values[field] = measurements[field];
   } else if (p === "ABS" || p === "T90" || p === "UV") {

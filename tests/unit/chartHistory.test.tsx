@@ -27,8 +27,8 @@ it("shares exact work until the final release, reuses covered properties, expire
   first.release();
   const streams = await second.promise;
   expect(streams.get("TEMP")?.[0]).toMatchObject({
-    deviceTimestamp: 10,
-    serverReceivedTimestamp: 198,
+    deviceTime: 10,
+    receivedAt: 198,
   });
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(String(fetcher.mock.calls[0]![0])).toContain(
@@ -131,7 +131,7 @@ it("runs static StrictMode without a socket provider, rejects late data and repr
   );
   expect(ui.result.current.timeFormat).toBe("DD/MM HH:mm:ss");
   expect(ui.result.current.data.TEMP?.map((p) => p.timestamp)).toEqual([10, 30]);
-  expect(ui.result.current.data.TEMP?.[1]?.sample.serverReceivedTimestamp).toBeUndefined();
+  expect(ui.result.current.data.TEMP?.[1]?.sample.receivedAt).toBeUndefined();
   expect(ui.result.current.data.TEMP?.[0]?.values.TEMP).toBe(20);
   act(() => store.selectUnit("TEMP", "°F"));
   expect(ui.result.current.data.TEMP?.[0]?.values.TEMP).toBe(68);

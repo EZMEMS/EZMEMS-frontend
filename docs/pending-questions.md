@@ -18,7 +18,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q10 | Which Chrome viewport sizes, scaling and approved reference captures should be used for visual comparison? | M28, M32 |
 | Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? Should the broken NTU offset click open the existing property-based modal? | M06, M19, M22, M27, M29 |
 | Q12 | Resolved by owner captures and D18–D20. One sensor at a time per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |
-| Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. Which clock filters history ranges and which columns appear in each export? What are the range endpoints, explicit reset signals and asynchronous channel alignment rules? | M06, M09, M10, M17, M20, M23 |
+| Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. Which clock filters history ranges and which columns appear in each export? Confirm range endpoints, reset signals, same-time conflict resolution and asynchronous channel alignment. How can live backfill identify unlabeled rows from a prior Sensor? | M06, M09, M10, M17, M20, M23 |
 | Q14 | Which WebSocket close codes are terminal authorization denials, and does a backend restart invalidate the existing session UUID? Confirm with sanitized server evidence before adding session renewal. | M11, M32 |
 | Q15 | Polling resolved by D33. Confirm D23 command checks, BOARD_STATUS veto and how to handle old discoveries and directory removals while preserving offline history. | M11, M12, M22, M26 |
 | Q16 | Temperature resolved by D26. Confirm saved static mode over the former live-only UserContext initializer. Should intentionally blank scale bounds stay blank on reload? | M13, M14, M17 |
@@ -30,7 +30,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q17 | Confirm FRQ scaling despite Hz label, negative TEMP bars, grid-only highlights and compact spectrum navigation. | M15, M16, M20, M29 |
 | Q18 | Confirm board membership aliases and root write encoding. | M12, M26 |
 | Q19 | Confirm geometry, detection and bridge times by mode, period and metric. | M14–M20 |
-| Q20 | Which expiry clock and stale indication apply to independent wavelength holds? | M10, M15, M16, M20 |
+| Q20 | Confirm PC epoch minus UT64 as the wavelength hold age, including freeze. Which stale indication applies? | M10, M15, M16, M20 |
 | Q21 | Which auxiliary traces, minimum spans and live contraction limits apply? | M15–M20 |
 | Q22 | Confirm EC and flow definition, save and event units against telemetry. | M08, M29 |
 | Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |

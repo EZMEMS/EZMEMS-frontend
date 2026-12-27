@@ -1,6 +1,6 @@
 # Reconstruction plan and review checkpoint
 
-**A0 approved with amendments. Only A1 authorized for implementation.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. A2–A6 remain proposals.
+**A0 approved with amendments. Authorized through A2.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. A3–A6 remain proposals.
 
 ## Compare and decide
 
@@ -16,13 +16,13 @@
 
 ## Independent implementation checkpoints
 
-A0 and A1 are recorded in the [checkpoint](../migration-progress.md). Later milestones require separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
+A0, A1 and A2 are recorded in the [checkpoint](../migration-progress.md). Later milestones require separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
 
 | ID | Scope and dependency | Evidence required to close |
 |---|---|---|
 | A0 | Owner selected amended A. Carry remaining clock, coverage, fixture and budget work into review before dependent changes. | Owner disposition below. Golden cases distinguish intended corrections from current observations. Record matching baseline and probe overhead. |
 | A1 | M11/M12 corrected in [A1](../architecture.md#a1-connectivity-and-station-tree). | Empty startup and reconnect polls of [] every 10 s, expiry at 120 s, full offline discovery, renamed real root, null vs absent parents, assignment and selection. No controls or delayed commands on loss. |
-| A2 | Build a replay oracle and test retention across every period, shrink, growth and metric activation. | Same multi-metric identity, independent clocks, contributor populations and missingness. Quiet tail reaches subscribers. Bounded inactive expiry and no per-update full scan. Memory turnovers pass. |
+| A2 | [Retention and replay](a2-retention.md) with observed bounds for later coverage work. See [results](../performance/a2-comparison.md). | Same multi-metric identity, independent clocks, contributor populations and missingness. Quiet tail reaches subscribers. Bounded inactive expiry and no per-update full scan. Memory turnovers pass. |
 | A3 | After A2 reconcile historical coverage and cache lifetime. Gate exact recomputation on Q13/Q25. | Overlap, cancellation, A → B → A, partial coverage, unknown resolution, changed rules and expired entries pass. No double averaging. Confirm equivalent first-use data before narrowing reads. |
 | A4 | After A2/A3 deliver demand-scoped computation and subscriptions. | Unchanged snapshot identity, no unused projections, hidden dependencies retained, independent units, coherent updates across replay. Compare Node and Chrome workloads with matching outputs. |
 | A5 | After A4 integrate corrected time geometry, gap separation and optical holds into available consumers. | Existing M15/M16 layouts and approved visual changes, signed/constant/missing cases, viewport tests and bounded point counts. Exercise optical logic as pure fixtures only where views are pending. |
@@ -48,4 +48,4 @@ Run npm run check and npm run test:e2e on foundation changes, plus relevant vari
 
 ## Owner review outcome
 
-[A0 and Q18–Q27](requirements.md#decision-register-for-review) supersede the original recommendation on retention, historical processing and display budgets. Before A2–A4 validate clock boundaries, replay fixtures, coverage semantics and resource budgets. No new backend capabilities assumed.
+[A0 and Q18–Q27](requirements.md#decision-register-for-review) supersede the original recommendation on retention, historical processing and display budgets. Before dependent A3–A4 work confirm historical boundaries and coverage semantics and review the measured resource costs. No new backend capabilities assumed.

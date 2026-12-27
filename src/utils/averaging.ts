@@ -144,9 +144,8 @@ export function temperatureBuckets(points: readonly Timed[], periodMs: number, r
   if (!rule.tileBuckets || !(periodMs > 0)) return result;
   const width = periodMs / rule.tileBuckets;
   for (const point of points) {
-    const key = Math.floor(point.deviceTimestamp / width);
-    if (point.deviceTimestamp > (result.get(key)?.deviceTimestamp ?? -Infinity))
-      result.set(key, point);
+    const key = Math.floor(point.deviceTime / width);
+    if (point.deviceTime > (result.get(key)?.deviceTime ?? -Infinity)) result.set(key, point);
   }
   return result;
 }

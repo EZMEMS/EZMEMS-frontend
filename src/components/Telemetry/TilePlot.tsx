@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Point } from "../../utils/formatTelemetry";
 import { tileNumber } from "./Tile";
 const steps: Record<string, number> = {
@@ -29,8 +30,8 @@ export function tickIndices(n: number) {
   if (n <= 4) return [0, n - 1];
   return [0, n < 9 ? Math.round(n / 2) : Math.floor(n / 2), n - 1];
 }
-// Monotone cubic interpolation on the equally spaced category axis.
-function curve(values: number[], width: number) {
+// Monotone cubic interpolation with control positions inside each adjacent pair.
+function curve(values: number[], x: (i: number) => number) {
   let d = "",
     area = "";
   for (let i = 0; i < values.length;) {
@@ -51,38 +52,90 @@ function curve(values: number[], width: number) {
         : Math.sign(left) *
             Math.min(Math.abs(2 * left), Math.abs(2 * right), Math.abs(left + right) / 2);
     };
-    let segment = "M" + start * width + " " + values[start];
+    let segment = "M" + x(start) + " " + values[start];
     for (let j = start; j < end; j++) {
       segment +=
         "C" +
-        (j + 1 / 3) * width +
+        (2 * x(j) + x(j + 1)) / 3 +
         " " +
         (values[j]! + slope(j) / 3) +
         " " +
-        (j + 2 / 3) * width +
+        (x(j) + 2 * x(j + 1)) / 3 +
         " " +
         (values[j + 1]! - slope(j + 1) / 3) +
         " " +
-        (j + 1) * width +
+        x(j + 1) +
         " " +
         values[j + 1];
     }
     d += segment;
-    area += segment + "V100H" + start * width + "Z";
+    area += segment + "V100H" + x(start) + "Z";
     i++;
   }
   return { d, area };
 }
+// Scrolling the live axis only changes the SVG translation between data revisions.
+const Lines = memo(function Lines({
+  series,
+  param,
+  low,
+  high,
+  period,
+  fill,
+}: {
+  series: Point[];
+  param: string;
+  low: number;
+  high: number;
+  period: number;
+  fill: string;
+}) {
+  const y = (v: number) => (100 * (high - v)) / (high - low);
+  const x = (i: number) =>
+    period
+      ? (100 * (series[i]!.timestamp - series[0]!.timestamp)) / period
+      : series.length === 1
+        ? 50
+        : (i * 100) / (series.length - 1);
+  const line = (key: string) => {
+    const { d, area } = curve(
+      series.map((p) => (Number.isFinite(p.values[key]) ? y(p.values[key] as number) : NaN)),
+      x,
+    );
+    return (
+      <>
+        <path d={area} fill={fill} />
+        <path
+          d={d}
+          stroke="var(--ink)"
+          strokeWidth="3"
+          vectorEffect="non-scaling-stroke"
+          fill="none"
+        />
+      </>
+    );
+  };
+
+  return (
+    <>
+      {line(param)}
+      {series.some((p) => p.values[param + "_NULL"] != null) && line(param + "_NULL")}
+    </>
+  );
+});
+
 export function TilePlot({
   points,
   param,
   unit,
   interval,
+  window,
 }: {
   points: Point[];
   param: string;
   unit: string;
   interval: number;
+  window?: { from: number; to: number } | null;
 }) {
   const bars = param === "TEMP";
   const series = bars ? temperatureSeries(points, interval) : points;
@@ -100,28 +153,20 @@ export function TilePlot({
   low = bars ? (low < 0.5 ? low - 1 : 0.5) : low - (steps[unit] ?? 1);
   if (bars && high > 0) high++;
   const y = (v: number) => (100 * (high - v)) / (high - low);
-  const width = 100 / (bars ? n : Math.max(n - 1, 1));
-  const x = (i: number) => (bars ? (i + 0.5) * width : n === 1 ? 50 : i * width);
+  const width =
+    window && bars
+      ? (100 * interval) / (window.to - window.from)
+      : 100 / (bars ? n : Math.max(n - 1, 1));
+  const x = (i: number) =>
+    window
+      ? (100 * (series[i]!.timestamp - window.from)) / (window.to - window.from)
+      : bars
+        ? (i + 0.5) * width
+        : n === 1
+          ? 50
+          : i * width;
   const fill = "url(#gradient-" + param + ")";
   const latest = series.at(-1)!.values[param] as number;
-  const line = (key: string) => {
-    const { d, area } = curve(
-      series.map((p) => (Number.isFinite(p.values[key]) ? y(p.values[key] as number) : NaN)),
-      width,
-    );
-    return (
-      <>
-        <path d={area} fill={fill} />
-        <path
-          d={d}
-          stroke="var(--ink)"
-          strokeWidth="3"
-          vectorEffect="non-scaling-stroke"
-          fill="none"
-        />
-      </>
-    );
-  };
   return (
     <div className="tile-plot">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -148,10 +193,16 @@ export function TilePlot({
             );
           })
         ) : (
-          <>
-            {line(param)}
-            {series.some((p) => p.values[param + "_NULL"] != null) && line(param + "_NULL")}
-          </>
+          <g transform={window ? "translate(" + x(0) + " 0)" : undefined}>
+            <Lines
+              series={series}
+              param={param}
+              low={low}
+              high={high}
+              period={window ? window.to - window.from : 0}
+              fill={fill}
+            />
+          </g>
         )}
       </svg>
       {!bars && Number.isFinite(latest) && (

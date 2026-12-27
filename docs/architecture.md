@@ -1,5 +1,7 @@
 # Architecture and telemetry
 
+> [A2 live retention and replay](architecture/a2-retention.md) supersedes the earlier sample lifetime, history merge and live batch descriptions. See [A2 measurements](performance/a2-comparison.md) for costs and limitations.
+
 > [A0](architecture/requirements.md#decision-register-for-review) supersedes earlier design assumptions, including D34. Frontend averaging changes replay retained live observations. Historical processing belongs to the backend.
 
 For the approved reconstruction direction, start with [requirements](architecture/requirements.md). This file describes earlier behavior and decisions. Under D38, existing implementation choices carry no architectural presumption.
@@ -36,7 +38,7 @@ Apply [domain knowledge](domain-knowledge.md) and [the detailed trace](telemetry
 
 ## Parameter-specific averaging
 
-D34 requires full displayed interval recalculation on averaging changes. Existing batch-boundary handling alone is insufficient. The backend stores originals and handles historical reduction. The browser needs adequate replay inputs, with no requirement for immediate access to every raw measurement. See Q25 before altering retention or historical queries.
+D39 and D42 require full displayed live interval replay on averaging changes. The backend owns historical reduction. A2 retains live inputs separately from backfill. See Q13 before narrowing ranges.
 
 [averaging-defaults.json](averaging-defaults.json) is a versioned build input keyed by all 15 canonical API properties under properties. Each record inherits defaults and can override timing independently. Apply to accepted live rows before unit conversion. Partition by exact string BOARD_ID and property under D18. Keep historical samples unchanged.
 
@@ -69,7 +71,7 @@ M11 implemented D12 on phase3. App mounts WSMgr inside UserContextProvider. The 
 - The build default socketRetry starts at 1 s, doubles to 30 s, and subtracts up to 20% random jitter. This spaces out attempts after restart while bounding delay. A 15 s credential and connection deadline limits stuck attempts. A 30 s open window resets backoff so short-lived opens cannot cause rapid retries. Browser offline signals pause retries. Online, visible and pageshow events check closed sockets and overdue attempts without replacing healthy sockets. No protocol heartbeat. Silent half-open connections depend on browser transport detection.
 - Explicit adapter denials (HTTP 401/403), missing credentials and policy or presumed authorization closes (1008/4401/4403) stop the affected channel until a new owner. Private close codes are a client assumption pending Q14. Opaque browser failures cannot reliably distinguish handshake denial from interruption.
 - A1 replaces list polling in src/svc/socketSession.ts with an immediate [] on open and a configurable 10 s interval. Send only the latest requested board on live open or selection change. sentBoardId means locally sent, with no assumed server acknowledgment. Deselecting a subscribed board replaces only live to end its subscription while preserving alert availability. No unsubscribe message or device command queue.
-- Live propNames takes priority over alert. Messages for other boards are ignored. Pass the original frame to the Phase 2 store using board-wide retention. Subscription loss clears only pending batches. Committed data, high-water marks and outstanding history generation survive. onAlert exposes valid alert payloads for M29. Connectivity merges same-ID fragments in frame order, retaining wire diagnostics and independent clocks. A valid snapshot replaces the previous map. Freshness expires 120 s after ts even while offline. Sensor insertion and reported status remain separate.
+- Live propNames takes priority over alert. Messages for other boards are ignored. Pass the original frame to the Phase 2 store using board-wide retention. A2 releases pending batches on subscription loss. Committed data, high-water marks and outstanding history generation survive. onAlert exposes valid alert payloads for M29. Connectivity merges same-ID fragments in frame order, retaining wire diagnostics and independent clocks. A valid snapshot replaces the previous map. Freshness expires 120 s after ts even while offline. Sensor insertion and reported status remain separate.
 - useSocketSession exposes the owner and read access. useConnections, useBoardReports and useTelemetryState subscribe to separate snapshots with useSyncExternalStore. Pending samples do not publish chart changes. Repeated identical flat board reports retain snapshot identity.
 
 Keep known offline boards selectable by ID without current boardInfo. History access must not depend on a live subscription. Preserve date selection, zoom, navigation and historical downloads. Hide device controls on unknown or unreachable states and recheck capability and connectivity at dispatch, including countdown callbacks. Cancel queued writes on disconnect or selection change. Reconnection must never resume a pending command.

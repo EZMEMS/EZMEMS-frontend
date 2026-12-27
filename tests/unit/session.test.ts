@@ -9,6 +9,7 @@ const retry = { baseMs: 200, capMs: 800, jitter: 0, stableMs: 1000, connectMs: 5
 let session: SocketSession;
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(5000);
 });
 afterEach(() => {
   session.dispose();
@@ -172,11 +173,13 @@ it("processes rapid multi-property frames without metadata routing, bogus frames
   expect(notify).not.toHaveBeenCalled();
   for (let i = 0; i < 1010; i++) l.receive({ ...wire, PSID: i, UT64: i, ts: 2000 - i });
   expect(alert).not.toHaveBeenCalled();
-  expect(notify).toHaveBeenCalledTimes(10);
+  expect(notify).not.toHaveBeenCalled();
+  await tick(100);
+  expect(notify).toHaveBeenCalledTimes(1);
   for (const prop of ["TEMP", "PH", "ACC"] as const) {
     const stream = session.read(board, prop);
     expect(stream.raw).toHaveLength(1010);
-    expect(stream.raw[0]).toMatchObject({ deviceTimestamp: 1009, serverReceivedTimestamp: 991 });
+    expect(stream.raw[0]).toMatchObject({ deviceTime: 1009, receivedAt: 991 });
     expect(stream.display[0]?.point.timestamp).toBe(0);
   }
   l.receive({ alert: wire.alert });
@@ -184,7 +187,7 @@ it("processes rapid multi-property frames without metadata routing, bogus frames
   l.receive({ alert: wire.alert });
   expect(alert).toHaveBeenCalledTimes(1);
 });
-it("retains completed data and outstanding history across reconnect but resets subscription buffers", async () => {
+it("retains completed data and outstanding history across reconnect and releases the final acquisition batch", async () => {
   const { l, live } = await setup();
   session.selectBoard("0001");
   l.open();
@@ -195,12 +198,13 @@ it("retains completed data and outstanding history across reconnect but resets s
   expect(read().pending).toBe(1);
   l.disconnect();
   expect(read().pending).toBe(0);
-  expect(read().raw).toHaveLength(2);
+  expect(read().raw).toHaveLength(3);
   session.dispatch({ type: "history", generation, results: { TEMP: [{ UT64: -10, TEMP: 8 }] } });
   await tick(200);
   live[1]!.open();
   for (const UT64 of [100, 201, 301]) live[1]!.receive({ ...wire, UT64 });
-  expect(read().raw.map((r) => r.deviceTimestamp)).toEqual([301, 201, 100, 0, -10]);
+  expect(read().raw.map((r) => r.deviceTime)).toEqual([301, 201, 101, 100, 0]);
+  expect(read().history.map((p) => p.timestamp)).toEqual([-10]);
   session.selectBoard(null);
   await tick();
   live[2]!.open();
@@ -244,14 +248,14 @@ it("survives 250 dual-channel disconnect cycles without accumulating resources o
     expect(c.handlers + l.handlers).toBe(8);
     expect(c.sent).toEqual(["[]"]);
     expect(l.sent).toEqual(['{"boardId":"0001"}']);
-    expect(vi.getTimerCount()).toBe(3);
+    expect(vi.getTimerCount()).toBe(4);
     const stale = l.onclose!;
     l.onerror?.();
     l.disconnect();
     stale({ code: 1006 });
     c.disconnect();
     expect(c.handlers + l.handlers).toBe(0);
-    expect(vi.getTimerCount()).toBe(2);
+    expect(vi.getTimerCount()).toBe(3);
     await tick(Math.min(800, 200 * 2 ** i));
     expect(sockets).toHaveLength((i + 2) * 2);
   }
@@ -289,7 +293,7 @@ it("keeps offline history independent and cancels actions before recovery", asyn
     generation,
     results: { TEMP: [{ BOARD_ID: id, TEMP: 7, UT64: 1, ts: 99 }] },
   });
-  expect(session.read(board, "TEMP").raw).toHaveLength(1);
+  expect(session.read(board, "TEMP").history).toHaveLength(1);
   expect(session.runCommand(id, action)).toBe(false);
   const report = {
     BOARD_ID: id,
@@ -329,7 +333,7 @@ it("keeps offline history independent and cancels actions before recovery", asyn
   next.receive({ boardInfo: [{ ...report, ts: report.ts - 1 }] });
   expect(session.getBoards().get(id)).toMatchObject({ fresh: false, receivedAt: report.ts });
   expect(session.canCommand(id)).toBe(false);
-  expect(session.read(board, "TEMP").raw).toHaveLength(1);
+  expect(session.read(board, "TEMP").history).toHaveLength(1);
   next.receive({ boardInfo: [report] });
   session.scheduleCommand(id, 50, action);
   session.selectBoard("1");
@@ -339,7 +343,7 @@ it("keeps offline history independent and cancels actions before recovery", asyn
     generation,
     results: { TEMP: [{ BOARD_ID: id, TEMP: 7, UT64: 1 }] },
   });
-  expect(session.read(board, "TEMP").raw).toHaveLength(0);
+  expect(session.read(board, "TEMP").history).toHaveLength(0);
   session.scheduleCommand(id, 120000, action);
   await tick(120000);
   expect(session.runCommand(id, action)).toBe(false);
@@ -358,4 +362,46 @@ it("renews a board property highlight and expires it after 15 seconds", async ()
   expect(session.hasAlert("0001", "FLW")).toBe(true);
   await tick(1);
   expect(session.hasAlert("0001", "FLW")).toBe(false);
+});
+it("rotates the live source on confirmed sensor replacement and rejects earlier callbacks", async () => {
+  const { c, l, live } = await setup();
+  session.selectBoard("0001");
+  c.open();
+  l.open();
+  const report = (id: number) =>
+    c.receive({
+      boardInfo: [{ BOARD_ID: "0001", SENSOR_ID: id, ts: Date.now(), SENSOR_CONNECTED: true }],
+    });
+  report(10);
+  const generation = session.getTelemetry().generation;
+  const msg = { BOARD_ID: "0001", SENSOR_ID: 10, propNames: ["TEMP"], UT64: 4900, TEMP: 7 };
+  l.receive(msg);
+  const stale = l.onmessage!;
+  expect(session.read(board, "TEMP").pending).toBe(1);
+  report(20);
+  expect(session.getTelemetry().generation).toBeGreaterThan(generation);
+  await tick();
+  live[1]!.open();
+  expect(live[1]!.sent).toEqual(['{"boardId":"0001"}']);
+  stale({ data: JSON.stringify(msg) });
+  live[1]!.receive(msg);
+  session.dispatch({ type: "history", generation, results: { TEMP: [msg] } });
+  await tick(3100);
+  expect(session.readPoints("0001", "TEMP")).toEqual([]);
+  expect(session.getBoards().get("0001")?.wire.SENSOR_ID).toBe(20);
+  // A fresh response can still contain observations from before the swap.
+  session.dispatch({
+    type: "history",
+    generation: session.getTelemetry().generation,
+    results: { TEMP: [msg, { ...msg, SENSOR_ID: 20, TEMP: 3 }] },
+  });
+  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([3]);
+  live[1]!.receive({ ...msg, SENSOR_ID: 20, UT64: 8100, TEMP: 0 });
+  await tick(100);
+  expect(session.read(board, "TEMP").pending).toBe(0);
+  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([3]);
+  await tick(2900);
+  expect(session.readPoints("0001", "TEMP").at(-1)?.values.TEMP).toBe(0);
+  session.dispose();
+  expect(vi.getTimerCount()).toBe(0);
 });

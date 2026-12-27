@@ -94,7 +94,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
     const { session, generation } = active;
     const controller = new AbortController();
     const { signal } = controller;
-    const tsUntil = Date.now();
+    const tsUntil = session.getTelemetry().window?.to ?? Date.now();
     queueMicrotask(() => {
       if (signal.aborted) return;
       void requestRows(
@@ -138,6 +138,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
   const isNoData = properties.every((p) => !data[p]?.length);
   return {
     units,
+    window: isStatic ? null : (state?.window ?? null),
     periodMs: period * 1000,
     buckets: rules.TEMP.tileBuckets ?? defaults.TEMP.tileBuckets!,
     data,

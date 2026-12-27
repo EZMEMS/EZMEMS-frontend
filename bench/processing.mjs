@@ -39,19 +39,21 @@ registerHooks({
         "const streams = new Map<Property, Stream>();",
         "globalThis.streams=streams;",
       );
-      if (memory) {
-        code = inject(code, "for (const [key, s] of streams) {", "probes.visits++;");
-        code = inject(
-          code,
-          "this.data = this.data.slice(this.start);",
-          "probes.compactions++;probes.slots+=this.data.length;",
-        );
-        code = inject(
-          code,
-          "s.pending.push(row);",
-          "probes.depth=Math.max(probes.depth,s.pending.length);probes.span=Math.max(probes.span,time-s.pending[0].deviceTimestamp);",
-        );
-      }
+      if (memory) code = inject(code, "for (const s of streams.values()) {", "probes.visits++;");
+    }
+    if (memory && url.endsWith("/liveWindow.ts"))
+      code = inject(
+        code,
+        "this.data = this.data.slice(this.first - this.offset);",
+        "probes.compactions++;probes.slots+=this.data.length;",
+      );
+    if (memory && url.endsWith("/liveStream.ts")) {
+      code = inject(
+        code,
+        "if (this.pending) {",
+        "probes.depth=Math.max(probes.depth,this.pending);probes.span=Math.max(probes.span,time-q.at(this.released).deviceTime);",
+      );
+      code = inject(code, "this.replay = false;", "probes.work=(probes.work??0)+1;");
     }
     if (url.endsWith("/chartHistory.ts"))
       code = inject(code, "const cache = new Map<string, Entry>();", "globalThis.entries=cache;");
@@ -74,17 +76,27 @@ const { defaults, means } = await import("../src/utils/averaging.ts");
 const { liveSamples, historyStreams } = await import("../src/utils/telemetryRows.ts");
 const { formatHistory, convertMeasure } = await import("../src/utils/formatTelemetry.ts");
 const selection = { boardId };
-let store, prefs;
+let store, prefs, pc, lastTick;
 function init(seconds) {
+  pc = epoch;
+  lastTick = pc;
   prefs = { rules: { ...defaults } };
   store = createTelemetryStore({
     periodMs: seconds * 1000,
     preferences: prefs,
-    retentionScope: "board",
+    now: () => pc,
   });
   store.dispatch({ type: "select", selection });
 }
-const send = (wire) => store.dispatch({ type: "live", generation: store.state.generation, wire });
+const send = (wire) => {
+  pc = wire.UT64;
+  store.dispatch({ type: "live", generation: store.state.generation, wire });
+  if (pc - lastTick >= 100) {
+    lastTick += 100;
+    store.dispatch({ type: "tick" });
+  }
+  return store.state;
+};
 const now = () => performance.now();
 function measure(fn, n = 30, batch = 1) {
   const times = [];
@@ -105,22 +117,25 @@ function census() {
     outside = 0,
     vector = 0;
   for (const s of globalThis.streams.values()) {
-    slots += s.raw.data.length + s.display.data.length;
+    const live = s.live;
+    slots += live.raw.data.length + live.display.data.length;
     vector += s.points?.length ?? 0;
-    pending += s.pending.length;
-    for (const r of s.pending) wires.add(r.wire);
-    for (const r of s.raw.values()) {
+    pending += live.pending;
+    for (const r of live.raw.slice()) {
       raw.add(r);
       wires.add(r.wire);
     }
-    for (const d of s.display.values()) {
+    const groups = live.display.slice();
+    if (live.tail) groups.push(live.tail);
+    for (const group of groups) {
       display++;
-      wires.add(d.point.sample.wire);
-      for (const r of d.contributors ?? []) {
+      wires.add(group.point.sample.wire);
+      for (const r of group.contributors ?? []) {
         refs++;
-        wires.add(r.wire);
         if (!raw.has(r)) outside++;
       }
+      if (group.first < live.raw.first || group.end > live.raw.end)
+        throw Error("Expired contributor range");
     }
   }
   return [raw.size, display, wires.size, pending, refs, outside, slots, vector];
@@ -129,15 +144,26 @@ function replay(start, n, hz) {
   let changed = 0,
     rebuilt = 0,
     points = 0;
-  const times = [];
+  const times = [],
+    admission = [],
+    publication = [];
   const cpu = process.cpuUsage(),
     t0 = now();
   for (let i = start; i < start + n; i++) {
     const msg = frame(i, hz),
       prev = store.state,
       t = now();
-    const next = send(msg);
+    pc = msg.UT64;
+    store.dispatch({ type: "live", generation: store.state.generation, wire: msg });
+    const admitted = now();
+    if (pc - lastTick >= 100) {
+      lastTick += 100;
+      store.dispatch({ type: "tick" });
+      publication.push((now() - admitted) * 1000);
+    }
     times.push(now() - t);
+    admission.push((admitted - t) * 1000);
+    const next = store.state;
     if (next !== prev) {
       changed++;
       for (const s of globalThis.streams.values()) {
@@ -150,6 +176,7 @@ function replay(start, n, hz) {
   }
   const elapsed = now() - t0,
     used = process.cpuUsage(cpu);
+  log("admission / scheduled tick us", stats(admission), stats(publication));
   log(
     "replay",
     n,
@@ -217,7 +244,7 @@ if (memory) {
     );
   }
   if (sink === undefined) throw Error("invalid timing");
-  for (const seconds of [30, 300, 900, 1800]) {
+  for (const seconds of [30, 60, 300, 600, 900, 1200, 1800]) {
     init(seconds);
     replay(0, seconds * 32, 32);
     log(
@@ -226,8 +253,13 @@ if (memory) {
       measure((i) => store.dispatch({ type: "units", units: { TEMP: i % 2 ? "°F" : "°C" } })),
     );
   }
+  log(
+    "replay 1800 ms",
+    measure(() => store.dispatch({ type: "replay" }), 10),
+  );
   const before = store.readPoints(boardId, "TEMP");
   prefs.rules.TEMP = { ...defaults.TEMP, mode: "raw" };
+  store.dispatch({ type: "replay" });
   log("rule", before.length, store.readPoints(boardId, "TEMP") === before);
   init(30);
   for (let i = 0; i < 64 * 540; i++) send(frame(i, 64));
@@ -246,10 +278,24 @@ if (memory) {
         .map((c) => c.channel),
     );
   }
+  const silent = [];
+  for (let step = 0; step < 340; step++) {
+    pc += 100;
+    const begin = now();
+    store.dispatch({ type: "tick" });
+    const elapsed = (now() - begin) * 1000;
+    if (step >= 30 && step < 330) silent.push(elapsed);
+  }
+  log("expiry-only ticks us", stats(silent), census());
   init(30);
   send(row("TEMP", 1, epoch));
   await new Promise((resolve) => setTimeout(resolve, 500));
-  log("quiet", census());
+  pc += 500;
+  store.dispatch({ type: "tick" });
+  log("quiet 500ms", census());
+  pc += 2500;
+  store.dispatch({ type: "tick" });
+  log("quiet 3000ms", census());
   for (const n of [0, 1000, 2000]) {
     const results = history(["TEMP", "EC", "PH"], n, undefined, undefined, true);
     const streams = historyStreams(results, selection);

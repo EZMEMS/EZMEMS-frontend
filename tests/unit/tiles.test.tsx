@@ -8,7 +8,7 @@ import { initialUnits } from "../../src/utils/registry";
 import { defaults } from "../../src/utils/averaging";
 import { GridView } from "../../src/components/Telemetry/GridView";
 import * as tiles from "../../src/components/Telemetry/Tile";
-import { temperatureSeries, tickIndices } from "../../src/components/Telemetry/TilePlot";
+import { TilePlot, temperatureSeries, tickIndices } from "../../src/components/Telemetry/TilePlot";
 const boardId = "00000123";
 function fixture(): tiles.ViewProps["chart"] {
   const data: tiles.ViewProps["chart"]["data"] = {};
@@ -16,6 +16,7 @@ function fixture(): tiles.ViewProps["chart"] {
     data[p] = formatHistory(rows, initialUnits, defaults[p]);
   return {
     data,
+    window: null,
     periodMs: 30000,
     buckets: 32,
     units: initialUnits,
@@ -68,4 +69,27 @@ it.each([
   expect(spy.mock.calls.map(([props]) => props.graph.param)).toEqual(Array(100).fill("TEMP"));
   expect(container.querySelector("[data-param=TEMP] .measure")?.textContent).toBe("99.0°C");
   spy.mockRestore();
+});
+
+it("positions live samples by device time and moves an unchanged curve through silence", () => {
+  const points = fixture()
+    .data.EC!.slice(0, 3)
+    .map((p, i) => ({ ...p, timestamp: [100, 200, 500][i]! }));
+  const view = (from: number) => (
+    <TilePlot
+      points={points}
+      param="EC"
+      unit="mS/cm"
+      interval={0}
+      window={{ from, to: from + 1000 }}
+    />
+  );
+  const { container, rerender } = render(view(0));
+  const line = container.querySelector("path[stroke]")!;
+  const d = line.getAttribute("d");
+  expect(d).toMatch(/^M0 .* 10 .* 40 /);
+  expect(line.parentElement?.getAttribute("transform")).toBe("translate(10 0)");
+  rerender(view(50));
+  expect(line.getAttribute("d")).toBe(d);
+  expect(line.parentElement?.getAttribute("transform")).toBe("translate(5 0)");
 });

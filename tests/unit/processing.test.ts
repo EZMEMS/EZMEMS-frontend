@@ -12,8 +12,8 @@ it("preserves clocks, separates envelope properties and rejects ambiguous names"
   expect(samples.map((s) => s.property)).toEqual(["PRS", "TEMP"]);
   expect(samples[0]).toMatchObject({
     wire,
-    deviceTimestamp: 0.5,
-    serverReceivedTimestamp: "00001",
+    deviceTime: 0.5,
+    receivedAt: "00001",
   });
   for (const invalid of [
     null,
@@ -28,7 +28,7 @@ it("preserves clocks, separates envelope properties and rejects ambiguous names"
   for (const UT64 of [undefined, null, NaN, Infinity, 2 ** 53, "1"]) {
     const sample = liveSamples({ ...source, UT64, ts: 3, propNames: ["PH"] })[0]!;
     expect(timed(sample)).toBe(false);
-    expect(sample.serverReceivedTimestamp).toBe(3);
+    expect(sample.receivedAt).toBe(3);
   }
 });
 it("history isolates identities, sorts and keeps first same-time pair", () => {
@@ -50,9 +50,7 @@ it("history isolates identities, sorts and keeps first same-time pair", () => {
     board,
   );
   expect(
-    [...streams.values()].map((rows) =>
-      rows.map((r) => [r.deviceTimestamp, r.serverReceivedTimestamp]),
-    ),
+    [...streams.values()].map((rows) => rows.map((r) => [r.deviceTime, r.receivedAt])),
   ).toEqual([
     [
       [5, undefined],

@@ -1,5 +1,7 @@
 # EZMEMS domain knowledge
 
+Phase 7.10 owner decision D41 settles the [live timeline](architecture/a2-retention.md). Continuous uses synchronized PC epoch minus delay and advances in silence. Freeze uses the latest valid measurement. UT64 and ts remain independent. An observed clock regression alone cannot prove replacement or justify a reset.
+
 Updated 2026-12-24. Use the [glossary and hierarchy mapping](design/domain-glossary.md), [source trace](telemetry-audit.md) and [open questions](pending-questions.md). The statements below separate domain facts from observations about one frontend revision.
 
 ## Phase 7.6 owner clarification

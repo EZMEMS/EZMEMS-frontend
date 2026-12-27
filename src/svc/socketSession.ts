@@ -39,11 +39,16 @@ export function createSocketSession(
   retry: RetryPolicy = socketRetry,
   { pollMs, offlineMs }: Pick<typeof config.connection, "pollMs" | "offlineMs"> = config.connection,
 ) {
+  let sensorId: number | undefined;
+  function acceptsLiveSource(wire: Wire) {
+    const id = validSensor(wire.SENSOR_ID);
+    return id === undefined || sensorId === undefined || id === sensorId;
+  }
   const preferences = averagingPreferences();
   const telemetry = createTelemetryStore({
     periodMs: config.api.initialPeriodMs,
     preferences,
-    retentionScope: "board",
+    acceptsLiveSource,
   });
   const listeners = new Set<() => void>();
   const highlights = new Map<string, number>();
@@ -108,9 +113,29 @@ export function createSocketSession(
       cancelCommands();
     for (const listener of listeners) listener();
   }
+  let publication: number | undefined;
+  function schedulePublication() {
+    window.clearInterval(publication);
+    const { selection, mode, generation } = telemetry.state;
+    if (selection && mode === "live" && !disposed)
+      publication = window.setInterval(() => {
+        if (!disposed && generation === telemetry.state.generation) dispatch({ type: "tick" });
+      }, 100);
+  }
+  function validSensor(value: unknown) {
+    return typeof value === "number" &&
+      Number.isSafeInteger(value) &&
+      value > 0 &&
+      value !== 0xffffffff
+      ? value
+      : undefined;
+  }
   function dispatch(action: Action) {
     const previous = telemetry.state;
-    if (telemetry.dispatch(action) !== previous) notify();
+    if (telemetry.dispatch(action) !== previous) {
+      if (telemetry.state.generation !== previous.generation) schedulePublication();
+      notify();
+    }
   }
 
   function updateBoards(message: Wire) {
@@ -145,6 +170,20 @@ export function createSocketSession(
     for (const id of lastKnown.keys()) {
       if (!boards.has(id) && !members.has(id) && connections.requestedBoard !== id)
         lastKnown.delete(id);
+    }
+    const selected = connections.requestedBoard;
+    const nextSensor = selected ? validSensor(boards.get(selected)?.wire.SENSOR_ID) : undefined;
+    if (nextSensor !== undefined) {
+      const replaced = sensorId !== undefined && sensorId !== nextSensor;
+      sensorId = nextSensor;
+      if (replaced) {
+        cancelCommands();
+        telemetry.dispatch({ type: "reset" });
+        schedulePublication();
+        // Invalidate in-flight frames, even for devices that omit SENSOR_ID.
+        live.stop();
+        live.start(navigator.onLine);
+      }
     }
     scheduleExpiry(now);
     notify();
@@ -203,15 +242,18 @@ export function createSocketSession(
     retry,
     channel: "live",
     onState(state) {
-      if (connections.sentBoardId !== null) telemetry.dispatch({ type: "resetPending" });
+      if (connections.sentBoardId !== null) telemetry.dispatch({ type: "flush" });
       connections = { ...connections, live: state, sentBoardId: null };
       if (state.phase === "open") subscribeBoard();
       notify();
     },
     onMessage(wire) {
       if (wire.propNames) {
-        if (connections.sentBoardId !== null && wire.BOARD_ID === connections.sentBoardId)
+        if (connections.sentBoardId !== null && wire.BOARD_ID === connections.sentBoardId) {
+          if (!acceptsLiveSource(wire)) return;
+          sensorId ??= validSensor(wire.SENSOR_ID);
           dispatch({ type: "live", wire, generation: telemetry.state.generation });
+        }
       } else if (record(wire.alert) && wire.alert.prop) {
         highlight(wire.alert);
         for (const listener of alertListeners) listener(wire.alert);
@@ -224,6 +266,8 @@ export function createSocketSession(
     cancelCommands();
     connections = { ...connections, requestedBoard: id, sentBoardId: null };
     telemetry.dispatch({ type: "select", selection: id === null ? null : { boardId: id } });
+    sensorId = id ? validSensor(boards.get(id)?.wire.SENSOR_ID) : undefined;
+    schedulePublication();
     if (id === null && wasSubscribed) {
       // No unsubscribe frame is defined. End the subscription and restore the alert channel.
       live.stop();
@@ -235,6 +279,7 @@ export function createSocketSession(
   function resume() {
     if (disposed) return;
     expire();
+    dispatch({ type: "tick" });
     connectivity.resume(navigator.onLine);
     live.resume(navigator.onLine);
   }
@@ -295,6 +340,9 @@ export function createSocketSession(
     getBoards: () => boards,
     getTelemetry: () => telemetry.state,
     read: telemetry.read,
+    coverage: telemetry.coverage,
+    diagnostics: telemetry.diagnostics,
+    wavelength: telemetry.wavelength,
     getRules: () => preferences.rules,
     readPoints: telemetry.readPoints,
     dispatch(action: ConsumerAction) {
@@ -308,6 +356,8 @@ export function createSocketSession(
       window.removeEventListener("offline", resume);
       window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", visibility);
+      window.clearInterval(publication);
+      telemetry.dispatch({ type: "select", selection: null });
       window.clearTimeout(expiry);
       listeners.clear();
       alertListeners.clear();

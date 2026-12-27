@@ -2,6 +2,8 @@
 
 Lifetimes for [approved option A](recommended-design.md) with detailed mechanisms proposed for review. A session owns transport and one selected live source. A view owns demand. The backend remains the durable record. No new browser database, cross-user cache or global telemetry context is required.
 
+See [A2 implemented lifetimes](a2-retention.md) for queue indices, timing exceptions, operational safeguards and remaining differences. Byte budgets and cache policies below are still proposals.
+
 ## What coexists
 
 | Information | Owner and representation | Lifetime and release |

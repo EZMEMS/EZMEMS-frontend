@@ -78,7 +78,9 @@ it("runs the real app with StrictMode and two authenticated sockets across unmou
     });
     expect(c.sent).toEqual(["[]"]);
     expect(l.sent).toEqual(['{"boardId":"001"}']);
-    expect(connections?.sentBoardId).toBe("001");
+    expect(owner!.getConnections().sentBoardId).toBe("001");
+    await waitFor(() => expect(connections?.sentBoardId).toBe("001"));
+    const base = Date.now() - 4000;
     const before = connectionRender.mock.calls.length;
     act(() => {
       c.receive({ boardInfo: [{ BOARD_ID: "001", ts: Date.now(), SENSOR_CONNECTED: true }] });
@@ -88,16 +90,17 @@ it("runs the real app with StrictMode and two authenticated sockets across unmou
           propNames: ["TEMP", "PH"],
           TEMP: 0,
           PH: 6,
-          UT64,
+          UT64: base + UT64,
           ts: 100 - UT64,
         });
     });
     expect(connectionRender).toHaveBeenCalledTimes(before);
     expect(boards?.get("001")?.fresh).toBe(true);
-    expect(data?.updatedTS).toBe(100);
-    expect(owner!.read({ boardId: "001" }, "TEMP").raw[0]?.serverReceivedTimestamp).toBe(0);
+    await waitFor(() => expect(data?.updatedTS).toBe(base + 100));
+    expect(owner!.read({ boardId: "001" }, "TEMP").raw[0]?.receivedAt).toBe(0);
     act(() => l.disconnect());
-    expect(connections?.sentBoardId).toBeNull();
+    expect(owner!.getConnections().sentBoardId).toBeNull();
+    await waitFor(() => expect(connections?.sentBoardId).toBeNull());
     expect(boards?.get("001")?.sensorConnected).toBe(true);
     ui.unmount();
     expect(sockets.every((ws) => !ws.handlers && ws.readyState === 3)).toBe(true);

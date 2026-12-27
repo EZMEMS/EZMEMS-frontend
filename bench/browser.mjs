@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 import console from "node:console";
 import process from "node:process";
 import { setTimeout as wait } from "node:timers/promises";
-import { boardId, epoch, frame, history, stats } from "./fixture.mjs";
+import { boardId, frame, history, stats } from "./fixture.mjs";
 const soak = process.argv[2] === "soak";
 const hours = Number(process.env.SOAK_HOURS ?? 4);
 if (!Number.isFinite(hours) || hours <= 0) throw Error("Invalid SOAK_HOURS");
@@ -60,7 +60,7 @@ try {
     if (p === "/api/telemetry/get") {
       const names = u.searchParams.get("propNames").split(",");
       const span = Number(u.searchParams.get("tsUntil")) - Number(u.searchParams.get("tsFrom"));
-      const end = epoch + Math.floor((sequence * 1000) / rate);
+      const end = Number(u.searchParams.get("tsUntil"));
       const n = partial ? 2000 : span === 30000 ? 60 : 1000;
       const results = history(names, n, end - span, partial ? end - span + span / 6 : end);
       for (const rows of Object.values(results))
@@ -143,10 +143,15 @@ try {
     await sample();
     const a = await metrics(),
       start = performance.now();
+    const pcStart = Date.now();
     for (let i = 0; i < hz * seconds; i++) {
       const due = start + ((burst ? Math.floor(i / 16) * 16 : i) * 1000) / hz;
-      if (due > performance.now()) await wait(due - performance.now());
-      live.send(JSON.stringify(frame(sequence++, hz)));
+      const remaining = due - performance.now();
+      if (remaining > 0) await wait(remaining);
+      const message = frame(sequence++, hz);
+      message.UT64 = pcStart - 100 + Math.floor((i * 1000) / hz);
+      message.ts = message.UT64 + 8;
+      live.send(JSON.stringify(message));
     }
     await wait(Math.max(0, start + seconds * 1000 - performance.now()) + 100);
     const z = await metrics(),

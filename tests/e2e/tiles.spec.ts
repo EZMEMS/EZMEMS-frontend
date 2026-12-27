@@ -32,7 +32,9 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
         const id = url.searchParams.get("boardId")!;
         queries.push(id);
         const results =
-          id === board ? tileFixture() : { PH: [{ UT64: start, ts: start + 4, PH: null }] };
+          id === board
+            ? tileFixture()
+            : { PH: [{ UT64: start + 5000, ts: start + 5004, PH: null }] };
         return route.fulfill({ json: { results } });
       }
     }
@@ -48,6 +50,7 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
       path: "review/" + folder + "/" + [abs ? "abs" : "ntu", brand, state].join("-") + ".png",
     });
   };
+  await page.clock.setFixedTime(start + 33000);
   await page.goto("/#/telemetry");
   await expect.poll(() => !!connectivity && !!live).toBe(true);
   const connect = (ids: string[]) =>
@@ -129,6 +132,8 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
       }),
     );
   for (let i = 0; i < 110; i++) message(i);
+  await expect(tile("TEMP").locator(".measure")).toHaveText("23.5°C");
+  await page.clock.setFixedTime(start + 36000);
   await expect(tile("TEMP").locator(".measure")).toHaveText("109.0°C");
   await expect(tile("EC").locator(".measure")).toHaveText("109.00mS/cm");
   await tile("TEMP").locator("h3").click();

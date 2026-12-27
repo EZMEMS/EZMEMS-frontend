@@ -74,6 +74,7 @@ it("isolates live renders and guards rapid period changes, live merge and static
     await waitFor(() => expect(replies).toHaveLength(i + 2));
     expect(fetcher.mock.calls[i]![1]?.signal?.aborted).toBe(true);
   }
+  const base = Date.now() - 2004000;
   const before = shell.mock.calls.length;
   for (let batch = 0; batch < 20; batch++) {
     act(() => {
@@ -82,20 +83,20 @@ it("isolates live renders and guards rapid period changes, live merge and static
           BOARD_ID: "001",
           propNames: ["TEMP"],
           TEMP: 7,
-          UT64: (batch * 100 + i) * 1000,
+          UT64: base + (batch * 100 + i) * 1000,
           ts: 5,
         });
     });
   }
   expect(shell).toHaveBeenCalledTimes(before);
   expect(fetcher).toHaveBeenCalledTimes(3);
-  expect(chart.isNoData).toBe(false);
+  await waitFor(() => expect(chart.isNoData).toBe(false));
   const first = chart.data.TEMP;
   let copies = 0;
   for (let n = 0; n < 100; n++) if (session!.readPoints("001", "TEMP") !== first) copies++;
   expect(copies).toBe(0);
   const answer = (TEMP: number) =>
-    Response.json({ results: { TEMP: [{ UT64: 2000000, ts: 1, TEMP }] } });
+    Response.json({ results: { TEMP: [{ UT64: base + 2000000, ts: 1, TEMP }] } });
   await act(async () => {
     replies[2]!(answer(15));
     replies[0]!(answer(11));

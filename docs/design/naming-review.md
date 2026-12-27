@@ -1,12 +1,14 @@
 # Naming review
 
+A2 adopts deviceTime and receivedAt on samples while preserving UT64 and ts on the wire. Metric registry and presentation renames remain separate.
+
 ## Phase 7.9 status
 
 A1 applies Place, PlaceId, PlaceNode, Station.placeId, buildTree, StationTree, StationItem, placeApi.list, boardApi.list and boardApi.getSensorTypes. The Board report hook is useBoardReports. Connectivity uses receivedAt for ts, setMembers for the command gate and sentBoardId for the live send. Sensor hardware fields, API spellings, user-visible labels and CSS contracts remain unchanged.
 
 Remaining names below are grouped for later authorized work.
 
-- A2–A4 telemetry and history — Metric, Sample.metric, TimedSample, deviceTime, receivedAt, latestDeviceTime, updatedMetric, metricByParam, paramByMetric and HistoryQuery.
+- A2–A4 telemetry and history — Metric, Sample.metric, TimedSample, latestDeviceTime, updatedMetric, metricByParam, paramByMetric and HistoryQuery.
 - Presentation — Series, markGaps, isHistory, SingleChart and SettingsDialog where the responsibilities match.
 - Shell and management — SocketProvider, sessionApi, StationSidebar, DraggableTree, PlaceForm, DeletePlaceDialog and DeviceManagerProvider. Keep changes local to the feature involved.
 

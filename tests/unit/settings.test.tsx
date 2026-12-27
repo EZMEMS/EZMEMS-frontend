@@ -203,7 +203,9 @@ it("applies static defaults and retains mode over board changes, with no storage
     store.update({ isStatic: false });
     const read = vi.spyOn(Storage.prototype, "getItem");
     const write = vi.spyOn(Storage.prototype, "setItem");
-    for (let UT64 = 0; UT64 < 2000; UT64++) socket.receive({ ...data, UT64 });
+    const base = Date.now() - 6000;
+    for (let UT64 = 0; UT64 < 2000; UT64++) socket.receive({ ...data, UT64: base + UT64 });
+    session.dispatch({ type: "tick" });
     expect(read).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
     const display = () => session.read(board, "TEMP").display;

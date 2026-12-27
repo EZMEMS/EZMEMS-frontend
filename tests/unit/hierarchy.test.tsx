@@ -164,17 +164,19 @@ it("measures hierarchy commits and builds during live traffic and changing recei
   fireEvent.click(screen.getByText("001"));
   const before = f.renderCount.mock.calls.length;
   const initial = build.mock.calls.length;
+  const base = Date.now() - 204000;
   for (let i = 0; i < 200; i++)
     act(() =>
       l.receive({
         BOARD_ID: "001",
-        UT64: i * 1000,
+        UT64: base + i * 1000,
         ts: i,
         propNames: ["TEMP", "PH"],
         TEMP: i,
         PH: 7,
       }),
     );
+  act(() => f.session().dispatch({ type: "tick" }));
   expect(f.session().getTelemetry().updatedTS).toBeGreaterThan(0);
   expect(f.renderCount).toHaveBeenCalledTimes(before);
   const now = Date.now();

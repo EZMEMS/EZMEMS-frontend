@@ -24,12 +24,14 @@ const GridItem = memo(function GridItem({
   unit,
   changeTab,
   interval,
+  window,
   uv,
 }: Omit<ViewProps, "chart"> & {
   graph: Graph;
   points: Point[] | undefined;
   unit: string;
   interval: number;
+  window: ViewProps["chart"]["window"];
   uv: Point | undefined;
 }) {
   const session = useSocketSession();
@@ -73,7 +75,15 @@ const GridItem = memo(function GridItem({
               </div>
               <Reading graph={graph} unit={unit} point={point} />
             </div>
-            {points && <TilePlot points={points} param={param} unit={unit} interval={interval} />}
+            {points && (
+              <TilePlot
+                window={window}
+                points={points}
+                param={param}
+                unit={unit}
+                interval={interval}
+              />
+            )}
           </>
         )}
       </div>
@@ -93,6 +103,7 @@ export function GridView({ chart, boardId, changeTab }: ViewProps) {
             changeTab={changeTab}
             unit={chart.units[id]}
             points={chart.data[propertyByParam[id]]}
+            window={chart.window}
             interval={id === "TEMP" ? chart.periodMs / chart.buckets : 0}
             uv={id === "ABS" ? chart.data.UV?.at(-1) : undefined}
           />

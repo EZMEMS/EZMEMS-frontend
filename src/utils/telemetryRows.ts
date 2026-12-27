@@ -7,10 +7,10 @@ export interface Board {
 export interface Sample extends Board {
   property: Property;
   wire: Wire;
-  deviceTimestamp: unknown;
-  serverReceivedTimestamp: unknown;
+  deviceTime: unknown;
+  receivedAt: unknown;
 }
-export type Timed = Sample & { deviceTimestamp: number };
+export type Timed = Sample & { deviceTime: number };
 export function record(value: unknown): value is Wire {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -21,10 +21,10 @@ export function epochMs(t: unknown): t is number {
   return typeof t === "number" && Number.isFinite(t) && Math.abs(t) <= Number.MAX_SAFE_INTEGER;
 }
 export function timed(sample: Sample): sample is Timed {
-  return epochMs(sample.deviceTimestamp);
+  return epochMs(sample.deviceTime);
 }
 function sample(wire: Wire, property: Property, boardId: string): Sample {
-  return { boardId, property, wire, deviceTimestamp: wire.UT64, serverReceivedTimestamp: wire.ts };
+  return { boardId, property, wire, deviceTime: wire.UT64, receivedAt: wire.ts };
 }
 export function liveSamples(wire: unknown, selection?: Board): Sample[] {
   if (
@@ -40,7 +40,7 @@ export function liveSamples(wire: unknown, selection?: Board): Sample[] {
   }
   return result;
 }
-export function historyStreams(results: unknown, context: Board) {
+export function historyStreams(results: unknown, context: Board, accept?: (wire: Wire) => boolean) {
   const streams = new Map<Property, Timed[]>();
   if (!record(results) || !boardId(context.boardId)) return streams;
   for (const property of allTelemetry) {
@@ -49,14 +49,14 @@ export function historyStreams(results: unknown, context: Board) {
     const list: Timed[] = [];
     for (const wire of rows) {
       if (!record(wire) || ("BOARD_ID" in wire && wire.BOARD_ID !== context.boardId)) continue;
+      if (accept && !accept(wire)) continue;
       const row = sample(wire, property, context.boardId);
       if (timed(row)) list.push(row);
     }
     if (!list.length) continue;
-    list.sort((a, b) => b.deviceTimestamp - a.deviceTimestamp);
+    list.sort((a, b) => b.deviceTime - a.deviceTime);
     let count = 0;
-    for (const row of list)
-      if (list[count - 1]?.deviceTimestamp !== row.deviceTimestamp) list[count++] = row;
+    for (const row of list) if (list[count - 1]?.deviceTime !== row.deviceTime) list[count++] = row;
     list.length = count;
     streams.set(property, list);
   }
