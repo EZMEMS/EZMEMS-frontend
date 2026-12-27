@@ -1,0 +1,224 @@
+/* global localStorage, window, document, MutationObserver, PerformanceObserver, performance, requestAnimationFrame, URL */
+import { chromium } from "@playwright/test";
+import console from "node:console";
+import process from "node:process";
+import { setTimeout as wait } from "node:timers/promises";
+import { boardId, epoch, frame, history, stats } from "./fixture.mjs";
+const soak = process.argv[2] === "soak";
+const hours = Number(process.env.SOAK_HOURS ?? 4);
+if (!Number.isFinite(hours) || hours <= 0) throw Error("Invalid SOAK_HOURS");
+const browser = await chromium.launch({ channel: "chrome" });
+console.log(browser.version());
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1920, height: 1080 },
+    serviceWorkers: "block",
+  });
+  page.setDefaultTimeout(8000);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  const metrics = async () =>
+    Object.fromEntries(
+      (await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]),
+    );
+  const ids = Array.from({ length: 10 }, (_, i) => String(Number(boardId) + i).padStart(8, "0"));
+  let live,
+    conn,
+    polls = 0,
+    opens = 0,
+    queries = 0,
+    partial = false,
+    count = 2,
+    sequence = 0,
+    rate = 16,
+    errors = 0;
+  page.on("pageerror", () => errors++);
+  await page.routeWebSocket("**/*", (s) => {
+    if (s.url().includes("/connectivity/")) {
+      conn = s;
+      s.onMessage(() => polls++);
+    } else if (s.url().includes("/live/")) {
+      live = s;
+      opens++;
+    } else errors++;
+  });
+  await page.route("**/*", (route) => {
+    const u = new URL(route.request().url()),
+      p = u.pathname;
+    if (u.origin === "http://127.0.0.1:49202") {
+      if (p === "/") return route.fulfill({ path: "dist/index.html" });
+      if (/^\/assets\/[\w.-]+$/.test(p) || p === "/emFavicon.png")
+        return route.fulfill({ path: "dist" + p });
+    }
+    const reply = (data) => route.fulfill({ json: { data } });
+    if (p.endsWith("/getNewSessionUUID")) return reply({ sessionUUID: "fixture" });
+    if (p.endsWith("/getSensorTypes")) return reply({});
+    if (p.endsWith("/getSensorGroupHierarchyById")) return reply({ assetHierarchy: [] });
+    if (p.endsWith("/getMyBoards"))
+      return reply({ boards: ids.map((id) => ({ id, parentId: null })) });
+    if (p === "/api/telemetry/get") {
+      const names = u.searchParams.get("propNames").split(",");
+      const span = Number(u.searchParams.get("tsUntil")) - Number(u.searchParams.get("tsFrom"));
+      const end = epoch + Math.floor((sequence * 1000) / rate);
+      const n = partial ? 2000 : span === 30000 ? 60 : 1000;
+      const results = history(names, n, end - span, partial ? end - span + span / 6 : end);
+      for (const rows of Object.values(results))
+        for (const r of rows) r.BOARD_ID = u.searchParams.get("boardId");
+      console.log("query", ++queries, names.length, n);
+      return route.fulfill({ json: { results } });
+    }
+    errors++;
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "INIT_DATES",
+      JSON.stringify({ from: 1800000000000 - 1800000, to: 1800000000000 }),
+    );
+    const b = (window.b = { frames: [], paths: 0, commits: 0, long: [] });
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+      supportsFiber: true,
+      inject: () => 1,
+      onCommitFiberRoot: () => b.commits++,
+      onCommitFiberUnmount: () => {},
+    };
+    new MutationObserver((records) => {
+      for (const r of records) if (r.target.closest(".tile-plot")) b.paths++;
+    }).observe(document, { attributes: true, attributeFilter: ["d"], subtree: true });
+    new PerformanceObserver((list) =>
+      b.long.push(...list.getEntries().map((e) => e.duration)),
+    ).observe({ entryTypes: ["longtask"] });
+    let last;
+    function tick(t) {
+      if (last) b.frames.push(t - last);
+      last = t;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+  await page.goto("http://127.0.0.1:49202/#/telemetry");
+  const connect = () =>
+    conn.send(
+      JSON.stringify({
+        boardInfo: ids.slice(0, count).map((BOARD_ID) => ({
+          BOARD_ID,
+          SENSOR_CONNECTED: true,
+          SENSOR_ID: 123,
+          ts: Date.now(),
+        })),
+      }),
+    );
+  const select = (id) => page.locator(".board").getByText(id, { exact: true }).click();
+  const button = (name) => page.getByRole("button", { name, exact: true }).click();
+  const combo = (name, value) =>
+    page.getByRole("combobox", { name, exact: true }).selectOption(value);
+  const temp = page.locator('[data-param="TEMP"]');
+  await page.locator(".board").first().waitFor();
+  connect();
+  await select(boardId);
+  await temp.locator(".measure").waitFor();
+  const sample = () =>
+    page.evaluate(() => {
+      const b = window.b;
+      const paths = [...document.querySelectorAll(".tile-plot path")].map((p) =>
+        p.getAttribute("d"),
+      );
+      const result = {
+        frames: b.frames,
+        paths: b.paths,
+        commits: b.commits,
+        long: b.long,
+        points: paths.map((d) => d.match(/[MC]/g)?.length ?? 0),
+        bars: document.querySelectorAll(".tile-plot rect").length,
+      };
+      Object.assign(b, { frames: [], paths: 0, commits: 0, long: [] });
+      return result;
+    });
+  async function run(view, hz, seconds, burst = false) {
+    sequence = Math.ceil((sequence * hz) / rate);
+    rate = hz;
+    connect();
+    await wait(350);
+    await sample();
+    const a = await metrics(),
+      start = performance.now();
+    for (let i = 0; i < hz * seconds; i++) {
+      const due = start + ((burst ? Math.floor(i / 16) * 16 : i) * 1000) / hz;
+      if (due > performance.now()) await wait(due - performance.now());
+      live.send(JSON.stringify(frame(sequence++, hz)));
+    }
+    await wait(Math.max(0, start + seconds * 1000 - performance.now()) + 100);
+    const z = await metrics(),
+      b = await sample();
+    console.log(
+      view,
+      JSON.stringify({
+        sent: seconds * hz,
+        ms: Math.round(performance.now() - start),
+        cpuMs: ["TaskDuration", "ScriptDuration", "LayoutDuration", "RecalcStyleDuration"].map(
+          (k) => Math.round(1000 * (z[k] - a[k])),
+        ),
+        raf: stats(b.frames),
+        ...b,
+        frames: b.frames.length,
+        heap: z.JSHeapUsedSize,
+        nodes: z.Nodes,
+        polls,
+        opens,
+        queries,
+        errors,
+      }),
+    );
+    if (errors) throw Error("Unexpected traffic or app error");
+  }
+  if (!soak) await run("typical", 16, 4);
+  count = 10;
+  connect();
+  await temp.locator("h3").click();
+  await combo("Period", "1800");
+  await combo("Units", "°F");
+  await button("Grid view");
+  await temp.locator(".measure").waitFor();
+  if (soak) {
+    const stop = Date.now() + hours * 3600000;
+    while (Date.now() < stop) await run("soak", 64, 30);
+  } else {
+    await run("full", 32, 6);
+    await run("burst", 64, 6, true);
+    await button("Compact view");
+    await run("compact", 64, 6, true);
+    await temp.locator(".tab-btn").click();
+    await run("single", 64, 6, true);
+    await button("Realtime Static");
+    await run("history", 64, 3, true);
+    await button("Realtime Static");
+    await button("Grid view");
+    for (let i = 0; i < 3; i++) {
+      await select(ids[1]);
+      await wait(400);
+      await select(boardId);
+      await wait(400);
+      const old = opens;
+      await live.close({ code: 1011 });
+      for (let j = 0; j < 100 && opens === old; j++) await wait(100);
+      if (opens === old) throw Error("Reconnect timeout");
+      await cdp.send("HeapProfiler.collectGarbage");
+      const m = await metrics();
+      console.log("recovered", opens, m.JSHeapUsedSize, m.Nodes, m.JSEventListeners, queries);
+    }
+    await run("recovered", 32, 3);
+    partial = true;
+    await button("Temperature");
+    await button("Realtime Static");
+    await button("Grid view");
+    const plot = page.locator('[data-param="EC"] .tile-plot path').first();
+    await plot.waitFor();
+    console.log(
+      "partial EC",
+      await plot.evaluate((p) => [p.getBBox().width, p.getAttribute("d").match(/[MC]/g).length]),
+    );
+    if (errors) throw Error("Unexpected traffic or app error");
+  }
+} finally {
+  await browser.close();
+}

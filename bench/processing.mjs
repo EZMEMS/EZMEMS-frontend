@@ -1,0 +1,265 @@
+/* global performance, Response, setTimeout */
+import { registerHooks } from "node:module";
+import console from "node:console";
+import fs from "node:fs";
+import { URL } from "node:url";
+import ts from "typescript";
+import process from "node:process";
+import { boardId, frame, history, stats, epoch, row } from "./fixture.mjs";
+const memory = process.argv[2] === "memory";
+const log = (...args) => console.log(...args);
+const counters = (globalThis.probes = { visits: 0, compactions: 0, slots: 0, depth: 0, span: 0 });
+function inject(code, match, addition) {
+  if (!code.includes(match)) throw Error("Probe anchor changed: " + match);
+  return code.replace(match, match + addition);
+}
+// Test-process-only loader. Expose private storage for census, preserve actual algorithms.
+registerHooks({
+  resolve(id, ctx, next) {
+    if (ctx.parentURL?.endsWith(".ts")) {
+      if (id === "../config") id += "/index";
+      if (id === "@selected-brand") return next("data:text/javascript,export default {}", ctx);
+      if (id === "@selected-variant") id = "./variants/ntu";
+      if (id.startsWith(".") && !id.endsWith(".json")) id += ".ts";
+    }
+    return next(id, ctx);
+  },
+  load(url, ctx, next) {
+    if (url.endsWith("/averaging-defaults.json"))
+      return {
+        format: "module",
+        source: "export default " + fs.readFileSync(new URL(url), "utf8"),
+        shortCircuit: true,
+      };
+    if (!url.endsWith(".ts")) return next(url, ctx);
+    let code = fs.readFileSync(new URL(url), "utf8");
+    if (url.endsWith("/telemetryState.ts")) {
+      code = inject(
+        code,
+        "const streams = new Map<Property, Stream>();",
+        "globalThis.streams=streams;",
+      );
+      if (memory) {
+        code = inject(code, "for (const [key, s] of streams) {", "probes.visits++;");
+        code = inject(
+          code,
+          "this.data = this.data.slice(this.start);",
+          "probes.compactions++;probes.slots+=this.data.length;",
+        );
+        code = inject(
+          code,
+          "s.pending.push(row);",
+          "probes.depth=Math.max(probes.depth,s.pending.length);probes.span=Math.max(probes.span,time-s.pending[0].deviceTimestamp);",
+        );
+      }
+    }
+    if (url.endsWith("/chartHistory.ts"))
+      code = inject(code, "const cache = new Map<string, Entry>();", "globalThis.entries=cache;");
+    return {
+      format: "module",
+      shortCircuit: true,
+      source: ts.transpileModule(code, {
+        compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
+      }).outputText,
+    };
+  },
+});
+globalThis.__CONNECTION__ = { origin: "http://127.0.0.1" };
+const { createTelemetryStore } = await import("../src/utils/telemetryState.ts");
+const { defaults, means } = await import("../src/utils/averaging.ts");
+const { liveSamples, historyStreams } = await import("../src/utils/telemetryRows.ts");
+const { formatHistory, convertMeasure } = await import("../src/utils/formatTelemetry.ts");
+const selection = { boardId };
+let store, prefs;
+function init(seconds) {
+  prefs = { rules: { ...defaults } };
+  store = createTelemetryStore({
+    periodMs: seconds * 1000,
+    preferences: prefs,
+    retentionScope: "board",
+  });
+  store.dispatch({ type: "select", selection });
+}
+const send = (wire) => store.dispatch({ type: "live", generation: store.state.generation, wire });
+const now = () => performance.now();
+function measure(fn, n = 30, batch = 1) {
+  const times = [];
+  for (let i = -3; i < n; i++) {
+    const t = now();
+    for (let j = 0; j < batch; j++) fn(i, j);
+    if (i >= 0) times.push((now() - t) / batch);
+  }
+  return stats(times);
+}
+function census() {
+  const wires = new Set(),
+    raw = new Set();
+  let display = 0,
+    slots = 0,
+    pending = 0,
+    refs = 0,
+    outside = 0,
+    vector = 0;
+  for (const s of globalThis.streams.values()) {
+    slots += s.raw.data.length + s.display.data.length;
+    vector += s.points?.length ?? 0;
+    pending += s.pending.length;
+    for (const r of s.pending) wires.add(r.wire);
+    for (const r of s.raw.values()) {
+      raw.add(r);
+      wires.add(r.wire);
+    }
+    for (const d of s.display.values()) {
+      display++;
+      wires.add(d.point.sample.wire);
+      for (const r of d.contributors ?? []) {
+        refs++;
+        wires.add(r.wire);
+        if (!raw.has(r)) outside++;
+      }
+    }
+  }
+  return [raw.size, display, wires.size, pending, refs, outside, slots, vector];
+}
+function replay(start, n, hz) {
+  let changed = 0,
+    rebuilt = 0,
+    points = 0;
+  const times = [];
+  const cpu = process.cpuUsage(),
+    t0 = now();
+  for (let i = start; i < start + n; i++) {
+    const msg = frame(i, hz),
+      prev = store.state,
+      t = now();
+    const next = send(msg);
+    times.push(now() - t);
+    if (next !== prev) {
+      changed++;
+      for (const s of globalThis.streams.values()) {
+        if (!s.points) {
+          rebuilt++;
+          points += store.readPoints(boardId, s.property).length;
+        }
+      }
+    }
+  }
+  const elapsed = now() - t0,
+    used = process.cpuUsage(cpu);
+  log(
+    "replay",
+    n,
+    hz,
+    Math.round(elapsed),
+    Math.round((used.user + used.system) / 1000),
+    stats(times.map((v) => v * 1000)),
+    changed,
+    rebuilt,
+    points,
+    census(),
+  );
+}
+if (memory) {
+  init(1800);
+  for (let i = 0; i < 4; i++) {
+    replay(i * 115200, 115200, 64);
+    globalThis.gc();
+    log("cycle", i + 1, process.memoryUsage().heapUsed, counters);
+  }
+  store.dispatch({ type: "select", selection: null });
+  globalThis.gc();
+  log("reset", process.memoryUsage().heapUsed, census());
+  const { createChartHistory } = await import("../src/svc/chartHistory.ts");
+  const names = ["TEMP", "EC", "PH"];
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return Response.json({ results: history(names, 1000) });
+  };
+  const cache = createChartHistory({ getAccessTokenSilently: async () => "" });
+  const read = async (tsFrom) => {
+    const lease = cache.acquire({ boardId, propNames: names, limit: 1000, tsFrom, tsUntil: epoch });
+    await lease.promise;
+    lease.release();
+  };
+  for (let i = 0; i < 9; i++) await read(epoch - 1800000 - i);
+  await read(epoch - 1800008);
+  const clock = Date.now;
+  Date.now = () => clock() + 31000;
+  log("expired", calls, globalThis.entries.size);
+  await read(epoch - 1800008);
+  Date.now = clock;
+  log("after", calls, globalThis.entries.size);
+} else {
+  const wire = frame(16, 64),
+    json = JSON.stringify(wire);
+  const rows = Array.from({ length: 16 }, (_, i) => ({ wire: frame(16 + i * 8, 64) }));
+  let sink;
+  for (const [key, fn] of Object.entries({
+    parse: () => JSON.parse(json),
+    extract: () => Array.from(liveSamples(wire)),
+    mean16: () => means(rows, defaults.TEMP),
+    convert: (_, i) => convertMeasure(i, "°F"),
+  })) {
+    log(
+      key,
+      measure(
+        (i, j) => {
+          sink = fn(i, j);
+        },
+        100,
+        1000,
+      ),
+    );
+  }
+  if (sink === undefined) throw Error("invalid timing");
+  for (const seconds of [30, 300, 900, 1800]) {
+    init(seconds);
+    replay(0, seconds * 32, 32);
+    log(
+      "units",
+      seconds,
+      measure((i) => store.dispatch({ type: "units", units: { TEMP: i % 2 ? "°F" : "°C" } })),
+    );
+  }
+  const before = store.readPoints(boardId, "TEMP");
+  prefs.rules.TEMP = { ...defaults.TEMP, mode: "raw" };
+  log("rule", before.length, store.readPoints(boardId, "TEMP") === before);
+  init(30);
+  for (let i = 0; i < 64 * 540; i++) send(frame(i, 64));
+  log("before reads", census());
+  store.readPoints(boardId, "TEMP");
+  log("TEMP demand", census());
+  for (const p of ["ACC", "ABS", "T90", "UV"]) {
+    const points = store.readPoints(boardId, p);
+    log(
+      p,
+      points.length,
+      points.at(-1)?.timestamp - points[0]?.timestamp,
+      points
+        .at(-1)
+        ?.spectrum?.filter((c) => c.value !== null)
+        .map((c) => c.channel),
+    );
+  }
+  init(30);
+  send(row("TEMP", 1, epoch));
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  log("quiet", census());
+  for (const n of [0, 1000, 2000]) {
+    const results = history(["TEMP", "EC", "PH"], n, undefined, undefined, true);
+    const streams = historyStreams(results, selection);
+    log(
+      "history",
+      n,
+      measure(() => historyStreams(results, selection)),
+      measure(() => {
+        for (const [p, list] of streams) formatHistory(list, {}, defaults[p]);
+      }),
+      measure(() => {
+        init(1800);
+        store.dispatch({ type: "history", generation: store.state.generation, results });
+      }),
+    );
+  }
+}

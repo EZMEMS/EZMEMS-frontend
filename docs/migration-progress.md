@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## 2026-12-27 • Phase 7.7 runtime baseline and pause
+
+Created phase7-profiling from clean phase7-design c786c7d. Completed A–H within [workload limits](performance/workload-definition.md). Added four npm commands and test-only Node and Chrome runners. See [runtime](performance/runtime-baseline.md), [retention](performance/memory-baseline.md) and [requirements gaps](performance/requirements-gaps.md). NTU/default only, synthetic optical inputs. No production code, dependency or contract changes.
+
+- Four accelerated 30 min turnovers at 64/s reached stable logical counts. Long-window unit rebuild median 10.30 ms. Grid had more script and layout time than compact at the same burst rate. Confirmed partial history stretched across the entire EC plot, retained prior averaging output, hidden projections and a quiet pending tail. Q19, Q20, Q21 and Q25 remain relevant.
+- CIM unavailable, recorded host via Node os. Corrected runner import resolution, console lint and a formatting check during edits. Node 24 npm run check passed types, lint and formatting but six Vitest worker starts timed out after 92 passes. Local Node 26.15.1 npm test passed all 116. npm consumed the attempted maxWorkers option, normal Vitest concurrency remained. npm run test:e2e production build passed, two Chrome tests passed and three exceeded 30 s under five workers. Console color warning only during startup.
+- Serial rerun on the same production build passed all five Chrome tests with --workers=1 --timeout=120000. Individual tests took 7.5–20.1 s. No repository timeout changes. Documentation link and table checks passed. Git line ending normalization warning on this file.
+- No extended soak, target i5, real backend, reference execution or hardware trials. Hardware skipped separately. No M17–M20, fixes, optimization or merge. Next work after authorization should verify target-host performance and resolve the documented correctness and policy gaps.
+
 ## 2026-12-24 • Phase 7.6 domain design and API audit, checkpoint and pause
 
 Created phase7-design at clean phase7 fd51e2a (origin/phase7 locally matched, following 811c874 and M16 e985894). Read-only rewrite-reference 074105b unchanged. Completed the documentation assignment, sections 1–18. See D30–D37, [glossary and hierarchy](design/domain-glossary.md), [naming](design/naming-review.md), [API review](design/api-review.md), [gaps and cycles](design/gap-handling.md), [autoscaling](design/autoscaling.md), [units](design/units.md), [SoftParams](design/soft-parameters.md), [configuration](design/system-configuration.md), [owner choices](design/owner-decisions.md) and [backend register](backend-todos.md). Reused Phase 7.5 evidence.
