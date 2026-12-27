@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 7.10 • A2 clock and queue foundations
+
+Verified clean phase7-reconstruction at 85712f1 tracking origin. D41 resolves Q27 and D42 records A2 boundaries. Added build policy, pure window calculation and chronological queue. TypeScript and 26/26 targeted profile and window tests passed with local Node 26.15.1. Pre-change Node 24.11.0 processing and memory workloads reproduced the 7.7 logical counts. Runtime integration, both full suites, Chrome and comparisons remain for the next checkpoint. No hardware or live backend.
+
 ## 2026-12-27 • Phase 7.9 A1 checkpoint and pause
 
 On phase7-reconstruction after **ca6ae7d** (A0). Completed the authorized A1 corrections to M11/M12. See [current behavior](architecture.md#a1-connectivity-and-station-tree), [build overrides](build-variants.md#destination-profiles) and [remaining names](design/naming-review.md#phase-79-status).

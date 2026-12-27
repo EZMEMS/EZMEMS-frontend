@@ -1,5 +1,10 @@
 # Decision record
 
+## Phase 7.10 • A2
+
+- D41 Q27 resolved. Build-wide continuous mode defaults to the PC Unix epoch in ms minus 3000 ms, including silence. Subtract the selected period for the left edge. Buffer newer observations. Freeze mode follows the latest valid device measurement and stops during silence. Keep original UT64 (deviceTime) and ts (receivedAt) independently. No latency correction or device synchronization. PC and hardware are assumed synchronized. Handle regression as anomalous without erasing evidence. Q13 historical range semantics remain open.
+- D42 Retain the selected window and delayed inputs. Preserve independent last valid wavelength values with configurable 180 s persistence. Acquisition release and chart visibility are distinct. Replay live originals only. A3–A6 and M17–M20 remain outside this assignment.
+
 ## Phase 7.9 • 2026-12-27
 
 - D39 The owner approved Alternative A under D38, with [selected-window retention](architecture/requirements.md#decision-register-for-review). This replaces P04's maximum-window proposal and clarifies D34. Recalculate all retained live observations in the displayed interval on averaging changes. Historical downsampling, averaging and normalization belong to the backend. Only the frontend converts units and formats results.

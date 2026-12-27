@@ -40,6 +40,6 @@ The live envelope is 64 **messages** per second with potentially several metrics
 | Q24 | Plan for SoftParams dependencies. Defer the formula engine. | Input definitions and alignment. |
 | Q25 | Backend owns historical reduction, averaging and normalization. Frontend owns unit conversion, formatting and averaging retained live measurements throughout the displayed interval. Keep raw observations distinct from aggregates. Never reconstruct originals from opaque results. | Verify GET coverage, boundaries and resolution. Signal incomplete coverage where necessary. |
 | Q26 | Target approximately 1000 displayed points per Metric. | Preserve extrema and gap boundaries. |
-| Q27 | Advance the live timeline through silence with blank space on the right. Keep measurements at UT64. | [Clock anchor proposal](recommended-design.md) and Q13 reset policy. |
+| Q27 | D41 resolves the live timeline. Continuous uses PC epoch minus the configured delay (default 3000 ms), even during silence. Freeze follows the latest valid device measurement. Retain newer readings until due. | Historical bounds remain Q13. |
 
 Q14 still governs session invalidation and Q05/Q15 govern sensor and command eligibility. Existing feature questions remain open.

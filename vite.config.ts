@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     envDir: false,
     envPrefix: [],
-    define: { __CONNECTION__: JSON.stringify(profile.connection) },
+    define: { __TELEMETRY__: JSON.stringify(profile.telemetry), __CONNECTION__: JSON.stringify(profile.connection) },
     resolve: {
       alias: {
         "@selected-brand": resolve(import.meta.dirname, "src/config/brands", profile.brand + ".ts"),

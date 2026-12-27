@@ -64,6 +64,10 @@ registerHooks({
     };
   },
 });
+globalThis.__TELEMETRY__ = {
+  liveTimeline: { mode: "continuous", delayMs: 3000 },
+  opticalPersistenceMs: 180000,
+};
 globalThis.__CONNECTION__ = { origin: "http://127.0.0.1" };
 const { createTelemetryStore } = await import("../src/utils/telemetryState.ts");
 const { defaults, means } = await import("../src/utils/averaging.ts");

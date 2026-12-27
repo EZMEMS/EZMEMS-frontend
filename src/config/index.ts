@@ -5,6 +5,7 @@ export const config = {
   brand,
   capabilities,
   connection: __CONNECTION__,
+  ...__TELEMETRY__,
   api: {
     history: "/api/telemetry/get",
     live: "telemetry/live",

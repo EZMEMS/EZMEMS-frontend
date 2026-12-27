@@ -1,5 +1,9 @@
 # Build profiles, variants and hardware
 
+## A2 build settings
+
+LIVE_TIMELINE_MODE accepts continuous (default) or freeze. LIVE_TIMELINE_DELAY_MS defaults to 3000 and accepts zero for immediate continuous presentation. Freeze uses the newest valid device measurement without PC delay. OPTICAL_PERSISTENCE_MS defaults to 180000. Use decimal integers through 2147483647, positive for persistence. Values apply system-wide at build time. No user preference keys are added.
+
 ## Destination profiles
 
 A1 adds optional public build variables for every profile. CONNECTIVITY_POLL_MS defaults to 10000 and CONNECTIVITY_OFFLINE_MS defaults to 120000. Use positive decimal integers through 2147483647 in milliseconds. Invalid values fail the build. The first poll is immediate. A report expires at the threshold using its own ts.

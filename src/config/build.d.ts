@@ -1,3 +1,4 @@
+declare const __TELEMETRY__: import("./types").TelemetryConfig;
 declare const __CONNECTION__: import("./types").Connection;
 
 declare module "@selected-brand" {

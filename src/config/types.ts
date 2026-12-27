@@ -23,3 +23,12 @@ export interface Connection {
   readonly wsApi: string;
   readonly debugWsTelemetry: boolean;
 }
+
+export interface LiveTimeline {
+  readonly mode: "continuous" | "freeze";
+  readonly delayMs: number;
+}
+export interface TelemetryConfig {
+  readonly liveTimeline: LiveTimeline;
+  readonly opticalPersistenceMs: number;
+}

@@ -32,9 +32,10 @@ export function selectBrand(value = "default") {
   return brand;
 }
 
-function duration(env: Env, key: string, fallback: number) {
+function duration(env: Env, key: string, fallback: number, allowZero = false) {
   const value = env[key];
   if (value === undefined) return fallback;
+  if (allowZero && value === "0") return 0;
   if (!/^[1-9]\d*$/.test(value) || Number(value) > 2147483647) throw new Error("Invalid " + key);
   return Number(value);
 }
@@ -77,10 +78,16 @@ function connection(env: Env): Connection {
 }
 
 export function parseProfile(env: Env) {
+  const mode = env.LIVE_TIMELINE_MODE ?? "continuous";
+  if (mode !== "continuous" && mode !== "freeze") throw new Error("Invalid LIVE_TIMELINE_MODE");
   return {
     variant: selectVariant(env.APP_VARIANT),
     brand: selectBrand(env.APP_BRAND),
     connection: connection(env),
+    telemetry: {
+      liveTimeline: { mode, delayMs: duration(env, "LIVE_TIMELINE_DELAY_MS", 3000, true) },
+      opticalPersistenceMs: duration(env, "OPTICAL_PERSISTENCE_MS", 180000),
+    },
   };
 }
 
@@ -100,6 +107,9 @@ export function loadProfile(mode: string, overrides: Env) {
     "DEBUG_WS_TELEMETRY",
     "CONNECTIVITY_POLL_MS",
     "CONNECTIVITY_OFFLINE_MS",
+    "LIVE_TIMELINE_MODE",
+    "LIVE_TIMELINE_DELAY_MS",
+    "OPTICAL_PERSISTENCE_MS",
   ]) {
     const value = overrides[key];
     if (value !== undefined) env[key] = value;
