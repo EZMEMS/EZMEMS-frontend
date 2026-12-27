@@ -1,6 +1,6 @@
 # Pending decisions
 
-Phase 7.8 [architecture review](architecture/requirements.md#decision-register-for-review) maps the existing questions to design choices. Q26 and Q27 are mentioned in the assignment but have no recorded wording at 69d628f. Reserve both IDs pending owner text and status. Earlier recommendations remain proposals.
+[A0 decisions](architecture/requirements.md#decision-register-for-review) settle Q18–Q27 as qualified below. Q26 is resolved at about 1000 displayed points per metric.
 
 See [owner decision options and short replies](design/owner-decisions.md) for every outstanding ID. Q02, Q03 and Q12 are resolved. Q04 remains deferred. Q13 clock units and roles, Q15 polling scope and Q16 temperature identity are settled. D30–D37 close terminology, root choice, hierarchy read authority, API keep/obsolete decisions, connectivity protocol, processing ownership and missing-value semantics. Remaining questions concern evidence and choices within those constraints.
 
@@ -28,13 +28,14 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | ID | Question | Affected tasks |
 |---|---|---|
 | Q17 | Confirm FRQ scaling despite Hz label, negative TEMP bars, grid-only highlights and compact spectrum navigation. | M15, M16, M20, M29 |
-| Q18 | Confirm board membership aliases, root write encoding and malformed hierarchy handling. | M12, M26 |
-| Q19 | Which per-mode connector styles, geometry, silence thresholds and maximum durations apply? | M14–M20 |
-| Q20 | Which cyclic hold granularity, expiry clock, limit and stale indication apply? | M10, M15, M16, M20 |
+| Q18 | Confirm board membership aliases and root write encoding. | M12, M26 |
+| Q19 | Confirm geometry, detection and bridge times by mode, period and metric. | M14–M20 |
+| Q20 | Which expiry clock and stale indication apply to independent wavelength holds? | M10, M15, M16, M20 |
 | Q21 | Which auxiliary traces, minimum spans and live contraction limits apply? | M15–M20 |
 | Q22 | Confirm EC and flow definition, save and event units against telemetry. | M08, M29 |
 | Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |
 | Q24 | Which SoftParams, dependency timing and customer definitions need support? | M26, M27 |
-| Q25 | What server resolution and replay inputs support full-window recalculation after averaging changes? | M09, M10, M14 |
+| Q25 | Verify resolution, range boundaries and raw vs aggregated coverage for missing intervals. | M09, M10, M14 |
+| Q27 | Confirm device-time anchoring, skew, wake and reset behavior during live silence with Q13. | A2, A5 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

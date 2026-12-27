@@ -4,7 +4,7 @@
 
 Single-user on-premises, Windows 11 Pro or IoT, Chrome, low-power Intel i5 NUC or panel PC with at least 16 GB RAM shared with resource-intensive containers including ClickHouse. Design for indefinite continuous uptime, typically 1–2 connected boards, up to 10 connected boards, one active telemetry board. A complete snapshot may also contain offline boards.
 
-Metrics arrive at different rates, fast around every 100 ms and slow every few seconds. Upper design rate **64 incoming messages/s**, independent of metric count per message. Live window 30 s default, 30 min maximum, approximately 1000 displayed points per chart. History typically around 1000 points, possibly around 2000. Duration currently unrestricted. Preserve display quality and measurement reliability. The hardware team can separately adjust transmission frequency. No frontend throttling of hardware.
+Metrics arrive at different rates, fast around every 100 ms and slow every few seconds. Upper design rate **64 incoming messages/s**, independent of metric count per message. Live window 30 s default, 30 min maximum, approximately 1000 displayed points per metric. History typically around 1000 points, possibly around 2000. Duration currently unrestricted. Preserve display quality and measurement reliability. The hardware team can separately adjust transmission frequency. No frontend throttling of hardware.
 
 ## Ownership and overlap
 

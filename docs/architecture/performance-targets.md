@@ -23,7 +23,7 @@ For sizing only, assume **256 bytes per shared message, 64 per metric index entr
 | B | Illustrative 30 s tail, 1920 × 384 + 6.4 MB history + 0.64 MB display | 7.78 MB plus unknown server cost |
 | C | Same replay and history as A, two display snapshots for producer and consumer | 51.92 MB plus runtime and queued transfers |
 
-A deliberately pays for up to 30 minutes of observed evidence even on a 30 s view. At f = 15 its live portion alone would be about 140 MB at these weights. Wider payloads can increase it further. Eight full illustrative history results would consume 51.2 MB before overhead. A byte ceiling matters in addition to an entry count. For B, replacing ten 2000-row streams every 30 s would add 40000 returned rows/minute, without evidence of equivalent resolution or backend headroom.
+A retains the selected window. The following worst case applies to a 30 minute selection. At f = 15 its live portion alone would be about 140 MB at these weights. Wider payloads can increase it further. Eight full illustrative history results would consume 51.2 MB before overhead. A byte ceiling matters in addition to an entry count. For B, replacing ten 2000-row streams every 30 s would add 40000 returned rows/minute, without evidence of equivalent resolution or backend headroom.
 
 At 10 publications/s, full copies for ten 1000-point traces can touch 100000 point slots/s. C could move 6.4 MB/s of snapshot data at the assumed size before protocol overhead. One dirty trace instead of ten changes that estimate tenfold. Optical channels multiply fields per Sample and latest-state slots, independently of the rate of whole spectra. Time and memory must stay bounded with uptime.
 

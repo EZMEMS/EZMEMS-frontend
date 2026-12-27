@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## 2026-12-27 • Phase 7.9 A0
+
+Verified clean phase7-architecture 460ece1 and branched phase7-reconstruction. Recorded D39–D40 under D38 and [owner decisions](architecture/requirements.md#decision-register-for-review). Checked documentation scope and whitespace. No runtime changes or hardware tests for A0. Next is A1 only. Clock anchoring, historical coverage evidence and gap thresholds remain open.
+
 ## 2026-12-27 • Phase 7.8 architecture review and pause
 
 Created phase7-architecture from clean phase7-profiling 69d628f. Completed the design and documentation assignment. D38 records the owner's independent reconstruction principle. P04 remains under review. Start with [requirements](architecture/requirements.md), [alternatives](architecture/alternatives.md) and [recommended design](architecture/recommended-design.md). See also [ownership](architecture/data-ownership.md), [module boundaries](architecture/module-structure.md), [performance targets](architecture/performance-targets.md) and [checkpoint plan](architecture/reconstruction-plan.md).

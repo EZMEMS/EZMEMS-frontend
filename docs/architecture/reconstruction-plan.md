@@ -1,6 +1,6 @@
 # Reconstruction plan and review checkpoint
 
-**No implementation authorized.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. Every action below is proposed for a later assignment.
+**A0 approved with amendments. Only A1 authorized for implementation.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. A2–A6 remain proposals.
 
 ## Compare and decide
 
@@ -22,7 +22,7 @@ Start only after owner review and separate authorization. Checkpoints can be com
 |---|---|---|
 | A0 | Agree source identity, coverage, clock, rule semantics and budgets. Freeze synthetic input and outputs. | Owner disposition below. Golden cases distinguish intended corrections from current observations. Record matching baseline and probe overhead. |
 | A1 | After A0 independently correct M11/M12 contracts. | Empty startup and reconnect polls of [] every 10 s, expiry at 120 s, full offline discovery, renamed real root, null vs absent parents, assignment and selection. No controls or delayed commands on loss. |
-| A2 | After A0 build a replay oracle and bounded selected-source retention. | Same multi-metric identity, independent clocks, contributor populations and missingness. Quiet tail reaches subscribers. Bounded inactive expiry and no per-update full scan. Memory turnovers pass. |
+| A2 | Build a replay oracle and test retention across every period, shrink, growth and metric activation. | Same multi-metric identity, independent clocks, contributor populations and missingness. Quiet tail reaches subscribers. Bounded inactive expiry and no per-update full scan. Memory turnovers pass. |
 | A3 | After A2 reconcile historical coverage and cache lifetime. Gate exact recomputation on Q13/Q25. | Overlap, cancellation, A → B → A, partial coverage, unknown resolution, changed rules and expired entries pass. No double averaging. Confirm equivalent first-use data before narrowing reads. |
 | A4 | After A2/A3 deliver demand-scoped computation and subscriptions. | Unchanged snapshot identity, no unused projections, hidden dependencies retained, independent units, coherent updates across replay. Compare Node and Chrome workloads with matching outputs. |
 | A5 | After A4 integrate corrected time geometry, gap separation and optical holds into available consumers. | Existing M15/M16 layouts and approved visual changes, signed/constant/missing cases, viewport tests and bounded point counts. Exercise optical logic as pure fixtures only where views are pending. |
@@ -46,8 +46,6 @@ Run npm run check and npm run test:e2e on foundation changes, plus relevant vari
 | Incorrect polling | Capture actual outbound payloads at open and across 9999/10000 ms, membership changes, disconnect and recovery. Check separate live selection. |
 | Visual corruption | Missing, zero, negative and constant traces with each bridge style. Assert identical statistics, exports, alerts and automatic domains across styles. Shorten range to release old extrema. |
 
-## Owner review requested
+## Owner review outcome
 
-1. Accept A, choose B or C, or request changes. In particular review the 30-minute observed window during short views and history, its memory cost, and the proposed behavior for incomplete replay.
-2. Settle the [architecture-sensitive questions](requirements.md#decision-register-for-review), especially Q13/Q25. Supply the missing Q26/Q27 wording before assuming scope. Confirm measurement populations and allowed sources before claiming historical equivalence.
-3. Review the proposed publication and resource budgets, checkpoint order and UI treatment of held, partial and stale data. Only the reconstruction principle is adopted in this phase.
+[A0 and Q18–Q27](requirements.md#decision-register-for-review) supersede the original recommendation on retention, historical processing and display budgets. Before A2–A4 validate clock boundaries, replay fixtures, coverage semantics and resource budgets. No new backend capabilities assumed.

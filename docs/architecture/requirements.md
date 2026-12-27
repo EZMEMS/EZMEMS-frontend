@@ -1,6 +1,6 @@
 # Phase 7.8 • Requirements for reconstruction
 
-**Review draft, 2026-12-27.** Start with [owner decisions](../decisions.md), the [glossary](../design/domain-glossary.md), [contracts](../design/api-review.md) and [operating envelope](../design/system-configuration.md). This document states the problem. The [alternatives](alternatives.md), [recommendation](recommended-design.md), [ownership](data-ownership.md), [interfaces](module-structure.md), [performance gates](performance-targets.md) and [sequence](reconstruction-plan.md) are proposals for owner review. The [earlier architecture record](../architecture.md) remains implementation evidence.
+**Updated for A0, 2026-12-27.** Start with [owner decisions](../decisions.md), the [glossary](../design/domain-glossary.md), [contracts](../design/api-review.md) and [operating envelope](../design/system-configuration.md). This document states the problem. The [alternatives](alternatives.md), [recommendation](recommended-design.md), [ownership](data-ownership.md), [interfaces](module-structure.md), [performance gates](performance-targets.md) and [sequence](reconstruction-plan.md) use approved Alternative A with implementation details subject to review. The [earlier architecture record](../architecture.md) remains implementation evidence.
 
 ## What the product must do
 
@@ -9,13 +9,13 @@
 | R1 | Browse Stations by Place, even offline | Assemble the actual root and descendants from flat assetHierarchy, parentPlaceId with legacy fallback only on absence. Join getMyBoards separately. Keep unassigned last. Combine with complete connectivity snapshots. Freshness, physical Sensor insertion and permission are independent. |
 | R2 | Monitor one selected Board | Authenticate the session, restore two independent sockets, interpret each Message once, route actual metric names, retain original measurements, diagnostics and both clocks. Board and Sensor can have different lifetimes. No schema inference. |
 | R3 | Show a live interval and change views | Retain enough input for the selected time span, recent optical channels and subsequent recalculation. A quiet final Sample must reach its active consumer without another arrival. Loss of transport must leave historical access intact. |
-| R4 | Explore history, change averaging and return live | Request existing server results by board, range, metric and limit. Track what each result represents. Recalculate the complete displayed interval when preferences change. Never present mixed rules as one result. Independent backfill and socket arrivals can overlap. |
+| R4 | Explore history, change averaging and return live | Request existing server results by board, range, metric and limit. Track what each result represents. Recalculate retained live data across the complete displayed interval when preferences change. Never present mixed rules as one result. Independent backfill and socket arrivals can overlap. |
 | R5 | Read values, statistics and charts accurately | Use UT64 coordinates throughout a selected time domain. Apply defined metric formulas, units and precision. Preserve missingness and real zeros. Separate real observations from visual bridges, including in scales, exports, alerts and derived measurements. |
 | R6 | Preserve optical and controller behavior | Support cyclic acquisition without losing quiet channels. Retained values must carry original time and distinguishable age. Keep controller decisions at runtime, variant-capable code at build time. Preserve NTU/ABS differences. |
 | R7 | Sustain interactive operation | One user, Chrome on Windows 11, low-power i5, at least 16 GB shared with ClickHouse and other containers. Typically 1–2 connected Boards, design for 10 plus offline records. Avoid state growth with session age. No hardware throttling. |
 | R8 | Preserve supporting workflows | Keep hash navigation, visible labels, controls, themes, branding, recordings, markers, alerts and management contracts. Commands must be guarded and canceled on loss of eligibility. No dependence on browser chart resolution for downloads. |
 
-The live envelope is 64 **messages** per second with potentially several metrics per message, roughly 100 ms fast readings and multi-second slow readings. Default 30 s, maximum 1800 s. Around 1000 displayed points per chart is a quality target. Historical duration is unrestricted and responses may reach roughly 2000 points. Count points per trace and per chart separately.
+The live envelope is 64 **messages** per second with potentially several metrics per message, roughly 100 ms fast readings and multi-second slow readings. Default 30 s, maximum 1800 s. Around 1000 displayed points per metric is a quality target. Historical duration is unrestricted and responses may reach roughly 2000 points. Count points per trace and per chart separately.
 
 ## Derivation before technology choice
 
@@ -27,15 +27,19 @@ The live envelope is 64 **messages** per second with potentially several metrics
 
 ## Decision register for review
 
-[Existing options and answer formats](../design/owner-decisions.md) remain open. D30–D37 settle the requirements above. Design choices in these seven documents are provisional.
+**Approved A0 amendment to Alternative A.** Retain live observations for the current selected period (30, 60, 300, 600, 1200 or 1800 seconds). Release excess input on shrink. On expansion or metric activation request missing coverage through existing APIs. Bound independent spectrum state, active calculation inputs and operational state separately. Avoid unused projections and unrelated hidden metric work. See [remaining questions](../pending-questions.md).
 
-| Questions | Material effect | Review needed |
+| ID | Owner decision | Remaining detail |
 |---|---|---|
-| Q18 | Place and membership adapters | Validate aliases, root writes and malformed-tree handling. No change to discovery protocol. |
-| Q19–Q21 | Rendering policy and lifecycle | Decide gap detection and styles by mode, hold granularity/expiry clock, stale presentation, scale participants and contraction. Preserve provenance regardless of policy. |
-| Q22–Q23 | Threshold correctness and loading boundaries | Confirm event and save units for EC/flow, then decide timing and disposition for labels, markers and Board alerts in their phases. |
-| Q24 | Calculation location and input availability | Confirm definitions, units, timing and persistence. Multi-board live SoftParams require an alternative source or a changed contract. |
-| **Q25** | **Architecture feasibility** | Confirm raw vs reduced results, support for recalculation, overlap and acceptable behavior when inputs cannot be recovered. No local design can reconstruct missing originals from an opaque mean. |
-| **Q26–Q27** | **Unknown** | Referenced by the assignment but absent from the checkpoint's [question register](../pending-questions.md) and decision options. Reserve these IDs and request the original wording and status. No assumed meaning or approval. |
+| Q18 | Keep the last valid hierarchy on invalid refresh. Put unassigned stations last. Block ambiguous writes. | Membership aliases and root write encoding. |
+| Q19 | Configure live and history separately by period, with metric overrides as needed. Support solid, dashed or empty gaps, detection time and maximum bridge duration. Missing never becomes zero. | Thresholds and bridge geometry. |
+| Q20 | Hold each wavelength independently for a configurable 180 s initially. Keep original observation times and blank expired values. | Age clock and stale indication. |
+| Q21 | Expand automatic bounds immediately, delay contraction, reset on period or source change and preserve manual scaling. | Delay, trace membership and minimum spans. |
+| Q22 | Defer alert unit corrections. | Backend evidence for EC and flow. |
+| Q23 | Defer labels, markers and Board alerts to their respective phases. | Loading and endpoint dispositions. |
+| Q24 | Plan for SoftParams dependencies. Defer the formula engine. | Input definitions and alignment. |
+| Q25 | Backend owns historical reduction, averaging and normalization. Frontend owns unit conversion, formatting and averaging retained live measurements throughout the displayed interval. Keep raw observations distinct from aggregates. Never reconstruct originals from opaque results. | Verify GET coverage, boundaries and resolution. Signal incomplete coverage where necessary. |
+| Q26 | Target approximately 1000 displayed points per Metric. | Preserve extrema and gap boundaries. |
+| Q27 | Advance the live timeline through silence with blank space on the right. Keep measurements at UT64. | [Clock anchor proposal](recommended-design.md) and Q13 reset policy. |
 
-Also resolve Q13 on clock resets, query bounds, live right edge and alignment, Q14 on session invalidation and Q05/Q15 on sensor and command eligibility before committing to recovery semantics. Q01, Q04, Q11, Q16 and Q17 constrain specific views and adapters. Preserve the other pending feature questions. Build settings can express approved policies but cannot supply missing contract evidence.
+Q14 still governs session invalidation and Q05/Q15 govern sensor and command eligibility. Existing feature questions remain open.

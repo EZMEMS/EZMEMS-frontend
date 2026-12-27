@@ -1,5 +1,10 @@
 # Decision record
 
+## Phase 7.9 • 2026-12-27
+
+- D39 The owner approved Alternative A under D38, with [selected-window retention](architecture/requirements.md#decision-register-for-review). This replaces P04's maximum-window proposal and clarifies D34. Recalculate all retained live observations in the displayed interval on averaging changes. Historical downsampling, averaging and normalization belong to the backend. Only the frontend converts units and formats results.
+- D40 Adopt [Q18–Q27](architecture/requirements.md#decision-register-for-review) including the deferrals. D33 polling begins immediately on open. Only A1 production work is authorized. Resource budgets, clock anchoring and detailed policies still require evidence or review.
+
 ## Phase 7.8 • 2026-12-27
 
 - D38 Adopt [independent reconstruction](../AGENTS.md#independent-reconstruction). This supersedes any presumption in D01, D05 or P01 that either implementation determines the architecture. Derive the design from confirmed requirements, UX, domain knowledge and external contracts. Verify behavior against the reference. Preserve recognizable functional organization where practical. Significant architectural decisions require owner review before implementation.

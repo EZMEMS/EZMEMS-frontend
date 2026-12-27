@@ -4,7 +4,7 @@
 
 ## Candidates
 
-**A. Bounded local replay on the main thread.** Retain a rolling copy of selected-source observations across views, in base units. Produce numerical results for subscribed consumers. Cache limited historical responses separately. Rebuild affected intervals locally where inputs are sufficient. Use the current GET for missing periods without assuming it can replace local evidence.
+**A. Bounded local replay on the main thread.** Retain a rolling copy of selected-source observations within the current selected window, in base units. Produce numerical results for subscribed consumers. Cache limited historical responses separately. Rebuild affected intervals locally where inputs are sufficient. Use the current GET for missing periods without assuming it can replace local evidence.
 
 **B. Backend-assisted windows with a short local tail.** Keep recent live observations for immediate feedback. Request the older portion by range and cache the returned series. Refresh on coverage or preference changes and retire a tail segment only when equivalent data is available. A coarse version can use today's GET for ordinary history. Exact arbitrary recalculation, seamless retirement and reproducible aggregation require verified server resolution, interval semantics and an equivalent query or sufficient statistics. Those guarantees may require backend work. No such extension is assumed.
 
@@ -41,8 +41,8 @@ Let R be messages/s, f mean distinct metrics/message, W live seconds, T tail sec
 
 These are algorithm choices, not guaranteed costs. If rolling aggregation boundaries move with each frame, a naïve rebuild costs O(S) per publication. Demand for uncapped raw runs can exceed P. The [memory scenarios](performance-targets.md) give concrete estimates.
 
-## Recommendation for review
+## Owner selection (A0)
 
-Choose **A** first. The requirement to recalculate observed data has a direct local solution and no verified server replacement. [Phase 7.7](../performance/memory-baseline.md) observed stable counts across the final three accelerated windows on a stronger machine. The [timings](../performance/runtime-baseline.md) identify expensive full-window events and grid work, without demonstrating that ordered admission needs a worker. A keeps the simplest ownership boundary that supports replay under those conditions.
+The owner chose **A** with [selected-window retention](requirements.md#decision-register-for-review). The requirement to recalculate observed data has a direct local solution and no verified server replacement. [Phase 7.7](../performance/memory-baseline.md) observed stable counts across the final three accelerated windows on a stronger machine. The [timings](../performance/runtime-baseline.md) identify expensive full-window events and grid work, without demonstrating that ordered admission needs a worker. A keeps the simplest ownership boundary that supports replay under those conditions.
 
-B becomes attractive if backend equivalence is demonstrated and local retention misses the agreed budget. C becomes attractive if targeted benchmarks attribute interaction stalls to calculation after demand and scheduling changes. Neither solves SVG layout cost by itself. **None** guarantees exact history recalculation under today's documented contract. Seek owner disposition on Q25 before offering that behavior.
+B becomes attractive if backend equivalence is demonstrated and local retention misses the agreed budget. C becomes attractive if targeted benchmarks attribute interaction stalls to calculation after demand and scheduling changes. Neither solves SVG layout cost by itself. **None** guarantees exact history recalculation under today's documented contract. Q25 limits frontend averaging to retained live data.

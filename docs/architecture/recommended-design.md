@@ -1,6 +1,6 @@
 # Recommended design • bounded local replay
 
-**Proposal A for owner review.** Keep one bounded, time-ordered source of observed live Samples for the selected Board. Keep queried evidence separate. Compute numerical results only for active needs, then publish immutable snapshots at a bounded rate. [Alternatives](alternatives.md) explains the choice. [Ownership](data-ownership.md) covers lifetimes and failure paths.
+**Approved A with the [A0 amendment](requirements.md#decision-register-for-review).** Keep one bounded, time-ordered source of observed live Samples for the selected Board. Keep queried evidence separate. Compute numerical results only for active needs, then publish immutable snapshots at a bounded rate. [Alternatives](alternatives.md) explains the choice. [Ownership](data-ownership.md) covers lifetimes and failure paths.
 
 ```mermaid
 flowchart LR
@@ -39,7 +39,7 @@ flowchart LR
 
 ### 2. Admit immediately, project by demand
 
-Append every eligible observation once with shared immutable Message provenance. Membership in the replay window is independent of projection. No unpublished batch owns the only copy of a reading. Update the last valid optical value for each finite channel on arrival, even if its plot is hidden. This is retention work required by cyclic acquisition.
+Retain only the selected display window, pruning when it shrinks. On growth or activation request uncovered ranges through existing APIs. Append each required observation once with shared immutable Message provenance. Membership in the replay window is independent of projection. No unpublished batch owns the only copy of a reading. Update the last valid optical value for each finite channel on arrival, even if its plot is hidden. This is retention work required by cyclic acquisition.
 
 Each mounted consumer declares the Board, mode, interval, metrics, fields and output it needs. Combine overlapping requests and expand verified dependencies transitively. Latest only, statistics and plotted Series have different costs. A hidden plot has no subscription. Keep an input active for another visible consumer, a formula, a status indicator or an authorized device workflow. See the [demand table](data-ownership.md).
 
@@ -65,11 +65,11 @@ The [GET contract](../design/api-review.md#history-and-files) supports selectors
 
 ### 5. Render faithful, bounded views
 
-For a positive interval [a,b], x = width × (deviceTime − a)/(b − a). Clip by the requested window or zoom. Five minutes of a 30-minute range consume one sixth even when only one segment exists. Empty and singleton views keep the same domain. Guard invalid ranges. The live right edge and behavior during silence need Q13. Never silently advance UT64 using receipt time. Markers keep their own event times.
+For a positive interval [a,b], x = width × (deviceTime − a)/(b − a). Clip by the requested window or zoom. Five minutes of a 30-minute range consume one sixth even when only one segment exists. Empty and singleton views keep the same domain. Guard invalid ranges. Q27 requires a moving live right edge with blank space through silence. Proposed anchor pending Q13 approval — at the first valid UT64 for a source record local monotonic arrival time. Advance that edge by monotonic elapsed time, reanchor on a newer measurement ahead of it and never rewind for late arrivals. Clear on source change. Verify skew, sleep and reset rules before adoption. Never silently advance UT64 using receipt time. Markers keep their own event times.
 
-Build finite runs from explicit missing samples and approved metric-specific silence thresholds. Compute extrema, statistics and hit targets over valid in-domain numerical observations before visual thinning. Keep absolute zero. Use manual limits when enabled. Otherwise apply validated margins and minimum spans, expand promptly and contract within a bounded delay. Reset retained bounds on source, unit, interval, trace or policy changes. Q21 controls details.
+Build finite runs from explicit missing samples and approved metric-specific silence thresholds. Compute extrema, statistics and hit targets over valid in-domain numerical observations before visual thinning. Keep absolute zero. Use manual limits when enabled. Otherwise apply validated margins and minimum spans, expand immediately and contract within a bounded delay. Reset retained bounds on source, unit, interval, trace or policy changes. Q21 controls details.
 
-Aim for about 1000 points per chart. Propose allocating a budget across visible traces and temporal bins, preserving first, last and ordered extrema within each run. Keep real timestamps. Allow exceptions for gaps and isolated extrema. Recompute detail on zoom from retained evidence. Never use this display subset for numerical results. Preserve TEMP bucket-tail behavior separately. Bridges are a separate overlay for approved short gaps, configurable independently for live and history. Neither carried values nor held optical values become observations. Show held values with their actual time and age, without changing a chart's domain.
+Aim for about 1000 points per metric. Propose allocating each metric budget across its temporal bins, preserving first, last and ordered extrema within each run. Keep real timestamps. Allow exceptions for gaps and isolated extrema. Recompute detail on zoom from retained evidence. Never use this display subset for numerical results. Preserve TEMP bucket-tail behavior separately. Bridges are a separate overlay for approved short gaps, configurable independently for live and history. Neither carried values nor held optical values become observations. Show held values with their actual time and age, without changing a chart's domain.
 
 ### 6. Publish on a schedule independent of acquisition
 

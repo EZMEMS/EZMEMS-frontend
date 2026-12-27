@@ -1,5 +1,7 @@
 # Phase 7.6 owner decisions
 
+> Phase 7.6 options below are historical. [Phase 7.9 decisions](../architecture/requirements.md#decision-register-for-review) supersede Q18–Q27 proposals.
+
 Authority is the owner's 2026-12-24 assignment. [D30–D37](../decisions.md) supersede earlier conflicting guidance. Static findings identify implementation gaps. Options below remain proposals. Answer by ID, with evidence where requested. No response is needed for glossary spelling, required API dispositions, the real root, empty polling, the two clock units, TEMP or the prohibition on synthetic zero.
 
 ## Highest priority
