@@ -6,7 +6,10 @@ test("default settings, cancel, theme and origin-local persistence", async ({ pa
   await page.routeWebSocket("**/*", (socket) => {
     if (!/^\/api\/telemetry\/(live|connectivity)\/fixture$/.test(new URL(socket.url()).pathname))
       unexpected.push("socket");
-    socket.onMessage(() => unexpected.push("unexpected frame"));
+    socket.onMessage((frame) => {
+      if (!socket.url().includes("/connectivity/") || frame !== "[]")
+        unexpected.push("unexpected frame");
+    });
   });
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());

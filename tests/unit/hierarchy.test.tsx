@@ -9,12 +9,12 @@ import { HierarchyTree } from "../../src/components/HierarchyTree/HierarchyTree"
 import { mockSockets } from "./mockSockets";
 import * as hierarchy from "../../src/utils/hierarchy";
 import { connectivityRows } from "../../src/utils/connectivity";
-import { deviceMgmtSvc } from "../../src/svc/deviceMgmt";
+import { boardApi } from "../../src/svc/boardApi";
 
 afterEach(() => vi.restoreAllMocks());
-const assets = [
-  { id: 1, name: "Factory" },
-  { id: "2", name: "Line", parentId: 1 },
+const places = [
+  { id: 0, name: "Factory", parentPlaceId: null, parentId: 33 },
+  { id: "2", name: "Line", parentPlaceId: "0", parentId: 66 },
 ];
 const station = { id: "001", parentId: 2 };
 function fixture() {
@@ -49,20 +49,31 @@ function fixture() {
     );
   return { ...sockets, mount, renderCount, session: () => owner! };
 }
-function respond(boards: unknown[]) {
+function respond(boards: unknown[], rows: unknown[] = places) {
   vi.mocked(fetch)
-    .mockResolvedValueOnce(Response.json({ data: { assetHierarchy: assets } }))
+    .mockResolvedValueOnce(
+      Response.json({
+        data: {
+          assetHierarchy: rows,
+          places: [{ id: 1, name: "Incomplete", parentPlaceId: null }],
+        },
+      }),
+    )
     .mockResolvedValueOnce(Response.json({ data: { boards } }));
 }
-it("preserves server order, nested groups, missing parents, exact ids and unassigned last", () => {
-  const stations = [{ id: "1", parentId: null }, station, { id: "AbCD", parentId: 44 }];
-  const root = hierarchy.buildDevicesHierarchy({ assets, stations }, "");
-  expect(root.children).toMatchObject([
-    { name: "Factory", children: [{ name: "Line", children: [station] }] },
+it("orders nested Places, root members and unassigned stations without changing ids", () => {
+  const stations = [
+    { id: "1", placeId: null },
+    { id: "001", placeId: 2 },
+    { id: "AbCD", placeId: 0 },
+  ];
+  const root = hierarchy.buildTree([...places].reverse(), stations);
+  expect(root.name).toBe("Factory");
+  expect(root.children).toEqual([
+    { ...places[1], children: [stations[1]] },
     stations[2],
     stations[0],
   ]);
-  expect(hierarchy.buildDevicesHierarchy({ assets, stations }, "bc").children).toHaveLength(2);
   expect(hierarchy.sensorName(0xffffffff)).toBe("No sensor found");
   expect(hierarchy.sensorName(15)).toBe("0000000F");
 });
@@ -78,11 +89,11 @@ it("handles HTTP failure and rejects numeric board IDs without fabricating a sel
   expect(screen.queryByText("001")).toBeNull();
   expect(f.session().getConnections().requestedBoard).toBeNull();
   vi.mocked(fetch).mockResolvedValueOnce(Response.json({ data: { boards: [{ id: 1 }] } }));
-  await expect(deviceMgmtSvc.getMyBoards("", new AbortController().signal)).rejects.toMatchObject({
+  await expect(boardApi.list("", new AbortController().signal)).rejects.toMatchObject({
     kind: "invalid-response",
   });
 });
-it("selects without a report, gates visible controls, ignores replaced responses and clears removed boards", async () => {
+it("selects without a report, gates visible controls, ignores replaced responses and keeps discovered stations after membership removal", async () => {
   const f = fixture();
   respond([station, { id: "1" }]);
   f.mount();
@@ -94,7 +105,7 @@ it("selects without a report, gates visible controls, ignores replaced responses
     c.open();
     l.open();
   });
-  expect(c.sent).toEqual(['["001","1"]']);
+  expect(c.sent).toEqual(["[]"]);
   expect(l.sent).toEqual([]);
   for (const id of ["001", "1", "001", "001"]) fireEvent.click(screen.getByText(id));
   expect(l.sent).toEqual(['{"boardId":"001"}', '{"boardId":"1"}', '{"boardId":"001"}']);
@@ -111,7 +122,7 @@ it("selects without a report, gates visible controls, ignores replaced responses
     }),
   );
   expect(screen.getByText("recent")).toBeTruthy();
-  expect(screen.queryByText("old")).toBeNull();
+  expect(screen.getByText("old")).toBeTruthy();
   expect(screen.getByText("Command")).toBeTruthy();
   act(() => c.receive({ boardInfo: [{ ...wire, SENSOR_CONNECTED: false }] }));
   expect(screen.queryByText("Command")).toBeNull();
@@ -127,15 +138,20 @@ it("selects without a report, gates visible controls, ignores replaced responses
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
   respond([{ id: "1" }]);
   fireEvent.click(screen.getByText("Refresh"));
-  await waitFor(() => expect(screen.queryByText("001")).toBeNull());
-  await act(async () => resolve(Response.json({ data: { assetHierarchy: assets } })));
+  act(() => c.receive({ boardInfo: [wire] }));
+  await waitFor(() => expect(screen.queryByText("Command")).toBeNull());
+  await act(async () => resolve(Response.json({ data: { assetHierarchy: places } })));
+  expect(screen.getByText("001")).toBeTruthy();
+  expect(f.session().getConnections().requestedBoard).toBe("001");
+  expect(f.session().getTelemetry().selection?.boardId).toBe("001");
+  expect(f.session().canCommand("001")).toBe(false);
+  act(() => c.receive({ boardInfo: [] }));
   expect(screen.queryByText("001")).toBeNull();
   expect(f.session().getConnections().requestedBoard).toBeNull();
-  expect(f.session().getTelemetry().selection).toBeNull();
 });
 it("measures hierarchy commits and builds during live traffic and changing receipts", async () => {
   const f = fixture();
-  const build = vi.spyOn(hierarchy, "buildDevicesHierarchy");
+  const build = vi.spyOn(hierarchy, "buildTree");
   respond([station]);
   f.mount();
   await screen.findByText("001");
@@ -171,12 +187,16 @@ it("measures hierarchy commits and builds during live traffic and changing recei
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 it("counts a 5000-station hierarchy once per station across 50 groups", () => {
-  const assets = Array.from({ length: 50 }, (_, i) => ({ name: "Group " + i, id: i + 1 }));
+  const places = Array.from({ length: 50 }, (_, i) => ({
+    name: "Place " + i,
+    id: i + 1,
+    parentPlaceId: i === 0 ? null : 1,
+  }));
   const stations = Array.from({ length: 5000 }, (_, i) => ({
     id: String(i).padStart(8, "0"),
-    parentId: (i % 50) + 1,
+    placeId: (i % 50) + 1,
   }));
-  const root = hierarchy.buildDevicesHierarchy({ assets, stations }, "");
+  const root = hierarchy.buildTree(places, stations);
   const reports = connectivityRows(
     {
       boardInfo: stations.map(({ id }, i) => ({
@@ -188,6 +208,86 @@ it("counts a 5000-station hierarchy once per station across 50 groups", () => {
     1,
   );
   const totals = hierarchy.indicators(root, new Map(reports.map((row) => [row.boardId, row])));
-  expect(totals.size).toBe(51);
+  expect(totals.size).toBe(50);
   expect(totals.get(root)).toEqual({ CONNECTED: 2500, OUTSERTED: 2500 });
+});
+
+it("polls and allows offline discovery before the directory resolves", async () => {
+  const f = fixture();
+  let resolve!: (r: Response) => void;
+  vi.mocked(fetch)
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((done) => {
+          resolve = done;
+        }),
+    )
+    .mockResolvedValueOnce(Response.json({ data: { boards: [station] } }));
+  f.mount();
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  const c = f.connectivity[0]!;
+  act(() => {
+    c.open();
+    c.receive({ boardInfo: [{ BOARD_ID: "001", ts: 0, SENSOR_ID: null }] });
+  });
+  expect(c.sent).toEqual(["[]"]);
+  fireEvent.click(screen.getByText("001"));
+  expect(screen.getByText("Not connected", { selector: ".connection-text" })).toBeTruthy();
+  expect(screen.queryByText("ROOT")).toBeNull();
+  await act(async () => resolve(Response.json({ data: { assetHierarchy: places } })));
+  expect(screen.getByText("Factory")).toBeTruthy();
+  expect(
+    screen.getByText("001").closest(".board")?.parentElement?.parentElement?.querySelector("h5")
+      ?.textContent,
+  ).toBe("Line");
+  expect(f.session().getConnections().requestedBoard).toBe("001");
+  expect(c.sent).toEqual(["[]"]);
+});
+it("keeps the last valid tree and selection through invalid refreshes", async () => {
+  const f = fixture();
+  respond([station]);
+  f.mount();
+  fireEvent.click(await screen.findByText("001"));
+  const root = { id: 5, name: "Invalid", parentPlaceId: null };
+  const child = { id: 6, name: "Child", parentPlaceId: 5 };
+  const invalid = [
+    [],
+    [null],
+    [{ id: 5, name: "Missing parent field" }],
+    [{ ...root, name: " " }],
+    [root, { ...root, id: "5", parentPlaceId: 5 }],
+    [root, { ...child, parentPlaceId: null }],
+    [root, { ...child, parentPlaceId: 99 }],
+    [root, { ...child, parentPlaceId: 6 }],
+    [root, { ...child, parentPlaceId: 7 }, { ...child, id: 7, parentPlaceId: 6 }],
+  ];
+  for (const rows of invalid) {
+    respond([], rows);
+    await act(async () => {
+      fireEvent.click(screen.getByText("Refresh"));
+    });
+    expect(screen.getByText("Factory")).toBeTruthy();
+    expect(screen.getByText("001")).toBeTruthy();
+    expect(screen.queryByText("Invalid")).toBeNull();
+    expect(f.session().getConnections().requestedBoard).toBe("001");
+  }
+  for (const boards of [[station, station], [{ ...station, parentId: 99 }]]) {
+    respond(boards, [root, child]);
+    await act(async () => {
+      fireEvent.click(screen.getByText("Refresh"));
+    });
+    expect(screen.getByText("Factory")).toBeTruthy();
+  }
+  respond(
+    [{ ...station, parentId: 6 }],
+    [
+      { ...root, name: "Renamed" },
+      { id: 6, name: "Legacy", parentId: 5 },
+    ],
+  );
+  fireEvent.click(screen.getByText("Refresh"));
+  expect(await screen.findByText("Renamed")).toBeTruthy();
+  expect(screen.getByText("Legacy")).toBeTruthy();
+  expect(screen.queryByText("Incomplete")).toBeNull();
+  expect(f.session().getConnections().requestedBoard).toBe("001");
 });

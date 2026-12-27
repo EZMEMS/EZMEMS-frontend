@@ -2,6 +2,8 @@ import { test, expect, type WebSocketRoute } from "@playwright/test";
 
 test("hierarchy, filters, offline selection and live recovery", async ({ page, baseURL }) => {
   const unexpected: string[] = [];
+  const polls: string[] = [];
+  const requests: string[] = [];
   const live: WebSocketRoute[] = [];
   const sent: string[] = [];
   let connectivity: WebSocketRoute | undefined;
@@ -11,8 +13,10 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   page.on("pageerror", () => unexpected.push("page error"));
   await page.routeWebSocket("**/*", (socket) => {
     const path = new URL(socket.url()).pathname;
-    if (path === "/api/telemetry/connectivity/fixture") connectivity = socket;
-    else if (path === "/api/telemetry/live/fixture") {
+    if (path === "/api/telemetry/connectivity/fixture") {
+      connectivity = socket;
+      socket.onMessage((message) => polls.push(String(message)));
+    } else if (path === "/api/telemetry/live/fixture") {
       live.push(socket);
       socket.onMessage((message) => sent.push(String(message)));
     } else unexpected.push("socket");
@@ -21,6 +25,7 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname;
+    requests.push(path);
     if (url.origin === baseURL) {
       if (path === "/" || path.startsWith("/assets/") || path === "/emFavicon.png")
         return route.continue();
@@ -37,11 +42,11 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
         loads++;
         return respond({
           assetHierarchy: empty
-            ? []
+            ? [{ id: "x", name: "Empty plant", parentPlaceId: null }]
             : [
-                { id: 1, name: "Plant 1" },
-                { id: 2, name: "Line A", parentId: 1 },
-                { id: 3, name: "Line B", parentId: 1 },
+                { id: 1, name: "Plant 1", parentPlaceId: null },
+                { id: 2, name: "Line A", parentPlaceId: 1 },
+                { id: 3, name: "Line B", parentPlaceId: 1 },
               ],
         });
       }
@@ -73,6 +78,9 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   await page.goto("/#/telemetry");
   await expect(page.locator(".board")).toHaveCount(4);
   await expect.poll(() => !!connectivity).toBe(true);
+  await expect.poll(() => polls[0]).toBe("[]");
+  await expect(page.getByText("Plant 1")).toBeVisible();
+  await expect(page.getByText("ROOT")).toHaveCount(0);
   const now = Date.now();
   const first = {
     BOARD_ID: "00001234",
@@ -123,7 +131,7 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   empty = true;
   await page.reload();
   await expect(page.locator("aside")).toHaveAttribute("aria-busy", "false");
-  await expect(page.getByText("ROOT")).toBeVisible();
+  await expect(page.getByText("Empty plant")).toBeVisible();
   await expect(page.locator(".board")).toHaveCount(0);
   await capture("empty");
   large = true;
@@ -133,5 +141,7 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   await page.getByText("SN249", { exact: true }).click();
   expect(await page.locator(".tree-wrapper").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expect(page.locator(".active.node")).toContainText("SN249");
+  expect(new Set(polls)).toEqual(new Set(["[]"]));
+  expect(requests).not.toContain("/api/admin/getAllAccounts");
   expect(unexpected).toEqual([]);
 });

@@ -17,6 +17,8 @@ export interface Brand {
 }
 
 export interface Connection {
+  readonly pollMs: number;
+  readonly offlineMs: number;
   readonly origin: string;
   readonly wsApi: string;
   readonly debugWsTelemetry: boolean;

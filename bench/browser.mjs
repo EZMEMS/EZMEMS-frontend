@@ -53,7 +53,8 @@ try {
     const reply = (data) => route.fulfill({ json: { data } });
     if (p.endsWith("/getNewSessionUUID")) return reply({ sessionUUID: "fixture" });
     if (p.endsWith("/getSensorTypes")) return reply({});
-    if (p.endsWith("/getSensorGroupHierarchyById")) return reply({ assetHierarchy: [] });
+    if (p.endsWith("/getSensorGroupHierarchyById"))
+      return reply({ assetHierarchy: [{ id: 0, name: "Plant", parentPlaceId: null }] });
     if (p.endsWith("/getMyBoards"))
       return reply({ boards: ids.map((id) => ({ id, parentId: null })) });
     if (p === "/api/telemetry/get") {

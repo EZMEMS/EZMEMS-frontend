@@ -149,7 +149,7 @@ it("keeps freshness independent from device time, board status and insertion", (
     boardId: "000A",
     sensorConnected: false,
     boardStatus: 0,
-    serverReceivedTimestamp: t - 119999,
+    receivedAt: t - 119999,
   });
   expect(result[1]?.wire.UT64).toBe(t);
   expect(connectivityRows({ boardInfo: {} }, t)).toEqual([]);

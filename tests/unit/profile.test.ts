@@ -32,10 +32,27 @@ describe("build selections", () => {
       expect(loadProfile(mode, { APP_BRAND: brand })).toEqual({
         variant,
         brand,
-        connection: { origin: "", wsApi: "/api", debugWsTelemetry: false },
+        connection: {
+          pollMs: 10000,
+          offlineMs: 120000,
+          origin: "",
+          wsApi: "/api",
+          debugWsTelemetry: false,
+        },
       });
     }
     expect(loadProfile(mode, {}).brand).toBe("default");
+  });
+
+  it("validates both connectivity durations at build time", () => {
+    expect(
+      loadProfile("production", { CONNECTIVITY_POLL_MS: "2500", CONNECTIVITY_OFFLINE_MS: "8000" })
+        .connection,
+    ).toMatchObject({ pollMs: 2500, offlineMs: 8000 });
+    for (const key of ["CONNECTIVITY_POLL_MS", "CONNECTIVITY_OFFLINE_MS"]) {
+      for (const value of ["", "0", "-1", "3.5", "2147483648", "x"])
+        expect(() => loadProfile("production", { [key]: value })).toThrow(key);
+    }
   });
 
   it("uses distinct theme assets for each brand", () => {

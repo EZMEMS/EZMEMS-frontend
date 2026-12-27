@@ -1,6 +1,6 @@
 # Data ownership and lifetimes
 
-Proposed for [option A](recommended-design.md). A session owns transport and one selected live source. A view owns demand. The backend remains the durable record. No new browser database, cross-user cache or global telemetry context is required.
+Lifetimes for [approved option A](recommended-design.md) with detailed mechanisms proposed for review. A session owns transport and one selected live source. A view owns demand. The backend remains the durable record. No new browser database, cross-user cache or global telemetry context is required.
 
 ## What coexists
 

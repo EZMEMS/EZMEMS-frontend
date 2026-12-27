@@ -24,7 +24,8 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
         return route.continue();
       if (path === "/api/admin/getNewSessionUUID") return reply({ sessionUUID: "fixture" });
       if (path === "/api/admin/getSensorTypes") return reply({});
-      if (path === "/api/admin/getSensorGroupHierarchyById") return reply({ assetHierarchy: [] });
+      if (path === "/api/admin/getSensorGroupHierarchyById")
+        return reply({ assetHierarchy: [{ id: 0, name: "Plant", parentPlaceId: null }] });
       if (path === "/api/admin/getMyBoards")
         return reply({ boards: [board, other].map((id) => ({ id, parentId: null })) });
       if (path === "/api/telemetry/get" && route.request().method() === "GET") {

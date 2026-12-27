@@ -9,7 +9,7 @@ import {
   WSMgr,
   useSocketSession,
   useConnections,
-  useBoardsConnectivity,
+  useBoardReports,
 } from "../../src/components/WSMgr";
 import { createChartHistory } from "../../src/svc/chartHistory";
 import { useChartData, tabs } from "../../src/utils/hooks/useChartData";
@@ -31,7 +31,7 @@ it("isolates live renders and guards rapid period changes, live merge and static
     session = useSocketSession();
     store = useSettingsStore();
     useConnections();
-    useBoardsConnectivity();
+    useBoardReports();
     useSetting("period");
     shell();
     return null;

@@ -1,16 +1,16 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { TreeIcon } from "../IconComponents/TreeIcon";
 import { HierarchyFilters, type Filter } from "./HierarchyFilters";
 import { useHierarchy } from "./useHierarchy";
-import { DevicesHierarchyTree } from "./DevicesHierarchyTree";
-import { buildDevicesHierarchy } from "../../utils/hierarchy";
+import { StationTree } from "./StationTree";
 import "./HierarchyTree.css";
 
 export function HierarchyTree() {
   return <HierarchyPanel {...useHierarchy()} />;
 }
 export function HierarchyPanel({
-  hierarchy,
+  root,
+  discovered,
   boards,
   selected,
   select,
@@ -18,14 +18,10 @@ export function HierarchyPanel({
   const [hidden, hide] = useState(false);
   const [filter, choose] = useState<Filter>("");
   const [query, search] = useState("");
-  const root = useMemo(
-    () => buildDevicesHierarchy(hierarchy ?? { assets: [], stations: [] }, query),
-    [hierarchy, query],
-  );
   return (
     <aside
       className={"device-hierarchy" + (hidden ? " hidden" : "")}
-      aria-busy={hierarchy === undefined}
+      aria-busy={root === undefined}
     >
       <h2 className="hierarchy_title">
         <TreeIcon name="hierarchy" />
@@ -42,14 +38,9 @@ export function HierarchyPanel({
       </button>
       {!hidden && <HierarchyFilters {...{ filter, choose, query, search }} />}
       <div className="tree-wrapper">
-        <DevicesHierarchyTree
-          key={JSON.stringify([
-            query,
-            filter,
-            hierarchy?.stations.length,
-            hierarchy?.assets.length,
-          ])}
-          {...{ root, filter, selected, select, boards }}
+        <StationTree
+          key={JSON.stringify([query, filter])}
+          {...{ root, discovered, query, filter, selected, select, boards }}
         />
       </div>
     </aside>

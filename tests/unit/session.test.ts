@@ -15,35 +15,37 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-async function setup() {
+async function setup(timing?: { pollMs: number; offlineMs: number }) {
   const mocks = mockSockets();
-  session = createSocketSession("synthetic", onPrem, retry);
+  session = createSocketSession("synthetic", onPrem, retry, timing);
   await tick();
   return { ...mocks, c: mocks.connectivity[0]!, l: mocks.live[0]! };
 }
 it("restores only the latest choices during initial open, independent recovery and restart", async () => {
   const { paths, c, l, live, connectivity } = await setup();
   expect(paths).toEqual(["/api/telemetry/connectivity/synthetic", "/api/telemetry/live/synthetic"]);
-  session.setPollingBoards(["", "0001", "002"]);
+  session.setMembers(["", "0001", "002"]);
   session.selectBoard("002");
   session.selectBoard("0001");
-  expect(session.getConnections()).toMatchObject({ requestedBoard: "0001", subscribedBoard: null });
+  expect(session.getConnections()).toMatchObject({ requestedBoard: "0001", sentBoardId: null });
   c.open();
   l.open();
   l.open();
   c.open();
   session.selectBoard("0001");
-  session.setPollingBoards(["0001", "002"]);
-  expect(c.sent).toEqual(['["0001","002"]']);
+  session.setMembers(["0001", "002"]);
+  expect(c.sent).toEqual(["[]"]);
   expect(l.sent).toEqual(['{"boardId":"0001"}']);
-  await tick(5000);
+  await tick(9999);
+  expect(c.sent).toHaveLength(1);
+  await tick(1);
   expect(c.sent).toHaveLength(2);
   l.disconnect();
   session.selectBoard("002");
   session.selectBoard("003");
   expect(session.getConnections()).toMatchObject({
     requestedBoard: "003",
-    subscribedBoard: null,
+    sentBoardId: null,
     live: { phase: "retrying" },
     connectivity: { phase: "open" },
   });
@@ -53,10 +55,12 @@ it("restores only the latest choices during initial open, independent recovery a
   session.selectBoard("004");
   c.disconnect();
   await tick(200);
-  session.setPollingBoards(["004"]);
+  session.setMembers(["004"]);
   connectivity[1]!.open();
-  expect(connectivity[1]!.sent).toEqual(['["004"]']);
-  await tick(5000);
+  expect(connectivity[1]!.sent).toEqual(["[]"]);
+  await tick(9999);
+  expect(connectivity[1]!.sent).toHaveLength(1);
+  await tick(1);
   expect(c.sent).toHaveLength(2);
   expect(connectivity[1]!.sent).toHaveLength(2);
   live[1]!.disconnect(1012);
@@ -65,10 +69,40 @@ it("restores only the latest choices during initial open, independent recovery a
   live[2]!.open();
   connectivity[2]!.open();
   expect(live[2]!.sent).toEqual(['{"boardId":"004"}']);
-  expect(connectivity[2]!.sent).toEqual(['["004"]']);
-  session.setPollingBoards([]);
+  expect(connectivity[2]!.sent).toEqual(["[]"]);
+  session.setMembers([]);
   await tick(10000);
-  expect(connectivity[2]!.sent).toHaveLength(1);
+  expect(connectivity[2]!.sent).toEqual(["[]", "[]"]);
+});
+it("polls immediately without hierarchy, independently of membership and expiry", async () => {
+  const { c, l } = await setup({ pollMs: 750, offlineMs: 1250 });
+  c.open();
+  l.open();
+  expect(c.sent).toEqual(["[]"]);
+  c.receive({
+    boardInfo: [
+      { BOARD_ID: "a", ts: Date.now(), SENSOR_CONNECTED: true },
+      { BOARD_ID: "b", ts: 0 },
+    ],
+  });
+  expect([...session.getBoards().keys()]).toEqual(["a", "b"]);
+  await tick(500);
+  session.setMembers(["a"]);
+  await tick(249);
+  expect(c.sent).toEqual(["[]"]);
+  await tick(1);
+  expect(c.sent).toEqual(["[]", "[]"]);
+  await tick(499);
+  expect(session.getBoards().get("a")?.fresh).toBe(true);
+  await tick(1);
+  expect(session.getBoards().get("a")).toMatchObject({ fresh: false, sensorConnected: true });
+  c.receive({ boardInfo: [{ BOARD_ID: "b", ts: 0 }] });
+  expect([...session.getBoards().keys()]).toEqual(["b"]);
+  await tick(250);
+  expect(c.sent).toEqual(["[]", "[]", "[]"]);
+  session.dispose();
+  await tick(1500);
+  expect(c.sent).toHaveLength(3);
 });
 it("merges partial boardInfo, ages receipt through disconnection and preserves hardware status", async () => {
   const { c, connectivity } = await setup();
@@ -87,7 +121,7 @@ it("merges partial boardInfo, ages receipt through disconnection and preserves h
   const entry = () => session.getBoards().get("0001");
   expect(entry()).toMatchObject({
     wire: { UT64: 2 },
-    serverReceivedTimestamp: now,
+    receivedAt: now,
     boardStatus: 1,
     sensorConnected: true,
     fresh: true,
@@ -171,7 +205,7 @@ it("retains completed data and outstanding history across reconnect but resets s
   await tick();
   live[2]!.open();
   expect(live[2]!.sent).toHaveLength(0);
-  expect(session.getConnections().subscribedBoard).toBeNull();
+  expect(session.getConnections().sentBoardId).toBeNull();
 });
 it("handles sleep and offline recovery without replacing open sockets or restarting disposed owners", async () => {
   const { sockets, c, l } = await setup();
@@ -201,14 +235,14 @@ it("handles sleep and offline recovery without replacing open sockets or restart
 it("survives 250 dual-channel disconnect cycles without accumulating resources or replaying commands", async () => {
   const { connectivity, live, sockets } = await setup();
   session.selectBoard("0001");
-  session.setPollingBoards(["0001"]);
+  session.setMembers(["0001"]);
   for (let i = 0; i < 250; i++) {
     const c = connectivity[i]!,
       l = live[i]!;
     c.open();
     l.open();
     expect(c.handlers + l.handlers).toBe(8);
-    expect(c.sent).toEqual(['["0001"]']);
+    expect(c.sent).toEqual(["[]"]);
     expect(l.sent).toEqual(['{"boardId":"0001"}']);
     expect(vi.getTimerCount()).toBe(3);
     const stale = l.onclose!;
@@ -245,7 +279,7 @@ it("keeps offline history independent and cancels actions before recovery", asyn
   const { c, l, connectivity } = await setup();
   const action = vi.fn();
   const id = "0001";
-  session.setPollingBoards([id, "1"]);
+  session.setMembers([id, "1"]);
   session.selectBoard(id);
   c.open();
   l.open();
@@ -292,6 +326,8 @@ it("keeps offline history independent and cancels actions before recovery", asyn
   session.scheduleCommand(id, 50, action);
   next.receive({ boardInfo: [] });
   expect(session.lastReport(id)).toEqual(report);
+  next.receive({ boardInfo: [{ ...report, ts: report.ts - 1 }] });
+  expect(session.getBoards().get(id)).toMatchObject({ fresh: false, receivedAt: report.ts });
   expect(session.canCommand(id)).toBe(false);
   expect(session.read(board, "TEMP").raw).toHaveLength(1);
   next.receive({ boardInfo: [report] });

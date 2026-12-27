@@ -16,12 +16,12 @@
 
 ## Independent implementation checkpoints
 
-Start only after owner review and separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
+A0 and A1 are recorded in the [checkpoint](../migration-progress.md). Later milestones require separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
 
 | ID | Scope and dependency | Evidence required to close |
 |---|---|---|
-| A0 | Agree source identity, coverage, clock, rule semantics and budgets. Freeze synthetic input and outputs. | Owner disposition below. Golden cases distinguish intended corrections from current observations. Record matching baseline and probe overhead. |
-| A1 | After A0 independently correct M11/M12 contracts. | Empty startup and reconnect polls of [] every 10 s, expiry at 120 s, full offline discovery, renamed real root, null vs absent parents, assignment and selection. No controls or delayed commands on loss. |
+| A0 | Owner selected amended A. Carry remaining clock, coverage, fixture and budget work into review before dependent changes. | Owner disposition below. Golden cases distinguish intended corrections from current observations. Record matching baseline and probe overhead. |
+| A1 | M11/M12 corrected in [A1](../architecture.md#a1-connectivity-and-station-tree). | Empty startup and reconnect polls of [] every 10 s, expiry at 120 s, full offline discovery, renamed real root, null vs absent parents, assignment and selection. No controls or delayed commands on loss. |
 | A2 | Build a replay oracle and test retention across every period, shrink, growth and metric activation. | Same multi-metric identity, independent clocks, contributor populations and missingness. Quiet tail reaches subscribers. Bounded inactive expiry and no per-update full scan. Memory turnovers pass. |
 | A3 | After A2 reconcile historical coverage and cache lifetime. Gate exact recomputation on Q13/Q25. | Overlap, cancellation, A → B → A, partial coverage, unknown resolution, changed rules and expired entries pass. No double averaging. Confirm equivalent first-use data before narrowing reads. |
 | A4 | After A2/A3 deliver demand-scoped computation and subscriptions. | Unchanged snapshot identity, no unused projections, hidden dependencies retained, independent units, coherent updates across replay. Compare Node and Chrome workloads with matching outputs. |

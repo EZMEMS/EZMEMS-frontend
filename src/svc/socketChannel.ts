@@ -22,8 +22,8 @@ export const socketRetry: RetryPolicy = {
   connectMs: 15000,
 };
 
-interface Options {
-  channel: Channel;
+interface Options<C extends Channel> {
+  channel: C;
   sessionUUID: string;
   auth: Auth;
   onState: (state: ChannelState) => void;
@@ -37,7 +37,7 @@ function isDenied(error: unknown) {
 
 // Each attempt owns its handlers, token continuation and deadline. Only the current
 // attempt can schedule a successor. No application messages are queued here.
-export function createSocketChannel(options: Options) {
+export function createSocketChannel<C extends Channel>(options: Options<C>) {
   const policy = options.retry ?? socketRetry;
   let state: ChannelState = { phase: "stopped" };
   let socket: WebSocket | undefined;
@@ -171,7 +171,7 @@ export function createSocketChannel(options: Options) {
       )
         connect();
     },
-    send(payload: readonly string[] | { boardId: string }) {
+    send(payload: C extends "connectivity" ? readonly [] : { boardId: string }) {
       if (state.phase !== "open" || !socket) return false;
       if (socket.readyState !== 1) {
         fail();

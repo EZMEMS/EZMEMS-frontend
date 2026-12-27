@@ -32,12 +32,24 @@ export function selectBrand(value = "default") {
   return brand;
 }
 
+function duration(env: Env, key: string, fallback: number) {
+  const value = env[key];
+  if (value === undefined) return fallback;
+  if (!/^[1-9]\d*$/.test(value) || Number(value) > 2147483647) throw new Error("Invalid " + key);
+  return Number(value);
+}
+
 function connection(env: Env): Connection {
+  const timing = {
+    pollMs: duration(env, "CONNECTIVITY_POLL_MS", 10000),
+    offlineMs: duration(env, "CONNECTIVITY_OFFLINE_MS", 120000),
+  };
   const raw = env.BE_URL;
   const debug = env.DEBUG_WS_TELEMETRY ?? "false";
   if (debug !== "true" && debug !== "false") throw new Error("Invalid DEBUG_WS_TELEMETRY");
   if (raw === undefined) throw new Error("BE_URL is required (empty for same origin)");
-  if (raw === "") return { origin: "", wsApi: "/api", debugWsTelemetry: debug === "true" };
+  if (raw === "")
+    return { ...timing, origin: "", wsApi: "/api", debugWsTelemetry: debug === "true" };
 
   let url: URL;
   try {
@@ -57,6 +69,7 @@ function connection(env: Env): Connection {
     throw new Error("BE_URL must be a public HTTP(S) origin without credentials, path or query");
   }
   return {
+    ...timing,
     origin: url.origin,
     wsApi: url.origin.replace(/^http/, "ws") + "/api",
     debugWsTelemetry: debug === "true",
@@ -80,7 +93,14 @@ export function loadProfile(mode: string, overrides: Env) {
         : mode;
   if (!profiles.includes(profile)) throw new Error("Unknown build profile");
   const env = parseEnv(readFileSync(join(import.meta.dirname, "env", profile + ".env"), "utf8"));
-  for (const key of ["APP_VARIANT", "APP_BRAND", "BE_URL", "DEBUG_WS_TELEMETRY"]) {
+  for (const key of [
+    "APP_VARIANT",
+    "APP_BRAND",
+    "BE_URL",
+    "DEBUG_WS_TELEMETRY",
+    "CONNECTIVITY_POLL_MS",
+    "CONNECTIVITY_OFFLINE_MS",
+  ]) {
     const value = overrides[key];
     if (value !== undefined) env[key] = value;
   }

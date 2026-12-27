@@ -9,7 +9,6 @@ export const config = {
     history: "/api/telemetry/get",
     live: "telemetry/live",
     connectivity: "telemetry/connectivity",
-    pollingMs: 5000,
     queryLimit: 1000,
     initialPeriodMs: 30000,
   },

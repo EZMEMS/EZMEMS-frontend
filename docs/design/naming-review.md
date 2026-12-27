@@ -1,5 +1,17 @@
 # Naming review
 
+## Phase 7.9 status
+
+A1 applies Place, PlaceId, PlaceNode, Station.placeId, buildTree, StationTree, StationItem, placeApi.list, boardApi.list and boardApi.getSensorTypes. The Board report hook is useBoardReports. Connectivity uses receivedAt for ts, setMembers for the command gate and sentBoardId for the live send. Sensor hardware fields, API spellings, user-visible labels and CSS contracts remain unchanged.
+
+Remaining names below are grouped for later authorized work.
+
+- A2–A4 telemetry and history — Metric, Sample.metric, TimedSample, deviceTime, receivedAt, latestDeviceTime, updatedMetric, metricByParam, paramByMetric and HistoryQuery.
+- Presentation — Series, markGaps, isHistory, SingleChart and SettingsDialog where the responsibilities match.
+- Shell and management — SocketProvider, sessionApi, StationSidebar, DraggableTree, PlaceForm, DeletePlaceDialog and DeviceManagerProvider. Keep changes local to the feature involved.
+
+## Original inventory
+
 [Glossary](domain-glossary.md) terms are confirmed. These are migration candidates only. R = reference, D = destination, paths relative to src. Basenames also identify co-located component folders. No owner review needed for internal spelling or glossary alignment unless the last column gives a question. Keep existing layers, routes, styling contracts and visible text. Update imports, mocks, stories where present and tests together when authorized.
 
 | Current name and location | Meaning and recommendation | Compatibility and owner gate |

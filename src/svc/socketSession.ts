@@ -1,7 +1,7 @@
 import { config } from "../config";
 import type { Auth } from "../context/AuthContext";
 import { averagingPreferences } from "../utils/averaging";
-import { connectivityRows, freshnessMs } from "../utils/connectivity";
+import { connectivityRows } from "../utils/connectivity";
 import { boardId, epochMs, record, type Wire } from "../utils/telemetryRows";
 import { createTelemetryStore, type Action } from "../utils/telemetryState";
 import {
@@ -16,7 +16,7 @@ export interface Connections {
   live: ChannelState;
   requestedBoard: string | null;
   // The protocol has no acknowledgment. This records a successful local send.
-  subscribedBoard: string | null;
+  sentBoardId: string | null;
 }
 
 export type BoardInfo = ReturnType<typeof connectivityRows>[number];
@@ -37,6 +37,7 @@ export function createSocketSession(
   sessionUUID: string,
   auth: Auth,
   retry: RetryPolicy = socketRetry,
+  { pollMs, offlineMs }: Pick<typeof config.connection, "pollMs" | "offlineMs"> = config.connection,
 ) {
   const preferences = averagingPreferences();
   const telemetry = createTelemetryStore({
@@ -67,23 +68,23 @@ export function createSocketSession(
     live: { phase: "stopped" },
     connectivity: { phase: "stopped" },
     requestedBoard: null,
-    subscribedBoard: null,
+    sentBoardId: null,
   };
   let boards: Boards = new Map();
   const lastKnown = new Map<string, BoardInfo>();
-  const listed = new Set<string>();
+  let members = new Set<string>();
   let pending: AbortController | undefined;
   function canCommand(id: string) {
     const row = boards.get(id);
     return (
       !disposed &&
       connections.requestedBoard === id &&
-      ids.includes(id) &&
+      members.has(id) &&
       connections.connectivity.phase === "open" &&
       connections.live.phase === "open" &&
       row?.fresh === true &&
-      epochMs(row.serverReceivedTimestamp) &&
-      Date.now() - row.serverReceivedTimestamp < freshnessMs &&
+      epochMs(row.receivedAt) &&
+      Date.now() - row.receivedAt < offlineMs &&
       row.sensorConnected === true &&
       typeof row.wire.SENSOR_ID === "number" &&
       Number.isSafeInteger(row.wire.SENSOR_ID) &&
@@ -98,7 +99,6 @@ export function createSocketSession(
     pending = undefined;
     previous?.abort();
   }
-  let ids: string[] = [];
   let poll: number | undefined;
   let expiry: number | undefined;
   let disposed = false;
@@ -116,7 +116,7 @@ export function createSocketSession(
   function updateBoards(message: Wire) {
     if (!Array.isArray(message.boardInfo)) return;
     const now = Date.now();
-    const incoming = connectivityRows(message, now);
+    const incoming = connectivityRows(message, now, offlineMs);
     if (message.boardInfo.length && !incoming.length) return;
     const rows: BoardInfo[] = [];
     for (const row of incoming) {
@@ -124,14 +124,15 @@ export function createSocketSession(
       const current = boards.get(row.boardId);
       if (
         previous &&
-        epochMs(previous.serverReceivedTimestamp) &&
-        epochMs(row.serverReceivedTimestamp) &&
-        row.serverReceivedTimestamp < previous.serverReceivedTimestamp
+        epochMs(previous.receivedAt) &&
+        epochMs(row.receivedAt) &&
+        row.receivedAt < previous.receivedAt
       ) {
-        if (current) rows.push(current);
+        // A returning ID is discoverable even when its report predates the last known one.
+        rows.push(current ?? { ...previous, fresh: false });
         continue;
       }
-      if (epochMs(row.serverReceivedTimestamp)) lastKnown.set(row.boardId, row);
+      if (epochMs(row.receivedAt)) lastKnown.set(row.boardId, row);
       if (
         connections.requestedBoard === row.boardId &&
         current?.wire.SENSOR_ID !== row.wire.SENSOR_ID
@@ -141,6 +142,10 @@ export function createSocketSession(
     }
     if (boards.size === rows.length && rows.every((row) => boards.get(row.boardId) === row)) return;
     boards = new Map(rows.map((row) => [row.boardId, row]));
+    for (const id of lastKnown.keys()) {
+      if (!boards.has(id) && !members.has(id) && connections.requestedBoard !== id)
+        lastKnown.delete(id);
+    }
     scheduleExpiry(now);
     notify();
   }
@@ -148,8 +153,7 @@ export function createSocketSession(
     window.clearTimeout(expiry);
     let next = Infinity;
     for (const row of boards.values()) {
-      if (row.fresh && epochMs(row.serverReceivedTimestamp))
-        next = Math.min(next, row.serverReceivedTimestamp + freshnessMs);
+      if (row.fresh && epochMs(row.receivedAt)) next = Math.min(next, row.receivedAt + offlineMs);
     }
     if (next !== Infinity)
       expiry = window.setTimeout(expire, Math.min(2147483647, Math.max(1, next - now)));
@@ -159,11 +163,7 @@ export function createSocketSession(
     const now = Date.now();
     let changed: Map<string, BoardInfo> | undefined;
     for (const [id, row] of boards) {
-      if (
-        row.fresh &&
-        epochMs(row.serverReceivedTimestamp) &&
-        now - row.serverReceivedTimestamp >= freshnessMs
-      ) {
+      if (row.fresh && epochMs(row.receivedAt) && now - row.receivedAt >= offlineMs) {
         changed ??= new Map(boards);
         changed.set(id, { ...row, fresh: false });
       }
@@ -175,9 +175,8 @@ export function createSocketSession(
 
   function restorePolling() {
     window.clearInterval(poll);
-    if (connections.connectivity.phase !== "open" || !ids.length) return;
-    if (connectivity.send(ids))
-      poll = window.setInterval(() => connectivity.send(ids), config.api.pollingMs);
+    if (connections.connectivity.phase !== "open") return;
+    if (connectivity.send([])) poll = window.setInterval(() => connectivity.send([]), pollMs);
   }
   const connectivity = createSocketChannel({
     sessionUUID,
@@ -194,8 +193,8 @@ export function createSocketSession(
 
   function subscribeBoard() {
     const id = connections.requestedBoard;
-    if (id && id !== connections.subscribedBoard && live.send({ boardId: id })) {
-      connections = { ...connections, subscribedBoard: id };
+    if (id && id !== connections.sentBoardId && live.send({ boardId: id })) {
+      connections = { ...connections, sentBoardId: id };
     }
   }
   const live = createSocketChannel({
@@ -204,14 +203,14 @@ export function createSocketSession(
     retry,
     channel: "live",
     onState(state) {
-      if (connections.subscribedBoard !== null) telemetry.dispatch({ type: "resetPending" });
-      connections = { ...connections, live: state, subscribedBoard: null };
+      if (connections.sentBoardId !== null) telemetry.dispatch({ type: "resetPending" });
+      connections = { ...connections, live: state, sentBoardId: null };
       if (state.phase === "open") subscribeBoard();
       notify();
     },
     onMessage(wire) {
       if (wire.propNames) {
-        if (connections.subscribedBoard !== null && wire.BOARD_ID === connections.subscribedBoard)
+        if (connections.sentBoardId !== null && wire.BOARD_ID === connections.sentBoardId)
           dispatch({ type: "live", wire, generation: telemetry.state.generation });
       } else if (record(wire.alert) && wire.alert.prop) {
         highlight(wire.alert);
@@ -221,9 +220,9 @@ export function createSocketSession(
   });
   function selectBoard(id: string | null) {
     if (disposed || connections.requestedBoard === id || (id !== null && !boardId(id))) return;
-    const wasSubscribed = connections.subscribedBoard !== null;
+    const wasSubscribed = connections.sentBoardId !== null;
     cancelCommands();
-    connections = { ...connections, requestedBoard: id, subscribedBoard: null };
+    connections = { ...connections, requestedBoard: id, sentBoardId: null };
     telemetry.dispatch({ type: "select", selection: id === null ? null : { boardId: id } });
     if (id === null && wasSubscribed) {
       // No unsubscribe frame is defined. End the subscription and restore the alert channel.
@@ -271,19 +270,12 @@ export function createSocketSession(
       });
     },
     lastReport: (id: string) => lastKnown.get(id)?.wire,
-    // An authoritative removal supersedes socket discovery for this session.
-    rememberListedBoards(stations: readonly { id: string }[]) {
-      for (const station of stations) listed.add(station.id);
-    },
-    wasListed: (id: string) => listed.has(id),
-    setPollingBoards(next: readonly string[]) {
+    // Directory membership gates commands only. Discovery always uses the full snapshot.
+    setMembers(ids: readonly string[]) {
       if (disposed) return;
-      const valid = next.filter(boardId);
-      if (valid.length === ids.length && valid.every((id, i) => id === ids[i])) return;
-      ids = valid;
-      if (pending && connections.requestedBoard && !canCommand(connections.requestedBoard))
-        cancelCommands();
-      restorePolling();
+      const next = new Set(ids.filter(boardId));
+      if (next.size === members.size && [...next].every((id) => members.has(id))) return;
+      members = next;
       notify();
     },
     subscribe(listener: () => void) {
@@ -321,7 +313,7 @@ export function createSocketSession(
       alertListeners.clear();
       for (const timer of highlights.values()) window.clearTimeout(timer);
       highlights.clear();
-      ids = [];
+      members.clear();
       connections = { ...connections, requestedBoard: null };
       connectivity.stop();
       live.stop();

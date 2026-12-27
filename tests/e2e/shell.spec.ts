@@ -23,8 +23,7 @@ test("production shell uses the selected build and keeps routing independent of 
     }
     channels[name]++;
     socket.onMessage((message) => {
-      if (name !== "connectivity" || message !== '["001"]')
-        unexpected.push("unexpected subscription");
+      if (name !== "connectivity" || message !== "[]") unexpected.push("unexpected subscription");
     });
     if (name === "connectivity") {
       socket.send("{");
@@ -45,7 +44,9 @@ test("production shell uses the selected build and keeps routing independent of 
       path === "/api/admin/getSensorGroupHierarchyById" &&
       route.request().method() === "POST"
     )
-      return route.fulfill({ json: { data: { assetHierarchy: [] } } });
+      return route.fulfill({
+        json: { data: { assetHierarchy: [{ id: 0, name: "Plant", parentPlaceId: null }] } },
+      });
     if (
       url.origin === baseURL &&
       path === "/api/admin/getMyBoards" &&

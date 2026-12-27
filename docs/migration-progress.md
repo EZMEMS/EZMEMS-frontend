@@ -1,5 +1,15 @@
 # Migration checkpoint
 
+## 2026-12-27 • Phase 7.9 A1 checkpoint and pause
+
+On phase7-reconstruction after **ca6ae7d** (A0). Completed the authorized A1 corrections to M11/M12. See [current behavior](architecture.md#a1-connectivity-and-station-tree), [build overrides](build-variants.md#destination-profiles) and [remaining names](design/naming-review.md#phase-79-status).
+
+- Immediate [] on every connectivity open, one configurable 10 s interval, independent selected live subscription and 120 s default ts expiry. Full offline discovery, separate insertion, command revocation and history access. Removed the ID poll and seven-day discovery cutoff. No active destination getAllAccounts usage existed. Added Chrome request checks. No other operation retired.
+- Validated assetHierarchy, canonical parentPlaceId, real root and exact getMyBoards membership. Invalid refresh preserves the last good display. Pending Q15/Q18, require validated membership for commands and keep snapshot-only stations viewable. No Place editor or writes added.
+- Node 26.15.1. Initial NTU Chrome settings test rejected the newly required poll (4/5). Initial unit run matched both filter and status labels (119/120). Corrected these assertions. Final npm run check passed TypeScript, ESLint, Prettier and 120/120 NTU tests. APP_VARIANT=Absorbance passed 120/120. npm run test:e2e with one worker built NTU and ABS with default and Renolit branding. All four builds passed and Chrome passed 5/5 each, including recovery, tree, settings, tiles and offline historical requests. Intercepted HTTP and mocked sockets only. Whitespace and change scope reviewed.
+- Hardware skipped. No live backend, reference execution, dependency changes or new profiling measurements. Updated only the browser benchmark hierarchy fixture for real root compatibility. No performance claims.
+- Pause here. A2 can start with synthetic replay fixtures for all six periods when authorized. Q13/Q27 clock reset, anchor and query boundaries need confirmation. A3 requires backend coverage and resolution evidence. A4 depends on validated replay, demand and dependency cases. Q19 thresholds, Q20 age clock, Q21 contraction details, Q22 units and Q23/Q24 feature work remain deferred. No A2–A6 or M17–M20 implementation or merge.
+
 ## 2026-12-27 • Phase 7.9 A0
 
 Verified clean phase7-architecture 460ece1 and branched phase7-reconstruction. Recorded D39–D40 under D38 and [owner decisions](architecture/requirements.md#decision-register-for-review). Checked documentation scope and whitespace. No runtime changes or hardware tests for A0. Next is A1 only. Clock anchoring, historical coverage evidence and gap thresholds remain open.
