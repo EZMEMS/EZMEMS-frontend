@@ -1,21 +1,19 @@
 import { createContext, memo, useContext, useMemo } from "react";
 import type { Point } from "../../utils/formatTelemetry";
 import { tileNumber } from "./Tile";
-type Domain = { from: number; to: number };
-export const PlotWindow = createContext<Domain | null>(null);
-const steps: Record<string, number> = {
-  mBar: 1,
-  Bar: 0.01,
-  PSI: 0.01,
-  "L/min": 0.001,
-  gpm: 0.001,
-  "mS/cm": 0.01,
-  "S/cm": 0.01,
-  "µS/cm": 1,
-  pH: 0.1,
-  NTU: 0.1,
-  AU: 0.01,
-};
+import {
+  automatic,
+  gaps,
+  timePercent,
+  visible,
+  type Bounds,
+  type Domain,
+  type Gap,
+} from "../../utils/chartPresentation";
+import { gapPolicy, scalePolicy, type GapPolicy, type Mode } from "../../config/presentation";
+import { useChartScale } from "../../utils/hooks/useChartScale";
+type View = Domain & { scope?: string; mode?: Mode };
+export const PlotWindow = createContext<View | null>(null);
 export function temperatureSeries(points: Point[], interval: number, preserveHistory = false) {
   const result: Point[] = [];
   let previous = -Infinity;
@@ -38,7 +36,13 @@ export function tickIndices(n: number) {
   return [0, n < 9 ? Math.round(n / 2) : Math.floor(n / 2), n - 1];
 }
 // Monotone cubic interpolation with control positions inside each adjacent pair.
-function curve(values: number[], x: (i: number) => number, first: number, last: number) {
+function curve(
+  values: number[],
+  x: (i: number) => number,
+  first: number,
+  last: number,
+  breaks: Set<number>,
+) {
   let d = "",
     area = "";
   for (let i = first; i <= last;) {
@@ -47,13 +51,13 @@ function curve(values: number[], x: (i: number) => number, first: number, last: 
       continue;
     }
     const start = i;
-    while (i < last && Number.isFinite(values[i + 1])) i++;
+    while (i < last && !breaks.has(i + 1) && Number.isFinite(values[i + 1])) i++;
     const end = i;
     const slope = (j: number) => {
       const left = values[j]! - values[j - 1]!,
         right = values[j + 1]! - values[j]!;
-      if (!Number.isFinite(left)) return right;
-      if (!Number.isFinite(right)) return left;
+      if (breaks.has(j) || !Number.isFinite(left)) return right;
+      if (breaks.has(j + 1) || !Number.isFinite(right)) return left;
       return left * right <= 0
         ? 0
         : Math.sign(left) *
@@ -82,6 +86,7 @@ function curve(values: number[], x: (i: number) => number, first: number, last: 
   return { d, area };
 }
 type Geometry = {
+  gaps: Gap[];
   series: Point[];
   param: string;
   low: number;
@@ -95,6 +100,7 @@ type Part = Geometry & { first: number; last: number };
 // these too so a changing tail never leaves an obsolete join on screen.
 function unchanged(a: Part, b: Part) {
   if (
+    ((a.gaps.length > 0 || b.gaps.length > 0) && a.gaps !== b.gaps) ||
     a.first !== b.first ||
     a.last !== b.last ||
     a.low !== b.low ||
@@ -113,6 +119,7 @@ function unchanged(a: Part, b: Part) {
   return true;
 }
 const Shape = memo(function Shape({
+  gaps,
   series,
   param,
   low,
@@ -133,7 +140,7 @@ const Shape = memo(function Shape({
           ? 50
           : i * width;
   if (param === "TEMP") {
-    const base = y(Math.max(0, low));
+    const base = y(high < 0 ? low : Math.max(0, low));
     const bars = [];
     for (let i = first; i <= last; i++) {
       const p = series[i]!;
@@ -159,7 +166,7 @@ const Shape = memo(function Shape({
       const v = series[i]!.values[key];
       values[i] = Number.isFinite(v) ? y(v as number) : NaN;
     }
-    const { d, area } = curve(values, x, first, last);
+    const { d, area } = curve(values, x, first, last, new Set(gaps.map((g) => g.right)));
     return (
       <>
         <path d={area} fill={fill} />
@@ -176,7 +183,29 @@ const Shape = memo(function Shape({
   return (
     <>
       {line(param)}
-      {series.some((p) => p.values[param + "_NULL"] != null) && line(param + "_NULL")}
+      {gaps.map(({ left, right, style, reason }) =>
+        style === "empty" ? null : (
+          <path
+            key={right}
+            data-gap={reason}
+            d={
+              "M" +
+              x(left) +
+              " " +
+              y(series[left]!.values[param] as number) +
+              "L" +
+              x(right) +
+              " " +
+              y(series[right]!.values[param] as number)
+            }
+            stroke="var(--ink)"
+            strokeWidth="3"
+            fill="none"
+            vectorEffect="non-scaling-stroke"
+            strokeDasharray={style === "dashed" ? "5 4" : undefined}
+          />
+        ),
+      )}
     </>
   );
 }, unchanged);
@@ -189,6 +218,7 @@ const Geometry = memo(function Geometry(props: Geometry) {
   let n = 0;
   while (series[n]?.historical) n++;
   if (
+    props.gaps.length > 0 ||
     !period ||
     n < 64 ||
     n === series.length ||
@@ -210,53 +240,92 @@ export function TilePlot({
   unit,
   interval,
   window: domain,
+  policy,
+  manual,
 }: {
   points: Point[];
   param: string;
   unit: string;
   interval: number;
-  window?: { from: number; to: number } | null;
+  window?: View | null;
+  policy?: GapPolicy;
+  manual?: Bounds;
 }) {
   const shared = useContext(PlotWindow);
   const window = domain ?? shared;
   const bars = param === "TEMP";
+  const duration = window ? window.to - window.from : 0;
+  const mode = window?.mode ?? "live";
+  const property = points[0]?.sample.property ?? "TEMP";
+  const selected = window ? visible(points, window) : points;
   const series = useMemo(
-    () => (bars ? temperatureSeries(points, interval, true) : points),
-    [bars, points, interval],
+    () => (bars ? temperatureSeries(selected, interval, true) : selected),
+    [bars, selected, interval],
   );
   const n = series.length;
-  let low = Infinity,
-    high = -Infinity;
-  for (const p of series) {
-    const v = p.values[param] as number;
-    if (Number.isFinite(v)) {
-      low = Math.min(low, v);
-      high = Math.max(high, v);
+  const scale = useMemo(() => scalePolicy(property, unit), [property, unit]);
+  const range = useMemo(() => automatic(series, param, scale), [series, param, scale]);
+  const breaks = useMemo(
+    () => (bars ? [] : gaps(series, param, policy ?? gapPolicy(mode, duration, property))),
+    [bars, series, param, policy, mode, duration, property],
+  );
+  const scope = JSON.stringify([
+    window?.scope,
+    points[0]?.sample.boardId,
+    mode,
+    duration,
+    mode === "history" ? window?.from : null,
+    param,
+    unit,
+  ]);
+  const dots = useMemo(() => {
+    const isolated: number[] = [];
+    const starts = new Set(breaks.map((g) => g.right));
+    let first = -1,
+      last = -1;
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(series[i]!.values[param])) continue;
+      if (first < 0 || starts.has(i)) {
+        if (first >= 0 && first === last) isolated.push(last);
+        first = i;
+      }
+      last = i;
     }
-  }
-  if (low === Infinity) return null;
-  low = bars ? (low < 0.5 ? low - 1 : 0.5) : low - (steps[unit] ?? 1);
-  if (bars) high = Math.max(high, 0) + 1;
+    if (last >= 0 && (!bars || first === last)) isolated.push(last);
+    return isolated;
+  }, [series, n, breaks, param, bars]);
+  const bounds = useChartScale(scope, range, scale, manual);
+  if (!bounds || !range) return null;
+  const { low, high } = bounds;
   const y = (v: number) => (100 * (high - v)) / (high - low);
   const width =
     bars && series.some((p) => p.historical)
-      ? 100 / Math.max(32, n)
-      : window && bars
-        ? (100 * interval) / (window.to - window.from)
+      ? Math.min(
+          100 / Math.max(32, n),
+          n > 1 && duration
+            ? (100 * (series[n - 1]!.timestamp - series[0]!.timestamp)) / (duration * (n - 1))
+            : Infinity,
+        )
+      : duration && bars
+        ? (100 * interval) / duration
         : 100 / (bars ? n : Math.max(n - 1, 1));
   const x = (i: number) =>
     window
-      ? (100 * (series[i]!.timestamp - window.from)) / (window.to - window.from)
+      ? timePercent(series[i]!.timestamp, window)
       : bars
         ? (i + 0.5) * width
         : n === 1
           ? 50
           : i * width;
+  const labels = tickIndices(n);
+  if (labels.length === 3 && (x(labels[1]!) - x(0) < 38 || x(n - 1) - x(labels[1]!) < 38))
+    labels.splice(1, 1);
+  if (labels.length === 2 && x(n - 1) - x(0) < 32) labels.shift();
   const fill = "url(#gradient-" + param + ")";
   const layer = window && n >= 64;
-  const latest = series.at(-1)!.values[param] as number;
+
   return (
-    <div className="tile-plot">
+    <div className="tile-plot" data-low={low} data-high={high}>
       <svg
         style={layer ? { transform: "translate3d(" + x(0) + "%,0,0)" } : undefined}
         viewBox="0 0 100 100"
@@ -276,37 +345,33 @@ export function TilePlot({
         </defs>
         <g transform={window && !layer ? "translate(" + x(0) + " 0)" : undefined}>
           <Geometry
+            gaps={breaks}
             series={series}
             param={param}
             low={low}
             high={high}
-            period={window ? window.to - window.from : 0}
+            period={window ? duration || 1 : 0}
             width={bars || !window ? width : 0}
             fill={fill}
           />
         </g>
       </svg>
-      {(!bars || n === 1) && Number.isFinite(latest) && (
-        <i style={{ left: x(n - 1) + "%", top: y(latest) + "%" }} />
-      )}
+      {dots.map((i) => (
+        <i key={i} style={{ left: x(i) + "%", top: y(series[i]!.values[param] as number) + "%" }} />
+      ))}
       {bars &&
         [0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="y-tick" style={{ top: i * 25 + "%" }}>
             <span>{tileNumber(high - ((high - low) * i) / 4, unit)}</span>
           </div>
         ))}
-      {tickIndices(n).map((i) => (
+      {labels.map((i) => (
         <span
           className="x-tick"
           key={i}
           style={{
             left: x(i) + "%",
-            transform:
-              n === 1 || (i !== 0 && i !== n - 1)
-                ? "translateX(-50%)"
-                : i === 0
-                  ? "none"
-                  : "translateX(-100%)",
+            transform: x(i) < 16 ? "none" : x(i) > 84 ? "translateX(-100%)" : "translateX(-50%)",
           }}
         >
           {new Date(series[i]!.timestamp).toTimeString().slice(0, 8)}

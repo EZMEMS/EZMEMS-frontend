@@ -33,7 +33,11 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
         queries.push(id);
         const results =
           id === board
-            ? tileFixture()
+            ? {
+                ...tileFixture(),
+                PRS: tileFixture().PRS!.filter((_, i) => i < 5 || i >= 10),
+                T90VS: tileFixture().T90VS!.slice(12, 13),
+              }
             : { PH: [{ UT64: start + 5000, ts: start + 5004, PH: null }] };
         return route.fulfill({ json: { results } });
       }
@@ -51,6 +55,11 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
     });
   };
   await page.clock.setFixedTime(start + 33000);
+  await page.addInitScript(
+    (time) =>
+      localStorage.setItem("INIT_DATES", JSON.stringify({ from: time - 15000, to: time + 45000 })),
+    start,
+  );
   await page.goto("/#/telemetry");
   await expect.poll(() => !!connectivity && !!live).toBe(true);
   const connect = (ids: string[]) =>
@@ -86,6 +95,13 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
     await page.setViewportSize({ width: 1920, height: 1080 });
   };
   await checkWidth();
+  await expect(tile("PRS").locator('[data-gap="silence"]')).toHaveCount(1);
+  if (brand === "default") {
+    await capture("live-1920", "a5");
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await capture("live-1366", "a5");
+    await page.setViewportSize({ width: 1920, height: 1080 });
+  }
   await tile(abs ? "ABS" : "TURB2").click();
   await expect(page.locator(abs ? '[data-view="ABS"]' : '[data-view="turb90"]')).toBeVisible();
   await button("Grid view").click();
@@ -147,6 +163,11 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
   await expect(page.locator('[data-view="pH"]')).toBeVisible();
   await button("Grid view").click();
   await expect(tile("TEMP")).toContainText("74.4°F");
+  await expect(tile("PRS").locator('[data-gap="silence"]')).toHaveAttribute(
+    "stroke-dasharray",
+    "5 4",
+  );
+  if (brand === "default") await capture("history-1920", "a5");
   if (brand === "renolit") await capture("dark-history");
   await button("Compact view").click();
   await expect(tile("TEMP")).toContainText("74.4°F");

@@ -97,10 +97,12 @@ export function SpectrumTile({
   graph,
   point,
   uv,
+  channels,
 }: {
   graph: Graph;
   point: Point | undefined;
   uv: Point | undefined;
+  channels: ViewProps["chart"]["channels"];
 }) {
   return (
     <>
@@ -111,6 +113,8 @@ export function SpectrumTile({
       </header>
       <div
         className="spectrum-space"
+        data-valid={channels[graph.param === "T90" ? "T90" : "ABS"]?.length}
+        data-uv-valid={graph.param === "ABS" ? channels.UV?.length : undefined}
         data-nm={point?.spectrum?.length}
         data-uv={graph.param === "ABS" ? uv?.spectrum?.length : undefined}
       />

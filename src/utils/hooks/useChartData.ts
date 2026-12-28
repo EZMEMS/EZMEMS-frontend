@@ -1,3 +1,4 @@
+import { opticalReadings, type Optical, type ChannelReading } from "../opticalPresentation";
 import { defaults } from "../averaging";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useConnections, useSocketSession } from "../../components/WSMgr";
@@ -187,13 +188,37 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
     }
     return points;
   }, [rules, live, properties, streams, isStatic, units]);
-  const isNoData = properties.every((p) => !data[p]?.length);
+  const optical = properties.includes("ABS") || properties.includes("T90");
+  const clock = useSyncExternalStore(optical && !isStatic ? subscribe : idle, () =>
+    optical && !isStatic ? session?.getTelemetry().opticalClock : undefined,
+  );
+  const channels: Partial<Record<Optical, ChannelReading[]>> = {};
+  if (optical)
+    for (const p of ["ABS", "T90", "UV"] as const) {
+      if (!properties.includes(p)) continue;
+      channels[p] = opticalReadings(
+        p,
+        data[p] ?? [],
+        isStatic ? to : (clock ?? Date.now()),
+        !isStatic && session
+          ? { read: session.wavelength, persistenceMs: config.opticalPersistenceMs }
+          : undefined,
+      );
+    }
+  const isNoData =
+    properties.every((p) => !data[p]?.length) &&
+    !Object.values(channels).some((list) => list.length);
   return {
     units,
-    window: isStatic ? { from, to } : (liveWindow ?? null),
+    window: isStatic
+      ? { from, to, mode: "history" as const }
+      : liveWindow
+        ? { ...liveWindow, mode: "live" as const, scope: boardId + "/" + generation }
+        : null,
     periodMs: period * 1000,
     buckets: rules.TEMP.tileBuckets ?? defaults.TEMP.tileBuckets!,
     data,
+    channels,
     isNoData,
     isLoading: !!active && !result && isNoData,
     error: isNoData ? result?.error : undefined,

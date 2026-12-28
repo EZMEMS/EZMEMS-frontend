@@ -185,7 +185,14 @@ try {
   await combo("Units", "°F");
   await button("Grid view");
   await temp.locator(".measure").waitFor();
-  if (soak) {
+  if (process.argv[2] === "isolate") {
+    await button("Temperature");
+    await button("Realtime Static");
+    await button("Grid view");
+    await temp.locator(".measure").waitFor();
+    const { isolate } = await import("./isolate.mjs");
+    await isolate(page, cdp, metrics);
+  } else if (soak) {
     const stop = Date.now() + hours * 3600000;
     while (Date.now() < stop) await run("soak", 64, 30);
   } else {

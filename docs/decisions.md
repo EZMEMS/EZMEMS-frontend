@@ -1,5 +1,9 @@
 # Decision record
 
+## Phase 7.12 • Presentation
+
+- D47 [A5](architecture/a5-presentation.md) applies Q19–Q21 to the existing grid and compact consumers. Keep configurable visual connectors separate from measurements. Preserve all backend TEMP rows and the live bucket rule. PC-clock expiration, scale timing and gap thresholds remain provisional.
+
 ## Phase 7.11 • A4 implementation
 
 - D46 Keep acquisition, retention, optical holds and group boundaries independent of presentation demand. Use [per-metric subscriptions and lazy projections](architecture/a4-demand.md), one combined variant tab backfill and incremental closed groups. Keep the A2 display delay and cadence. Preserve every valid historical observation. Authorized through A4 only.

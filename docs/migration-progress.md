@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 7.12 • A5
+
+Verified clean phase7-reconstruction at fbbedbe matching origin. Completed [A5](architecture/a5-presentation.md) including reusable coordinates, gap styling, scale stabilization, optical age and TEMP review. The sandbox Git ownership check on the reference required the documented process-only path exception. Verified rewrite-reference 074105b with read-only Git. No legacy execution.
+
+Node 26.15.1 TypeScript, lint, formatting, 68/68 focused tests and the intercepted NTU Chrome tile workflow passed after correcting an unused test parameter. Reviewed the history capture and corrected overlapping labels. Recaptured review/a5 for 1920×1080 and 1366×768. Recorded the corrected controlled rendering experiment and provisional decisions in A5. No hardware or live backend. A6 follows independently.
+
 ## Phase 7.11 • A4 checkpoint and pause
 
 On phase7-reconstruction after **4e03323** (A3). Completed [demand-driven computation and subscriptions](architecture/a4-demand.md) with [comparisons to Phase 7.7 and A2](performance/a4-comparison.md). See D46 for the implementation choices. The live channel still admits hidden inputs. Preserve group cuts and optical holds, project selected metrics, isolate per-metric settings and reuse stable chart geometry.

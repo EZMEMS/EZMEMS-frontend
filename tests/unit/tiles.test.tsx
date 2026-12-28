@@ -17,6 +17,7 @@ function fixture(): tiles.ViewProps["chart"] {
   return {
     data,
     window: null,
+    channels: {},
     periodMs: 30000,
     buckets: 32,
     units: initialUnits,

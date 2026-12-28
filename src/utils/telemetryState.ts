@@ -22,6 +22,7 @@ interface State {
   mode: "live" | "static";
   periodMs: number;
   units: Units;
+  opticalClock?: number | undefined;
   updatedTS: number | null;
   latestHistoryTS: number | null;
   window: { from: number; to: number } | null;
@@ -143,6 +144,7 @@ export function createTelemetryStore(options: {
     state = {
       ...state,
       generation: state.generation + 1,
+      opticalClock: undefined,
       updatedTS: null,
       latestHistoryTS: null,
       window: null,
@@ -214,11 +216,17 @@ export function createTelemetryStore(options: {
     lastClock = now;
     let changed =
       rebuild || rewind || window?.to !== state.window?.to || latest !== state.updatedTS;
+    let optical = false;
     for (const s of streams.values()) {
       const rule = options.preferences.rules[s.property];
       const liveChanged = s.live.advance(now, from, to, state.periodMs, rule, rebuild || rewind);
       for (const [field, reading] of s.live.channels)
         if (now - reading.deviceTime >= opticalPersistenceMs) s.live.channels.delete(field);
+      if (
+        s.live.channels.size ||
+        ((s.property === "ABS" || s.property === "T90" || s.property === "UV") && s.history.length)
+      )
+        optical = true;
       const historyTrimmed =
         s.history.length > 0 &&
         s.history.at(s.history.first).deviceTime < from &&
@@ -237,7 +245,9 @@ export function createTelemetryStore(options: {
         changed = true;
       }
     }
-    if (changed) state = { ...state, window, updatedTS: latest };
+    const opticalClock = optical ? now : undefined;
+    if (changed || state.opticalClock !== opticalClock)
+      state = { ...state, window, updatedTS: latest, opticalClock };
   }
 
   function merge(results: Streams) {

@@ -1,0 +1,111 @@
+import type { GapPolicy, ScalePolicy } from "../config/presentation";
+import type { Point } from "./formatTelemetry";
+export type Domain = { from: number; to: number };
+export type Bounds = { low: number; high: number };
+export function timePercent(timestamp: number, domain: Domain) {
+  return domain.to === domain.from
+    ? 50
+    : (100 * (timestamp - domain.from)) / (domain.to - domain.from);
+}
+export function visible(points: Point[], domain: Domain) {
+  let start = 0,
+    end = points.length;
+  while (start < end && points[start]!.timestamp < domain.from) start++;
+  while (end > start && points[end - 1]!.timestamp > domain.to) end--;
+  return start === 0 && end === points.length ? points : points.slice(start, end);
+}
+export type Gap = {
+  left: number;
+  right: number;
+  reason: "missing" | "invalid" | "silence";
+  style: GapPolicy["style"];
+};
+// Indices reference actual endpoints only. No interpolated values enter the stream.
+export function gaps(points: readonly Point[], key: string, policy: GapPolicy) {
+  const result: Gap[] = [];
+  let left = -1,
+    invalid = false;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i]!;
+    if (!Number.isFinite(p.values[key])) {
+      const raw = p.sample.wire[p.sample.property];
+      if (raw != null) invalid = true;
+      continue;
+    }
+    if (left >= 0) {
+      const duration = p.timestamp - points[left]!.timestamp;
+      if (i > left + 1 || duration > policy.detectMs)
+        result.push({
+          left,
+          right: i,
+          reason: i === left + 1 ? "silence" : invalid ? "invalid" : "missing",
+          style: duration <= policy.maxBridgeMs ? policy.style : "empty",
+        });
+    }
+    left = i;
+    invalid = false;
+  }
+  return result;
+}
+export function validBounds(b?: Bounds): b is Bounds {
+  return !!b && Number.isFinite(b.low) && Number.isFinite(b.high) && b.low < b.high;
+}
+export function automatic(
+  points: readonly Point[],
+  key: string,
+  policy: ScalePolicy,
+): Bounds | null {
+  let low = Infinity,
+    high = -Infinity;
+  for (const p of points) {
+    const v = p.values[key];
+    if (typeof v === "number" && Number.isFinite(v)) {
+      low = Math.min(low, v);
+      high = Math.max(high, v);
+    }
+  }
+  if (low === Infinity) return null;
+  const epsilon = Math.max(Math.abs(high), Math.abs(low), 1) * Number.EPSILON * 2;
+  low = key === "TEMP" && low >= 0.5 ? 0.5 : low - policy.lowerPadding;
+  high += key === "TEMP" && high <= 0 ? 0 : policy.upperPadding;
+  const extra = (Math.max(epsilon, policy.minimumSpan) - (high - low)) / 2;
+  if (extra > 0) {
+    low -= extra;
+    high += extra;
+  }
+  return { low, high };
+}
+export interface Scale extends Bounds {
+  scope: string;
+  due?: number;
+  start?: Bounds;
+}
+export function stabilize(
+  old: Scale | null,
+  target: Bounds | null,
+  scope: string,
+  now: number,
+  policy: ScalePolicy,
+  manual?: Bounds,
+): Scale | null {
+  if (validBounds(manual)) return { ...manual, scope };
+  if (!target) return null;
+  if (!old || old.scope !== scope) return { ...target, scope };
+  const low = Math.min(old.low, target.low),
+    high = Math.max(old.high, target.high);
+  const slack = Math.max(target.low - low, high - target.high);
+  if (!slack || (!old.start && slack < policy.hysteresis * (high - low)))
+    return { low, high, scope };
+  const due = old.due ?? now + policy.contractionMs;
+  if (now < due) return { low, high, scope, due };
+  const fraction = policy.transitionMs ? Math.min(1, (now - due) / policy.transitionMs) : 1;
+  if (fraction >= 1) return { ...target, scope };
+  const start = old.start ?? { low, high };
+  return {
+    scope,
+    due,
+    start,
+    low: Math.min(target.low, start.low + (target.low - start.low) * fraction),
+    high: Math.max(target.high, start.high + (target.high - start.high) * fraction),
+  };
+}

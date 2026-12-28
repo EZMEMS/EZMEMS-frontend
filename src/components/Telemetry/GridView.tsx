@@ -25,12 +25,14 @@ const GridItem = memo(function GridItem({
   changeTab,
   interval,
   uv,
+  channels,
 }: Omit<ViewProps, "chart"> & {
   graph: Graph;
   points: Point[] | undefined;
   unit: string;
   interval: number;
   uv: Point | undefined;
+  channels: ViewProps["chart"]["channels"] | undefined;
 }) {
   const session = useSocketSession();
   const { param, subtitle } = graph;
@@ -50,7 +52,7 @@ const GridItem = memo(function GridItem({
     >
       <div className="wrapper">
         {spectrum ? (
-          <SpectrumTile graph={graph} point={point} uv={uv} />
+          <SpectrumTile channels={channels ?? {}} graph={graph} point={point} uv={uv} />
         ) : locked ? (
           <div className="lock">
             <h3>{graph.title}</h3>
@@ -95,6 +97,7 @@ export function GridView({ chart, boardId, changeTab }: ViewProps) {
               unit={chart.units[id]}
               points={chart.data[propertyByParam[id]]}
               interval={id === "TEMP" ? chart.periodMs / chart.buckets : 0}
+              channels={id === "T90" || id === "ABS" ? chart.channels : undefined}
               uv={id === "ABS" ? chart.data.UV?.at(-1) : undefined}
             />
           );

@@ -21,18 +21,20 @@ const CompactItem = memo(function CompactItem({
   unit,
   changeTab,
   uv,
+  channels,
 }: {
   graph: Graph;
   point: Point | undefined;
   unit: string;
   changeTab: ViewProps["changeTab"];
   uv: Point | undefined;
+  channels: ViewProps["chart"]["channels"] | undefined;
 }) {
   const { param, subtitle } = graph;
   if (param === "ABS" || param === "T90")
     return (
       <li data-param={param} className="compact-spectrum">
-        <SpectrumTile graph={graph} point={point} uv={uv} />
+        <SpectrumTile channels={channels ?? {}} graph={graph} point={point} uv={uv} />
       </li>
     );
   return (
@@ -72,6 +74,7 @@ export function CompactView({ chart, changeTab }: ViewProps) {
             changeTab={changeTab}
             unit={chart.units[id]}
             point={chart.data[propertyByParam[id]]?.at(-1)}
+            channels={id === "T90" || id === "ABS" ? chart.channels : undefined}
             uv={id === "ABS" ? chart.data.UV?.at(-1) : undefined}
           />
         );

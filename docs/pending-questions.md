@@ -1,5 +1,9 @@
 # Pending decisions
 
+## A5 visual review
+
+[Q19–Q21 provisional settings](architecture/a5-presentation.md) require review of detection and bridge limits, contraction and hysteresis, and optical age and stale appearance. Review historical TEMP density against the reference bucket-tail representation under H3. The implementation keeps all backend observations.
+
 [A0 decisions](architecture/requirements.md#decision-register-for-review) settle Q18–Q27 as qualified below. Q26 is resolved at about 1000 displayed points per metric. D41 resolves Q27 using PC epoch minus the system delay in continuous mode.
 
 See [owner decision options and short replies](design/owner-decisions.md) for every outstanding ID. Q02, Q03 and Q12 are resolved. Q04 remains deferred. Q13 clock units and roles, Q15 polling scope and Q16 temperature identity are settled. D30–D37 close terminology, root choice, hierarchy read authority, API keep/obsolete decisions, connectivity protocol, processing ownership and missing-value semantics. Remaining questions concern evidence and choices within those constraints.
