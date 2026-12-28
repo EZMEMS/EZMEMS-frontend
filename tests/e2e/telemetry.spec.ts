@@ -25,7 +25,8 @@ test("telemetry layout, offline history, filters and live return", async ({ page
         return route.continue();
       if (path === "/api/admin/getNewSessionUUID") return reply({ sessionUUID: "fixture" });
       if (path === "/api/admin/getSensorTypes") return reply({});
-      if (path === "/api/admin/getSensorGroupHierarchyById") return reply({ assetHierarchy: [] });
+      if (path === "/api/admin/getSensorGroupHierarchyById")
+        return reply({ assetHierarchy: [{ id: 0, name: "Plant", parentPlaceId: null }] });
       if (path === "/api/admin/getMyBoards")
         return reply({
           boards: [

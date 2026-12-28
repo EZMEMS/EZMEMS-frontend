@@ -1,11 +1,5 @@
 import { afterEach, it, expect, vi } from "vitest";
-import {
-  averagingPreferences,
-  storageKey,
-  means,
-  batchPolicy,
-  temperatureBuckets,
-} from "../../src/utils/averaging";
+import { averagingPreferences, storageKey, means, batchPolicy } from "../../src/utils/averaging";
 import { historyStreams } from "../../src/utils/telemetryRows";
 import dictionary from "../../docs/averaging-defaults.json";
 import { allTelemetry } from "../../src/utils/telemetryProperties";
@@ -36,15 +30,15 @@ it("validates sparse overrides and resets without persisting metadata", () => {
   expect(prefs.rules.TEMP).toMatchObject({
     mode: "raw",
     targetPoints: 1000,
-    tileBuckets: 4,
     bufferMs: 100,
     fields: ["TEMP"],
   });
-  expect(prefs.rules.ACC.tileBuckets).toBeUndefined();
+  expect(prefs.rules.ACC).not.toHaveProperty("tileBuckets");
+  expect(prefs.rules.TEMP).not.toHaveProperty("tileBuckets");
   prefs.set("TEMP", { mode: "mean", targetPoints: 10 });
   expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual({
     version: 1,
-    properties: { TEMP: { tileBuckets: 4, targetPoints: 10 } },
+    properties: { TEMP: { targetPoints: 10 } },
   });
   prefs.set("TEMP", null);
   expect(localStorage.getItem(storageKey)).toBeNull();
@@ -87,12 +81,5 @@ it("averages only explicit representative measurements, preserves metadata and p
     expect(batchPolicy(rule, 100000)).toEqual({ average: false, span: 100 });
     expect(batchPolicy(rule, 101000)).toEqual({ average: true, span: 101 });
   }
-  const rows = [
-    ...historyStreams(
-      { TEMP: [{ UT64: 0 }, { UT64: 9 }, { UT64: 10 }] },
-      { boardId: "001" },
-    ).values(),
-  ][0]!;
-  expect(temperatureBuckets(rows, 320, prefs.rules.TEMP).get(0)?.deviceTimestamp).toBe(9);
   prefs.dispose();
 });

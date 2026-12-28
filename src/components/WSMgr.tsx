@@ -22,7 +22,7 @@ export function useConnections() {
   const session = useSocketSession();
   return useSyncExternalStore(session?.subscribe ?? idle, session?.getConnections ?? empty);
 }
-export function useBoardsConnectivity() {
+export function useBoardReports() {
   const session = useSocketSession();
   return useSyncExternalStore(session?.subscribe ?? idle, session?.getBoards ?? empty);
 }
@@ -34,9 +34,11 @@ export function useTelemetryState() {
 // Device controls opt in here. Date and history controls use the selection directly.
 export function DeviceControls({ boardId, children }: PropsWithChildren<{ boardId: string }>) {
   const session = useSocketSession();
-  useConnections();
-  useBoardsConnectivity();
-  return session?.canCommand(boardId) ? children : null;
+  const allowed = useSyncExternalStore(
+    session?.subscribe ?? idle,
+    () => session?.canCommand(boardId) ?? false,
+  );
+  return allowed ? children : null;
 }
 
 export function WSMgr({ children }: PropsWithChildren) {

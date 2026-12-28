@@ -7,7 +7,12 @@
     "node": "^24.11.0 || ^26.0.0"
   },
   "scripts": {
+    "bench:processing": "node bench/processing.mjs",
+    "bench:memory": "node --expose-gc bench/processing.mjs memory",
+    "bench:browser": "npm run build && node bench/browser.mjs",
+    "bench:soak": "npm run build && node bench/browser.mjs soak",
     "dev": "vite",
+    "dev:abs": "vite --mode onprem_abs",
     "build": "vite build",
     "build:ntu": "vite build --mode build_onprem",
     "build:abs": "vite build --mode build_onprem_abs",

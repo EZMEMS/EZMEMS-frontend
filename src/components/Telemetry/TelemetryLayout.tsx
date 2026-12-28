@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { CompactView } from "./CompactView";
+import { GridView } from "./GridView";
+import { useEffect, useMemo, useState } from "react";
 import { HierarchyPanel } from "../HierarchyTree/HierarchyTree";
 import { useHierarchy } from "../HierarchyTree/useHierarchy";
 import { useConnections, useSocketSession } from "../WSMgr";
@@ -49,15 +51,17 @@ function ChartArea({
   cache,
   offline,
   history,
+  changeTab,
 }: {
   boardId: string;
   tab: Tab;
   cache: ChartHistory;
   offline: boolean;
   history: () => void;
+  changeTab: (tab: Tab) => void;
 }) {
-  const chart = useChartData(boardId, tab, cache);
   const isStatic = useSetting("isStatic");
+  const chart = useChartData(boardId, tab, cache, !offline || (isStatic && !tile(tab.id)));
   const connections = useConnections();
   if (offline && (!isStatic || tile(tab.id)))
     return (
@@ -82,6 +86,9 @@ function ChartArea({
       />
     );
   }
+  if (tab.id === "compact")
+    return <CompactView chart={chart} boardId={boardId} changeTab={changeTab} />;
+  if (tab.id === "grid") return <GridView chart={chart} boardId={boardId} changeTab={changeTab} />;
   return <div className="chart-space" data-view={tab.id} data-time-format={chart.timeFormat} />;
 }
 
@@ -92,6 +99,7 @@ export function TelemetryLayout() {
   const connections = useConnections();
   const auth = useAuth();
   const cache = useMemo(() => createChartHistory(auth), [auth, session]);
+  useEffect(() => () => cache.clear(), [cache]);
   const store = useSettingsStore();
   const [tab, changeTab] = useState(tabs[0]!);
   const info = selected ? boards?.get(selected) : undefined;
@@ -150,6 +158,7 @@ export function TelemetryLayout() {
               cache={cache}
               offline={status !== "CONNECTED"}
               history={history}
+              changeTab={changeTab}
             />
           </section>
         )}

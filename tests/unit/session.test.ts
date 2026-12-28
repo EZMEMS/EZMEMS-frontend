@@ -1,3 +1,5 @@
+import { LiveStream } from "../../src/utils/liveStream";
+import { storageKey } from "../../src/utils/averaging";
 import { it, expect, beforeEach, afterEach, vi } from "vitest";
 import { onPrem } from "../../src/context/onPrem";
 import { createSocketSession, type SocketSession } from "../../src/svc/socketSession";
@@ -9,41 +11,44 @@ const retry = { baseMs: 200, capMs: 800, jitter: 0, stableMs: 1000, connectMs: 5
 let session: SocketSession;
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(5000);
 });
 afterEach(() => {
   session.dispose();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-async function setup() {
+async function setup(timing?: { pollMs: number; offlineMs: number }) {
   const mocks = mockSockets();
-  session = createSocketSession("synthetic", onPrem, retry);
+  session = createSocketSession("synthetic", onPrem, retry, timing);
   await tick();
   return { ...mocks, c: mocks.connectivity[0]!, l: mocks.live[0]! };
 }
 it("restores only the latest choices during initial open, independent recovery and restart", async () => {
   const { paths, c, l, live, connectivity } = await setup();
   expect(paths).toEqual(["/api/telemetry/connectivity/synthetic", "/api/telemetry/live/synthetic"]);
-  session.setPollingBoards(["", "0001", "002"]);
+  session.setMembers(["", "0001", "002"]);
   session.selectBoard("002");
   session.selectBoard("0001");
-  expect(session.getConnections()).toMatchObject({ requestedBoard: "0001", subscribedBoard: null });
+  expect(session.getConnections()).toMatchObject({ requestedBoard: "0001", sentBoardId: null });
   c.open();
   l.open();
   l.open();
   c.open();
   session.selectBoard("0001");
-  session.setPollingBoards(["0001", "002"]);
-  expect(c.sent).toEqual(['["0001","002"]']);
+  session.setMembers(["0001", "002"]);
+  expect(c.sent).toEqual(["[]"]);
   expect(l.sent).toEqual(['{"boardId":"0001"}']);
-  await tick(5000);
+  await tick(9999);
+  expect(c.sent).toHaveLength(1);
+  await tick(1);
   expect(c.sent).toHaveLength(2);
   l.disconnect();
   session.selectBoard("002");
   session.selectBoard("003");
   expect(session.getConnections()).toMatchObject({
     requestedBoard: "003",
-    subscribedBoard: null,
+    sentBoardId: null,
     live: { phase: "retrying" },
     connectivity: { phase: "open" },
   });
@@ -53,10 +58,12 @@ it("restores only the latest choices during initial open, independent recovery a
   session.selectBoard("004");
   c.disconnect();
   await tick(200);
-  session.setPollingBoards(["004"]);
+  session.setMembers(["004"]);
   connectivity[1]!.open();
-  expect(connectivity[1]!.sent).toEqual(['["004"]']);
-  await tick(5000);
+  expect(connectivity[1]!.sent).toEqual(["[]"]);
+  await tick(9999);
+  expect(connectivity[1]!.sent).toHaveLength(1);
+  await tick(1);
   expect(c.sent).toHaveLength(2);
   expect(connectivity[1]!.sent).toHaveLength(2);
   live[1]!.disconnect(1012);
@@ -64,11 +71,42 @@ it("restores only the latest choices during initial open, independent recovery a
   await tick(200);
   live[2]!.open();
   connectivity[2]!.open();
+  expect(session.getConnections().recovery).toBe(1);
   expect(live[2]!.sent).toEqual(['{"boardId":"004"}']);
-  expect(connectivity[2]!.sent).toEqual(['["004"]']);
-  session.setPollingBoards([]);
+  expect(connectivity[2]!.sent).toEqual(["[]"]);
+  session.setMembers([]);
   await tick(10000);
-  expect(connectivity[2]!.sent).toHaveLength(1);
+  expect(connectivity[2]!.sent).toEqual(["[]", "[]"]);
+});
+it("polls immediately without hierarchy, independently of membership and expiry", async () => {
+  const { c, l } = await setup({ pollMs: 750, offlineMs: 1250 });
+  c.open();
+  l.open();
+  expect(c.sent).toEqual(["[]"]);
+  c.receive({
+    boardInfo: [
+      { BOARD_ID: "a", ts: Date.now(), SENSOR_CONNECTED: true },
+      { BOARD_ID: "b", ts: 0 },
+    ],
+  });
+  expect([...session.getBoards().keys()]).toEqual(["a", "b"]);
+  await tick(500);
+  session.setMembers(["a"]);
+  await tick(249);
+  expect(c.sent).toEqual(["[]"]);
+  await tick(1);
+  expect(c.sent).toEqual(["[]", "[]"]);
+  await tick(499);
+  expect(session.getBoards().get("a")?.fresh).toBe(true);
+  await tick(1);
+  expect(session.getBoards().get("a")).toMatchObject({ fresh: false, sensorConnected: true });
+  c.receive({ boardInfo: [{ BOARD_ID: "b", ts: 0 }] });
+  expect([...session.getBoards().keys()]).toEqual(["b"]);
+  await tick(250);
+  expect(c.sent).toEqual(["[]", "[]", "[]"]);
+  session.dispose();
+  await tick(1500);
+  expect(c.sent).toHaveLength(3);
 });
 it("merges partial boardInfo, ages receipt through disconnection and preserves hardware status", async () => {
   const { c, connectivity } = await setup();
@@ -87,7 +125,7 @@ it("merges partial boardInfo, ages receipt through disconnection and preserves h
   const entry = () => session.getBoards().get("0001");
   expect(entry()).toMatchObject({
     wire: { UT64: 2 },
-    serverReceivedTimestamp: now,
+    receivedAt: now,
     boardStatus: 1,
     sensorConnected: true,
     fresh: true,
@@ -138,11 +176,13 @@ it("processes rapid multi-property frames without metadata routing, bogus frames
   expect(notify).not.toHaveBeenCalled();
   for (let i = 0; i < 1010; i++) l.receive({ ...wire, PSID: i, UT64: i, ts: 2000 - i });
   expect(alert).not.toHaveBeenCalled();
-  expect(notify).toHaveBeenCalledTimes(10);
+  expect(notify).not.toHaveBeenCalled();
+  await tick(100);
+  expect(notify).toHaveBeenCalledTimes(1);
   for (const prop of ["TEMP", "PH", "ACC"] as const) {
     const stream = session.read(board, prop);
     expect(stream.raw).toHaveLength(1010);
-    expect(stream.raw[0]).toMatchObject({ deviceTimestamp: 1009, serverReceivedTimestamp: 991 });
+    expect(stream.raw[0]).toMatchObject({ deviceTime: 1009, receivedAt: 991 });
     expect(stream.display[0]?.point.timestamp).toBe(0);
   }
   l.receive({ alert: wire.alert });
@@ -150,7 +190,7 @@ it("processes rapid multi-property frames without metadata routing, bogus frames
   l.receive({ alert: wire.alert });
   expect(alert).toHaveBeenCalledTimes(1);
 });
-it("retains completed data and outstanding history across reconnect but resets subscription buffers", async () => {
+it("retains completed data and outstanding history across reconnect and releases the final acquisition batch", async () => {
   const { l, live } = await setup();
   session.selectBoard("0001");
   l.open();
@@ -161,17 +201,18 @@ it("retains completed data and outstanding history across reconnect but resets s
   expect(read().pending).toBe(1);
   l.disconnect();
   expect(read().pending).toBe(0);
-  expect(read().raw).toHaveLength(2);
+  expect(read().raw).toHaveLength(3);
   session.dispatch({ type: "history", generation, results: { TEMP: [{ UT64: -10, TEMP: 8 }] } });
   await tick(200);
   live[1]!.open();
   for (const UT64 of [100, 201, 301]) live[1]!.receive({ ...wire, UT64 });
-  expect(read().raw.map((r) => r.deviceTimestamp)).toEqual([301, 201, 100, 0, -10]);
+  expect(read().raw.map((r) => r.deviceTime)).toEqual([301, 201, 101, 100, 0]);
+  expect(read().history.map((p) => p.timestamp)).toEqual([-10]);
   session.selectBoard(null);
   await tick();
   live[2]!.open();
   expect(live[2]!.sent).toHaveLength(0);
-  expect(session.getConnections().subscribedBoard).toBeNull();
+  expect(session.getConnections().sentBoardId).toBeNull();
 });
 it("handles sleep and offline recovery without replacing open sockets or restarting disposed owners", async () => {
   const { sockets, c, l } = await setup();
@@ -201,23 +242,23 @@ it("handles sleep and offline recovery without replacing open sockets or restart
 it("survives 250 dual-channel disconnect cycles without accumulating resources or replaying commands", async () => {
   const { connectivity, live, sockets } = await setup();
   session.selectBoard("0001");
-  session.setPollingBoards(["0001"]);
+  session.setMembers(["0001"]);
   for (let i = 0; i < 250; i++) {
     const c = connectivity[i]!,
       l = live[i]!;
     c.open();
     l.open();
     expect(c.handlers + l.handlers).toBe(8);
-    expect(c.sent).toEqual(['["0001"]']);
+    expect(c.sent).toEqual(["[]"]);
     expect(l.sent).toEqual(['{"boardId":"0001"}']);
-    expect(vi.getTimerCount()).toBe(3);
+    expect(vi.getTimerCount()).toBe(4);
     const stale = l.onclose!;
     l.onerror?.();
     l.disconnect();
     stale({ code: 1006 });
     c.disconnect();
     expect(c.handlers + l.handlers).toBe(0);
-    expect(vi.getTimerCount()).toBe(2);
+    expect(vi.getTimerCount()).toBe(3);
     await tick(Math.min(800, 200 * 2 ** i));
     expect(sockets).toHaveLength((i + 2) * 2);
   }
@@ -245,7 +286,7 @@ it("keeps offline history independent and cancels actions before recovery", asyn
   const { c, l, connectivity } = await setup();
   const action = vi.fn();
   const id = "0001";
-  session.setPollingBoards([id, "1"]);
+  session.setMembers([id, "1"]);
   session.selectBoard(id);
   c.open();
   l.open();
@@ -255,7 +296,7 @@ it("keeps offline history independent and cancels actions before recovery", asyn
     generation,
     results: { TEMP: [{ BOARD_ID: id, TEMP: 7, UT64: 1, ts: 99 }] },
   });
-  expect(session.read(board, "TEMP").raw).toHaveLength(1);
+  expect(session.read(board, "TEMP").history).toHaveLength(1);
   expect(session.runCommand(id, action)).toBe(false);
   const report = {
     BOARD_ID: id,
@@ -292,8 +333,10 @@ it("keeps offline history independent and cancels actions before recovery", asyn
   session.scheduleCommand(id, 50, action);
   next.receive({ boardInfo: [] });
   expect(session.lastReport(id)).toEqual(report);
+  next.receive({ boardInfo: [{ ...report, ts: report.ts - 1 }] });
+  expect(session.getBoards().get(id)).toMatchObject({ fresh: false, receivedAt: report.ts });
   expect(session.canCommand(id)).toBe(false);
-  expect(session.read(board, "TEMP").raw).toHaveLength(1);
+  expect(session.read(board, "TEMP").history).toHaveLength(1);
   next.receive({ boardInfo: [report] });
   session.scheduleCommand(id, 50, action);
   session.selectBoard("1");
@@ -303,9 +346,159 @@ it("keeps offline history independent and cancels actions before recovery", asyn
     generation,
     results: { TEMP: [{ BOARD_ID: id, TEMP: 7, UT64: 1 }] },
   });
-  expect(session.read(board, "TEMP").raw).toHaveLength(0);
+  expect(session.read(board, "TEMP").history).toHaveLength(0);
   session.scheduleCommand(id, 120000, action);
   await tick(120000);
   expect(session.runCommand(id, action)).toBe(false);
   expect(action).not.toHaveBeenCalled();
+});
+it("renews a board property highlight and expires it after 15 seconds", async () => {
+  const { l } = await setup();
+  l.open();
+  const frame = { alert: { BOARD_ID: "0001", prop: "FLW" } };
+  l.receive(frame);
+  expect(session.hasAlert("0001", "FLW")).toBe(true);
+  expect(session.hasAlert("0002", "FLW")).toBe(false);
+  await tick(12000);
+  l.receive(frame);
+  await tick(14999);
+  expect(session.hasAlert("0001", "FLW")).toBe(true);
+  await tick(1);
+  expect(session.hasAlert("0001", "FLW")).toBe(false);
+});
+it("rotates the live source on confirmed sensor replacement and rejects earlier callbacks", async () => {
+  const { c, l, live } = await setup();
+  session.selectBoard("0001");
+  c.open();
+  l.open();
+  const report = (id: number) =>
+    c.receive({
+      boardInfo: [{ BOARD_ID: "0001", SENSOR_ID: id, ts: Date.now(), SENSOR_CONNECTED: true }],
+    });
+  report(10);
+  const generation = session.getTelemetry().generation;
+  const msg = { BOARD_ID: "0001", SENSOR_ID: 10, propNames: ["TEMP"], UT64: 4900, TEMP: 7 };
+  l.receive(msg);
+  const stale = l.onmessage!;
+  expect(session.read(board, "TEMP").pending).toBe(1);
+  report(20);
+  expect(session.getTelemetry().generation).toBeGreaterThan(generation);
+  await tick();
+  live[1]!.open();
+  expect(live[1]!.sent).toEqual(['{"boardId":"0001"}']);
+  stale({ data: JSON.stringify(msg) });
+  live[1]!.receive(msg);
+  session.dispatch({ type: "history", generation, results: { TEMP: [msg] } });
+  await tick(3100);
+  expect(session.readPoints("0001", "TEMP")).toEqual([]);
+  expect(session.getBoards().get("0001")?.wire.SENSOR_ID).toBe(20);
+  // A fresh response can still contain observations from before the swap.
+  session.dispatch({
+    type: "history",
+    generation: session.getTelemetry().generation,
+    results: { TEMP: [msg, { ...msg, UT64: 4901, SENSOR_ID: 20, TEMP: 3 }] },
+  });
+  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([7, 3]);
+  live[1]!.receive({ ...msg, SENSOR_ID: 20, UT64: 8100, TEMP: 0 });
+  await tick(100);
+  expect(session.read(board, "TEMP").pending).toBe(0);
+  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([7, 3]);
+  await tick(2900);
+  expect(session.readPoints("0001", "TEMP").at(-1)?.values.TEMP).toBe(0);
+  session.dispose();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("projects only requested metrics, shares snapshots and isolates settings and listeners", async () => {
+  const { l } = await setup();
+  session.selectBoard("0001");
+  l.open();
+  session.dispatch({ type: "period", periodMs: 300000 });
+  const project = vi.spyOn(LiveStream.prototype, "project");
+  const temp = vi.fn(),
+    both = vi.fn(),
+    ph = vi.fn();
+  const stop = session.subscribeMetrics(["TEMP"], temp);
+  for (const UT64 of [100, 200, 400])
+    l.receive({
+      BOARD_ID: "0001",
+      propNames: ["TEMP", "PH", "ABS"],
+      UT64,
+      TEMP: UT64,
+      PH: 7,
+      415: 9,
+    });
+  await tick(100);
+  expect(temp).toHaveBeenCalledTimes(1);
+  expect(project.mock.instances.map((s) => s instanceof LiveStream && s.property)).toEqual([
+    "TEMP",
+  ]);
+  expect(session.wavelength("ABS", "415")?.value).toBe(9);
+  const first = session.readPoints("0001", "TEMP");
+  expect(first).toHaveLength(1);
+  expect(session.readPoints("0001", "TEMP")).toBe(first);
+  const detach = session.subscribeMetrics(["TEMP", "PH"], both);
+  const drop = session.subscribeMetrics(["PH"], ph);
+  const other = session.readPoints("0001", "PH");
+  expect(other[0]!.values.PH).toBe(7);
+  session.dispatch({ type: "units", units: { TEMP: "°F" } });
+  expect(session.readPoints("0001", "PH")).toBe(other);
+  expect(session.readPoints("0001", "TEMP")).not.toBe(first);
+  expect(temp).toHaveBeenCalledTimes(2);
+  expect(both).toHaveBeenCalledTimes(1);
+  expect(ph).not.toHaveBeenCalled();
+  stop();
+  const change = (mode: string) =>
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: storageKey,
+        newValue: JSON.stringify({ version: 1, properties: { TEMP: { mode } } }),
+      }),
+    );
+  change("raw");
+  expect(session.readPoints("0001", "TEMP")).toHaveLength(3);
+  change("mean");
+  expect(session.readPoints("0001", "TEMP")).toHaveLength(1);
+  expect(session.readPoints("0001", "PH")).toBe(other);
+  expect(temp).toHaveBeenCalledTimes(2);
+  expect(both).toHaveBeenCalledTimes(3);
+  expect(ph).not.toHaveBeenCalled();
+  detach();
+  drop();
+  project.mockClear();
+  l.receive({ BOARD_ID: "0001", propNames: ["TEMP", "PH"], UT64: 600, TEMP: 0, PH: 0 });
+  await tick(100);
+  expect(project).not.toHaveBeenCalled();
+  expect(session.readPoints("0001", "PH").at(-1)!.values.PH).toBe(0);
+  expect(both).toHaveBeenCalledTimes(3);
+});
+
+it("yields large recalculations, publishes a complete vector and cancels on selection", async () => {
+  const { l } = await setup();
+  session.selectBoard("0001");
+  l.open();
+  const changed = vi.fn();
+  const stop = session.subscribeMetrics(["TEMP"], changed);
+  for (let i = 0; i < 700; i++)
+    l.receive({ BOARD_ID: "0001", UT64: i, propNames: ["TEMP"], TEMP: i });
+  await tick(100);
+  const before = session.readPoints("0001", "TEMP");
+  expect(before).toHaveLength(700);
+  let time = 0;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => (time += 5));
+  const listeners = changed.mock.calls.length;
+  session.dispatch({ type: "replay" });
+  expect(session.readPoints("0001", "TEMP")).toBe(before);
+  expect(changed).toHaveBeenCalledTimes(listeners);
+  await tick(30);
+  expect(session.readPoints("0001", "TEMP")).toEqual(before);
+  expect(changed).toHaveBeenCalledTimes(listeners + 1);
+  session.dispatch({ type: "replay" });
+  session.selectBoard("0002");
+  await tick(50);
+  expect(session.readPoints("0001", "TEMP")).toEqual([]);
+  expect(session.readPoints("0002", "TEMP")).toEqual([]);
+  expect(changed).toHaveBeenCalledTimes(listeners + 2);
+  stop();
+  clock.mockRestore();
 });

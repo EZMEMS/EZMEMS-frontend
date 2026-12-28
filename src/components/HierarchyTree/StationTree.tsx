@@ -2,7 +2,7 @@ import { memo, useMemo, useState, type CSSProperties } from "react";
 import { TreeIcon } from "../IconComponents/TreeIcon";
 import {
   indicators,
-  type Group,
+  type PlaceNode,
   labels,
   type Status,
   statusOf,
@@ -24,7 +24,7 @@ function SensorLifespanScale({ percent }: { percent: number }) {
 function indent(level: number) {
   return { "--indent": level * 2 + "rem" } as CSSProperties;
 }
-const BoardItem = memo(function BoardItem({
+const StationItem = memo(function StationItem({
   id,
   level,
   active,
@@ -94,39 +94,67 @@ const BoardItem = memo(function BoardItem({
   );
 });
 interface Props {
-  root: Group;
+  root: PlaceNode | null | undefined;
+  discovered: readonly { id: string }[];
+  query: string;
   filter: Filter;
   selected: string | null;
   select: (id: string) => void;
   boards: ReadonlyMap<string, BoardInfo> | null;
 }
-export function DevicesHierarchyTree({ root, filter, selected, select, boards }: Props) {
-  const [collapsed, setCollapsed] = useState(new Set<Group>());
-  const counts = useMemo(() => indicators(root, boards), [root, boards]);
-  function groupItem(group: Group, level: number): React.ReactNode {
-    const closed = collapsed.has(group);
+export function StationTree({ root, discovered, query, filter, selected, select, boards }: Props) {
+  const [collapsed, setCollapsed] = useState(new Set<string>());
+  const needle = query.toLowerCase();
+  function stationItem(id: string, level: number) {
+    if (!id.toLowerCase().includes(needle)) return null;
+    const info = boards?.get(id);
+    const status = statusOf(info);
+    if (filter && filter !== status) return null;
+    const ttl = info?.wire.sensorTTL;
+    return (
+      <StationItem
+        key={"board" + id}
+        id={id}
+        active={selected === id}
+        level={level}
+        status={status}
+        select={select}
+        name={sensorName(status === "CONNECTED" ? info?.wire.SENSOR_ID : null)}
+        ttl={typeof ttl === "number" ? ttl : 0}
+      />
+    );
+  }
+  const counts = useMemo(
+    () => (root ? indicators(root, boards, needle, discovered) : null),
+    [root, boards, needle, discovered],
+  );
+  function placeItem(place: PlaceNode, level: number): React.ReactNode {
+    const key = String(place.id);
+    const closed = collapsed.has(key);
+    const extra = place === root ? discovered : [];
+    const hasChildren = place.children.length > 0 || extra.length > 0;
     const classes =
       (closed ? " collapsed" : "") +
-      (!group.children.length ? " no_children" : "") +
+      (!hasChildren ? " no_children" : "") +
       (filter ? " filtered" : "");
     function toggle() {
-      if (filter || !group.children.length) return;
+      if (filter || !hasChildren) return;
       const next = new Set(collapsed);
-      if (closed) next.delete(group);
-      else next.add(group);
+      if (closed) next.delete(key);
+      else next.add(key);
       setCollapsed(next);
     }
-    const total = counts.get(group)!;
+    const total = counts!.get(place)!;
     return (
-      <li className={"tree-item asset" + classes} key={"group" + group.id} style={indent(level)}>
+      <li className={"tree-item asset" + classes} key={"place" + place.id} style={indent(level)}>
         <div className={"node" + classes} onClick={toggle}>
           <div className="node-wrapper">
             <button
               className={"arrow-toggler" + classes}
               type="button"
               aria-expanded={!closed}
-              aria-label={group.name}
-              disabled={!!filter || !group.children.length}
+              aria-label={place.name}
+              disabled={!!filter || !hasChildren}
             >
               <TreeIcon name="arrow" />
             </button>
@@ -136,7 +164,7 @@ export function DevicesHierarchyTree({ root, filter, selected, select, boards }:
                   <TreeIcon name="machine" />
                 </div>
                 <div className="title-container">
-                  <h5 className="node-title">{group.name}</h5>
+                  <h5 className="node-title">{place.name}</h5>
                   <ul className="inner-indicators">
                     {(Object.keys(labels) as Status[]).map(
                       (type) =>
@@ -153,32 +181,21 @@ export function DevicesHierarchyTree({ root, filter, selected, select, boards }:
             </div>
           </div>
         </div>
-        {!closed && !!group.children.length && (
+        {!closed && hasChildren && (
           <ul className="children">
-            {group.children.map((child) => {
-              if ("children" in child) return groupItem(child, level + 1);
-              const id = child.id;
-              const info = boards?.get(id);
-              const status = statusOf(info);
-              if (filter && filter !== status) return null;
-              const ttl = info?.wire.sensorTTL;
-              return (
-                <BoardItem
-                  key={"board" + id}
-                  id={id}
-                  active={selected === id}
-                  level={level}
-                  status={status}
-                  select={select}
-                  name={sensorName(status === "CONNECTED" ? info?.wire.SENSOR_ID : null)}
-                  ttl={typeof ttl === "number" ? ttl : 0}
-                />
-              );
+            {place.children.map((child) => {
+              if ("children" in child) return placeItem(child, level + 1);
+              return stationItem(child.id, level);
             })}
+            {extra.map((s) => stationItem(s.id, level))}
           </ul>
         )}
       </li>
     );
   }
-  return <ul className="root-list">{groupItem(root, 0)}</ul>;
+  return (
+    <ul className="root-list">
+      {root ? placeItem(root, 0) : discovered.map((s) => stationItem(s.id, 0))}
+    </ul>
+  );
 }

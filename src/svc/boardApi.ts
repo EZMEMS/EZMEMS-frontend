@@ -1,6 +1,11 @@
 import { ApiError, generalSvc } from "./general";
 import { boardId, record } from "../utils/telemetryRows";
-import { validId, type Station } from "./sensorGroupMgmt";
+import { isPlaceId, type PlaceId } from "./placeApi";
+
+export interface Station {
+  id: string;
+  placeId: PlaceId | null;
+}
 
 export type SensorTypes = Readonly<Record<string, unknown>> | readonly unknown[];
 
@@ -8,19 +13,22 @@ function isSensorTypes(value: unknown): value is SensorTypes {
   return value !== null && typeof value === "object";
 }
 
-export const deviceMgmtSvc = {
-  async getMyBoards(token: string, signal: AbortSignal): Promise<Station[]> {
+export const boardApi = {
+  async list(token: string, signal: AbortSignal): Promise<Station[]> {
     const data = await generalSvc.getSvc(token, "/api/admin/getMyBoards", signal);
-    if (
-      !record(data) ||
-      !Array.isArray(data.boards) ||
-      !data.boards.every(
-        (row: unknown): row is Station =>
-          record(row) && boardId(row.id) && (row.parentId == null || validId(row.parentId)),
+    if (!record(data) || !Array.isArray(data.boards)) throw new ApiError("invalid-response");
+    const ids = new Set<string>();
+    return data.boards.map((row: unknown) => {
+      if (
+        !record(row) ||
+        !boardId(row.id) ||
+        ids.has(row.id) ||
+        (row.parentId != null && !isPlaceId(row.parentId))
       )
-    )
-      throw new ApiError("invalid-response");
-    return [...new Map(data.boards.map((row) => [row.id, row])).values()];
+        throw new ApiError("invalid-response");
+      ids.add(row.id);
+      return { id: row.id, placeId: row.parentId ?? null };
+    });
   },
   async getSensorTypes(token: string | undefined, signal: AbortSignal): Promise<SensorTypes> {
     const types = await generalSvc.getSvc(token, "/api/admin/getSensorTypes", signal);

@@ -32,10 +32,49 @@ describe("build selections", () => {
       expect(loadProfile(mode, { APP_BRAND: brand })).toEqual({
         variant,
         brand,
-        connection: { origin: "", wsApi: "/api", debugWsTelemetry: false },
+        telemetry: {
+          liveTimeline: { mode: "continuous", delayMs: 3000 },
+          opticalPersistenceMs: 180000,
+        },
+        connection: {
+          pollMs: 10000,
+          offlineMs: 120000,
+          origin: "",
+          wsApi: "/api",
+          debugWsTelemetry: false,
+        },
       });
     }
     expect(loadProfile(mode, {}).brand).toBe("default");
+  });
+
+  it("selects a build-wide timeline and wavelength lifetime", () => {
+    for (const delayMs of [0, 1250])
+      expect(
+        loadProfile("production", {
+          LIVE_TIMELINE_MODE: "freeze",
+          LIVE_TIMELINE_DELAY_MS: String(delayMs),
+          OPTICAL_PERSISTENCE_MS: "60000",
+        }).telemetry,
+      ).toEqual({ liveTimeline: { mode: "freeze", delayMs }, opticalPersistenceMs: 60000 });
+    for (const [key, value] of [
+      ["LIVE_TIMELINE_MODE", "local"],
+      ["LIVE_TIMELINE_DELAY_MS", "-1"],
+      ["LIVE_TIMELINE_DELAY_MS", "1.5"],
+      ["OPTICAL_PERSISTENCE_MS", "0"],
+    ] as const)
+      expect(() => loadProfile("production", { [key]: value })).toThrow(key);
+  });
+
+  it("validates both connectivity durations at build time", () => {
+    expect(
+      loadProfile("production", { CONNECTIVITY_POLL_MS: "2500", CONNECTIVITY_OFFLINE_MS: "8000" })
+        .connection,
+    ).toMatchObject({ pollMs: 2500, offlineMs: 8000 });
+    for (const key of ["CONNECTIVITY_POLL_MS", "CONNECTIVITY_OFFLINE_MS"]) {
+      for (const value of ["", "0", "-1", "3.5", "2147483648", "x"])
+        expect(() => loadProfile("production", { [key]: value })).toThrow(key);
+    }
   });
 
   it("uses distinct theme assets for each brand", () => {

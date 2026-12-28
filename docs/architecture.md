@@ -1,5 +1,24 @@
 # Architecture and telemetry
 
+> [Phase 7.13](architecture/presentation.md) takes precedence over the milestone descriptions below. See [A3 history](architecture/a3-history.md), [A4 demand](architecture/a4-demand.md), [A5 presentation](architecture/a5-presentation.md) and [A6 comparison](performance/a6-comparison.md). Historical queries filter UT64. Live source checks do not restrict Board history. TEMP uses display-only aggregation across both modes. Rendering no longer reads or writes synthetic scalar or spectral carry fields.
+
+> [A2 live retention and replay](architecture/a2-retention.md) supersedes the earlier sample lifetime, history merge and live batch descriptions. See [A2 measurements](performance/a2-comparison.md) for costs and limitations.
+
+> [A0](architecture/requirements.md#decision-register-for-review) supersedes earlier design assumptions, including D34. Frontend averaging changes replay retained live observations. Historical processing belongs to the backend.
+
+For the approved reconstruction direction, start with [requirements](architecture/requirements.md). This file describes earlier behavior and decisions. Under D38, existing implementation choices carry no architectural presumption.
+
+**Phase 7.6 precedence.** [D30–D37](decisions.md#phase-76-owner-requirements--2026-12-24) and the [design review](design/system-configuration.md) govern future work. The milestone descriptions below record implementation through M16 unless updated for A1. The [API review](design/api-review.md) identifies M11/M12 corrections, including empty 10 s polls, complete snapshots and a real root Place.
+
+## A1 connectivity and station tree
+
+This section supersedes M11 and M12 where they differ. The authenticated session owns two transports. Connectivity sends the empty JSON array on open and periodically with one interval. Only live sends the selected Board ID. The local sentBoardId records a send without assuming acknowledgment. [Build timings](build-variants.md#destination-profiles) are independent of directory state and selection.
+
+- Exact BOARD_ID keys join complete snapshots to getMyBoards. Empty snapshots clear reports. Freshness uses ts alone and continues to expire across disconnection. Reported BOARD_STATUS, insertion and Sensor identity stay independent. Offline status takes precedence over missing sensor details. Changing or losing eligibility cancels actions.
+- placeApi reads the complete assetHierarchy until B01 is fixed. Explicit parentPlaceId wins even when null. Only absence permits parentId fallback. boardApi maps boards[].parentId to Station.placeId. buildTree checks normalized Place keys, a single actual null-parent root, parent links, reachability and membership before publishing. Keep original names, sibling order and exact Station IDs. A missing assignment is unassigned. A dangling assignment invalidates the refresh.
+- StationTree shows Places before members, then unassigned and snapshot-only stations at the bottom. Search and status filters leave selection intact. A failed refresh preserves the last good tree within the same owner and disables commands until valid membership returns. Before a valid tree exists show discovered stations without an invented parent. No hierarchy writes exist in this viewer.
+- Pending Q15, preserve selection while either a valid directory or the current snapshot still contains that ID. A valid directory plus absence from both clears selection. Snapshot-only discoveries of any age permit viewing and history. Only listed members can qualify for commands. Prune timed reports on snapshot replacement except current, listed or selected Boards. Ignore a regressive report for a current Board. A returning older report can restore visibility without restoring freshness.
+
 ## Observed data path
 
 1. AuthRouteOnPrem initializes session and types. Telemetry loads reference data and history. WSMgr handles concurrent connectivity and live data. [Wire details](api-contracts.md) and [channel matrix](build-variants.md) are separate.
@@ -14,12 +33,14 @@
 
 Apply [domain knowledge](domain-knowledge.md) and [the detailed trace](telemetry-audit.md) before porting the observed behavior above. The legacy clock merge conflicts with the confirmed semantics. Apply the per-property policy below.
 
-1. Transport retains original field names, presence and precision. Normalize only verified encodings into deviceTimestamp and, for telemetry ts, serverReceivedTimestamp. Keep board connectivity, marker dates, query windows and UI update times distinct. Preserve the original pair for each contributing observation. Bind both clocks to their source sample through aggregation.
+1. Transport retains original field names, presence and precision. Use deviceTime for UT64 and receivedAt for telemetry ts. Keep board connectivity, marker dates, query windows and UI update times distinct. Preserve the original pair for each contributing observation. Bind both clocks to their source sample through aggregation.
 2. Use exact API property keys for series. Preserve board, sensor and channel context when supplied. Resolve UI parameter and tab IDs only for presentation. Never infer physical identity from equal units, display groups or measurement types. Do not resurrect numeric buckets, including on unknown input.
 3. Keep raw sample metadata separate from measurement statistics and per-view coordinates. Index by the clock appropriate to the operation, with explicit missing-data handling. Avoid merging provenance into a single shared field on a list point. Preserve emitted wire fields without falling back across clocks. Confirm disputed aggregation and freshness behavior before implementing it.
 4. Keep alert compatibility in the save adapter and review direct diagnostics separately. No PSID in shared domain types, state selectors, calculation inputs or view models. Use [build-selected features](build-variants.md#proposed-build-selection) for static differences.
 
 ## Parameter-specific averaging
+
+D39 and D42 require full displayed live interval replay on averaging changes. The backend owns historical reduction. A2 retains live inputs separately from backfill. See Q13 before narrowing ranges.
 
 [averaging-defaults.json](averaging-defaults.json) is a versioned build input keyed by all 15 canonical API properties under properties. Each record inherits defaults and can override timing independently. Apply to accepted live rows before unit conversion. Partition by exact string BOARD_ID and property under D18. Keep historical samples unchanged.
 
@@ -30,7 +51,7 @@ Apply [domain knowledge](domain-knowledge.md) and [the detailed trace](telemetry
 | Spectra and vectors | ABS and T90 each have nine wavelength keys. UV uses the three ABS keys actually projected. ACC axes stay independent. Derived from telemetryProperties.js and formatTelemetry.js |
 | minRetentionMs | Zero adds no extra floor. ABS, T90 and UV have a 180000 ms floor from telemetryRetention.js. Retain max(periodMs, floor) |
 | historyGapMs, spectrumGapMs | 90000 from processSensorData.js and 180000 from useSpectrumData.js. These control display gaps only |
-| tileBuckets | TEMP uses 32 from TemperatureTile.jsx. Keep latest per display bucket independently of aggregation. Ignore the unused temperature/downsample.js averaging path |
+| TEMP presentation | D49 moves slot counts and aggregation to system presentation configuration. Ignore obsolete tileBuckets overrides. |
 
 For verified millisecond inputs, flush on arrival when device-time span reaches max(bufferMs, periodMs / targetPoints). Average only when mode is mean and periodMs / targetPoints strictly exceeds bufferMs. At 100 seconds the default keeps every accepted sample. Above 100 seconds emit one aggregate per completed batch. Reject history overlap using the per-stream raw high-water mark before averaging. Preserve raw samples and both clocks.
 
@@ -51,9 +72,9 @@ M11 implemented D12 on phase3. App mounts WSMgr inside UserContextProvider. The 
 - src/svc/socketChannel.ts binds all four handlers per attempt and reacquires authorization. It uses the existing configured paths and encoded UUID and token. No payload, credential or socket URL logging. Only the current attempt can send or schedule recovery. An error yields to the close event for its code, with a next-task fallback. Unexpected closure including 1006, failed creation, send failure and handshake timeout retry independently.
 - The build default socketRetry starts at 1 s, doubles to 30 s, and subtracts up to 20% random jitter. This spaces out attempts after restart while bounding delay. A 15 s credential and connection deadline limits stuck attempts. A 30 s open window resets backoff so short-lived opens cannot cause rapid retries. Browser offline signals pause retries. Online, visible and pageshow events check closed sockets and overdue attempts without replacing healthy sockets. No protocol heartbeat. Silent half-open connections depend on browser transport detection.
 - Explicit adapter denials (HTTP 401/403), missing credentials and policy or presumed authorization closes (1008/4401/4403) stop the affected channel until a new owner. Private close codes are a client assumption pending Q14. Opaque browser failures cannot reliably distinguish handshake denial from interruption.
-- src/svc/socketSession.ts exposes selectBoard and setPollingBoards for consumers. Hierarchy IDs are supplied by M12. Until then the app opens both sockets and sends no invented selection. On open or a changed nonempty list, send the exact string ID array immediately and every 5000 ms, with one interval. Send only the latest requested board on live open or selection change. subscribedBoard means locally sent, with no assumed server acknowledgment. Deselecting a subscribed board replaces only live to end its subscription while preserving alert availability. No unsubscribe message or device command queue.
-- Live propNames takes priority over alert. Messages for other boards are ignored. Pass the original frame to the Phase 2 store using board-wide retention. Subscription loss clears only pending batches. Committed data, high-water marks and outstanding history generation survive. onAlert exposes valid alert payloads for M29. Connectivity merges same-ID fragments in frame order, retaining wire diagnostics and independent clocks. A valid snapshot replaces the previous map. Freshness expires 120 s after ts even while offline. Sensor insertion and reported status remain separate.
-- useSocketSession exposes the owner and read access. useConnections, useBoardsConnectivity and useTelemetryState subscribe to separate snapshots with useSyncExternalStore. Pending samples do not publish chart changes. Repeated identical flat board reports retain snapshot identity.
+- A1 replaces list polling in src/svc/socketSession.ts with an immediate [] on open and a configurable 10 s interval. Send only the latest requested board on live open or selection change. sentBoardId means locally sent, with no assumed server acknowledgment. Deselecting a subscribed board replaces only live to end its subscription while preserving alert availability. No unsubscribe message or device command queue.
+- Live propNames takes priority over alert. Messages for other boards are ignored. Pass the original frame to the Phase 2 store using board-wide retention. A2 releases pending batches on subscription loss. Committed data, high-water marks and outstanding history generation survive. onAlert exposes valid alert payloads for M29. Connectivity merges same-ID fragments in frame order, retaining wire diagnostics and independent clocks. A valid snapshot replaces the previous map. Freshness expires 120 s after ts even while offline. Sensor insertion and reported status remain separate.
+- useSocketSession exposes the owner and read access. useConnections, useBoardReports and useTelemetryState subscribe to separate snapshots with useSyncExternalStore. Pending samples do not publish chart changes. Repeated identical flat board reports retain snapshot identity.
 
 Keep known offline boards selectable by ID without current boardInfo. History access must not depend on a live subscription. Preserve date selection, zoom, navigation and historical downloads. Hide device controls on unknown or unreachable states and recheck capability and connectivity at dispatch, including countdown callbacks. Cancel queued writes on disconnect or selection change. Reconnection must never resume a pending command.
 
@@ -64,6 +85,8 @@ Keep src/index.tsx, UserContext.tsx, ThemeWrapper.tsx, components, context, svc,
 Use a typed build configuration with explicit service imports, numeric/boolean parsing and brand registry. Avoid eval, unrestricted environment injection and runtime configuration. Replace Auth0 branching in the target with a small replaceable session provider and allow-all access checks. Keep wire DTOs, normalized rows and view models distinct where the source transforms them. Type property keys, parameter IDs and tab IDs separately. Preserve the GET/POST differences, credential handling, blob paths and session order. Test the same fixtures at service, reducer and component boundaries. Verify Vite root imports, JSX currently embedded in JS, case-sensitive paths and model URLs in the container. See [Phase 1 decisions](decisions.md#phase-1-implementation) for implemented scope.
 
 ## Phase 4 hierarchy and connectivity
+
+The following records M12 behavior. [D31 and the join rules](design/domain-glossary.md) supersede synthetic ROOT, reliance on place parentId alone and membership-driven discovery.
 
 The on-premises routes in AuthRouteOnPrem.jsx use TelemetryLayout for telemetry, alerts and geolocation. M12 mounts only the shared HierarchyTree there, including existing brand-prefixed hashes without changing build branding. Device Manager uses its own editor (M26). In Telemetry.jsx accounts are separate reference data. Neither accounts nor the alert or recording requests determine membership. HierarchyTree passes no additional action menu or checkbox mode. The reference has no model or product switch in this tree.
 

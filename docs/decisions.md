@@ -1,5 +1,43 @@
 # Decision record
 
+## Phase 7.13 • Approved presentation decisions
+
+- D49 Apply [domain-aligned TEMP presentation](architecture/presentation.md) to live and history for both variants. Use 30 grid slots and 90 full-chart slots with configurable average, latest, minimum or maximum. Average by default. Preserve every source observation, both clocks and the latest reading. This supersedes D47 and the legacy 32-slot preference.
+- D50 Q19 uses continuous short gaps, dotted medium gaps and blank long gaps. Tune thresholds per mode, duration and metric. Q20 ages each wavelength against the displayed timeline and removes it at the configurable limit of 180 seconds. Q21 approves immediate expansion, a 2 s contraction delay, 5% hysteresis and a 200 ms transition. Valid manual bounds take precedence.
+
+## Phase 7.12 • Reconstruction validation
+
+- D48 Use direct queue ranges for averaging and cooperative preparation for large visible recalculations. The default slice budget is 4 ms checked after blocks of 128 closed groups. Keep acquisition running, publish coherent metric vectors and invalidate obsolete work. No additional runtime dependencies. See [A6 evidence and limitations](performance/a6-comparison.md).
+
+## Phase 7.12 • Presentation
+
+- D47 [A5](architecture/a5-presentation.md) applies Q19–Q21 to the existing grid and compact consumers. Keep configurable visual connectors separate from measurements. Preserve all backend TEMP rows and the live bucket rule. PC-clock expiration, scale timing and gap thresholds remain provisional.
+
+## Phase 7.11 • A4 implementation
+
+- D46 Keep acquisition, retention, optical holds and group boundaries independent of presentation demand. Use [per-metric subscriptions and lazy projections](architecture/a4-demand.md), one combined variant tab backfill and incremental closed groups. Keep the A2 display delay and cadence. Preserve every valid historical observation. Authorized through A4 only.
+
+## Phase 7.11 • Owner decisions H1–H5
+
+- D43 H1 and H2. GET /api/telemetry/get filters UT64 device measurement time using Unix millisecond tsFrom and tsUntil. Keep receipt ts independent. Endpoint inclusion is unverified. Limit applies per metric. Request about 1000, expect variable results often up to about 2000 and display every valid observation even beyond that.
+- D44 H3 and H4. The backend owns historical averaging, reduction, normalization and applicable filling regardless of size. Preserve sparse results, gaps, zeros, original times and the selected domain. Board history includes prior Sensors even during backfill. Keep live source checks. No replacement markers here.
+- D45 H5. Combined reads are equivalent to individual metrics for identical query semantics. Share identical work within an authorized session. Do not equate independently reduced intervals or infer coverage from first and last times. See [A3](architecture/a3-history.md).
+
+## Phase 7.10 • A2
+
+- D41 Q27 resolved. Build-wide continuous mode defaults to the PC Unix epoch in ms minus 3000 ms, including silence. Subtract the selected period for the left edge. Buffer newer observations. Freeze mode follows the latest valid device measurement and stops during silence. Keep original UT64 (deviceTime) and ts (receivedAt) independently. No latency correction or device synchronization. PC and hardware are assumed synchronized. Handle regression as anomalous without erasing evidence. Q13 historical range semantics remain open.
+- D42 Retain the selected window and delayed inputs. Preserve independent last valid wavelength values with configurable 180 s persistence. Acquisition release and chart visibility are distinct. Replay live originals only. A3–A6 and M17–M20 remain outside this assignment.
+
+## Phase 7.9 • 2026-12-27
+
+- D39 The owner approved Alternative A under D38, with [selected-window retention](architecture/requirements.md#decision-register-for-review). This replaces P04's maximum-window proposal and clarifies D34. Recalculate all retained live observations in the displayed interval on averaging changes. Historical downsampling, averaging and normalization belong to the backend. Only the frontend converts units and formats results.
+- D40 Adopt [Q18–Q27](architecture/requirements.md#decision-register-for-review) including the deferrals. D33 polling begins immediately on open. Only A1 production work is authorized. Resource budgets, clock anchoring and detailed policies still require evidence or review.
+
+## Phase 7.8 • 2026-12-27
+
+- D38 Adopt [independent reconstruction](../AGENTS.md#independent-reconstruction). This supersedes any presumption in D01, D05 or P01 that either implementation determines the architecture. Derive the design from confirmed requirements, UX, domain knowledge and external contracts. Verify behavior against the reference. Preserve recognizable functional organization where practical. Significant architectural decisions require owner review before implementation.
+- P04 [Bounded local replay](architecture/recommended-design.md), the [performance budgets](architecture/performance-targets.md) and the [reconstruction sequence](architecture/reconstruction-plan.md) are proposals only. No alternative, policy default or implementation checkpoint has been approved by D38.
+
 ## Fixed by assignment
 
 - D01 Preserve the UX, behavior, naming, architecture and services. Hash routing stays. Brand selection moves out of paths. Default and Renolit are independent of NTU/ABS, controllers and deployment.
@@ -39,14 +77,14 @@
 
 Owner clarification and captures, 2026-12-23, supersede earlier audit assumptions.
 
-- D18 One sensor per string BOARD_ID. Use board and property as stream identity. Live propNames only. History dictionary keys alone determine membership. Retain raw fields including diagnostics. Neither PSID nor SCHEMA participates in processing.
+- D18 One inserted sensor at a time per string BOARD_ID. Use board and metric as stream identity. Live propNames only. History dictionary keys alone determine membership. Retain raw fields including diagnostics. Neither PSID nor SCHEMA participates in processing.
 - D19 UT64 and ts are Unix milliseconds. Use UT64 for chart coordinates and ts for connectivity freshness. Preserve absence and precision. Never derive guaranteed latency from their difference. Require finite numeric device times within safe magnitude for ordering.
 - D20 Both variant modules select FLW_MEAN. Active formatTelemetry.js maps that field into FLW. GridView, CompactView, useListViewGraphData, SingleViewGraph and PrsAndFlwPrimingStep consume the formatted parameter. The FLW_COMP alternative is commented out. No fallback for missing mean. FLW_ORIGINAL and FLW_COMP remain distinct, as do max, min, unfiltered and frequency series.
 - D21 Implementation choices pending further evidence. Live rows already pending when history reaches their time are retained unaveraged and take priority on overlap. Start subsequent averages above the merged high-water mark. Keep reference board-wide retention available and isolate per-property retention as an explicit option. Scalar empty strings and booleans count as missing to avoid false zeroes. Invalid scalars use NaN and spectra use null. Preference integers are bounded at 2147483647.
 
 ## Phase 4 implementation choices
 
-- D22 Following D14 and D18, use exact string IDs for selection, history, polling and live subscriptions, including unassigned rows. The reference displays null-parent stations but excludes them from its combined polling list. Do not strip sn, uppercase or change punctuation. Only the search comparison ignores case. Never restore a removed directory board from a cached report.
+- D22 Use exact string IDs for selection, history and live subscriptions, including unassigned rows. Do not strip sn, uppercase or change punctuation. Only search ignores case. D33 supersedes ID polling. Directory suppression is current behavior pending Q15.
 - D23 Provisional command policy pending Q15. Require authenticated permission, membership, current selection, both transports open, fresh receipt, explicit insertion and a positive integer sensor ID other than 0xffffffff. Neither live subscription acknowledgment nor a specific interpretation of BOARD_STATUS is assumed. History stays independent.
 
 ## Phase 5 implementation choices
@@ -55,3 +93,24 @@ Owner clarification and captures, 2026-12-23, supersede earlier audit assumption
 - D25 Save backup preferences and handle only. Do not enumerate files or delete handles on load. Defer execution and permission validation to M23 and Q09. Preserve other builds’ unknown fields without enabling their features.
 - D26 Owner confirmed TEMP as the only temperature identifier in processing, chart points, gaps, graphs and new preferences. Read legacy TMP preferences with TEMP precedence. Supersedes D24 on temperature only.
 - D27 Keep the rolling live backfill and explicit static range independent. Use the original browser epoch bounds unchanged. Preserve dictionary keys and both clocks. Q13 remains open. Match the reference's covered-property reuse with bounded session-local storage and short revalidation on subsequent requests.
+
+## Phase 7 tile presentation
+
+See D30–D37 below for subsequent owner requirements. These records describe the M15–M16 implementation.
+
+- D28 Match AllParamsView and GridView precision. Truncate except pH half-expand, display NTU at one decimal, preserve converted FRQ with Hz pending Q17. Reuse formatted stream points and keep last UT64 per epoch-aligned TEMP period/32 bucket by default. No fabricated values behind locks. Grid retains disconnected History action to list, connected static ranges use M14. Match UserContext board/property alert renewal with explicit expiry notification after 15 seconds. Use local SVG for tile plots, with original icons and source theme values.
+
+- D29 CompactView follows the active colSpanMap and COMPACT_VIEW_GRAPHS. Pressure, TEMP, EC, flow and pH precede the build-selected optics. NTU uses fixed viewport-relative rows and ABS uses equal rows with two double-height spectrum slots. Only available scalar tab icons navigate, including a present stream with an invalid latest sample. SpectrumTile ignores the compact callback in the reference. Keep compact free of grid alert borders. Use the same history property selection for both layouts, including incomplete datasets.
+
+## Phase 7.6 owner requirements • 2026-12-24
+
+These supersede conflicting earlier assumptions. Implementation remains separate.
+
+- D30 Adopt the [domain vocabulary](design/domain-glossary.md) including Metric, deviceTime and receivedAt. Keep external contracts, UX and project organization. [Naming candidates](design/naming-review.md) remain proposals.
+- D31 Device Manager persists Places. Read assetHierarchy pending [B01](backend-todos.md), prefer parentPlaceId including null, preserve parentId compatibility. Use the actual root and place unassigned stations last. Obtain station membership from getMyBoards.
+- D32 [API disposition](design/api-review.md) keeps getNewSessionUUID, getSensorTypes, getRecordings, getSensorGroupHierarchyById, getMyBoards and getAlertTypes. Match alerts by prop and preserve IDs, valueType, units and values. Remove getAllAccounts from active on-premises operation in a later phase. Defer labels, markers and board alert reads to feature review.
+- D33 Connectivity sends [] every 10000 ms for complete snapshots including offline boards. Status ts expires at 120000 ms. Make both timings build-configurable. Keep insertion independent, offline history usable and selected-board live subscription separate.
+- D34 Backend owns raw storage and historical reduction, averaging and normalization. Frontend owns live presentation, conversion, precision and charts. Recalculate the entire displayed history on preference changes. Browser access to every raw live sample is optional. Skip unnecessary hidden display work subject to active dependencies and profiling.
+- D35 Use selected UT64 time domains. Never convert missing to zero. Independently configure live and history gaps. [Connectors](design/gap-handling.md) must never supply numerical data. Keep cyclic readings visibly distinct with their original timestamps.
+- D36 [Autoscaling](design/autoscaling.md) must use valid visible observations, release expired extrema, limit instability and respect manual bounds. Preserve valid scaling rules and support build configuration.
+- D37 Adopt the [operating envelope](design/system-configuration.md). Keep history duration unrestricted until a configurable limit is approved. Preserve [unit semantics](design/units.md). Prefer configurable [SoftParams](design/soft-parameters.md) where validated. No hardware throttling.

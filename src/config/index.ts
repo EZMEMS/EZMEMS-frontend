@@ -5,11 +5,11 @@ export const config = {
   brand,
   capabilities,
   connection: __CONNECTION__,
+  ...__TELEMETRY__,
   api: {
     history: "/api/telemetry/get",
     live: "telemetry/live",
     connectivity: "telemetry/connectivity",
-    pollingMs: 5000,
     queryLimit: 1000,
     initialPeriodMs: 30000,
   },

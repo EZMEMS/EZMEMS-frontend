@@ -1,7 +1,9 @@
+import type { Property } from "../utils/telemetryProperties";
+import type { Point } from "../utils/formatTelemetry";
 import { config } from "../config";
 import type { Auth } from "../context/AuthContext";
 import { averagingPreferences } from "../utils/averaging";
-import { connectivityRows, freshnessMs } from "../utils/connectivity";
+import { connectivityRows } from "../utils/connectivity";
 import { boardId, epochMs, record, type Wire } from "../utils/telemetryRows";
 import { createTelemetryStore, type Action } from "../utils/telemetryState";
 import {
@@ -14,9 +16,10 @@ import {
 export interface Connections {
   connectivity: ChannelState;
   live: ChannelState;
+  recovery: number;
   requestedBoard: string | null;
   // The protocol has no acknowledgment. This records a successful local send.
-  subscribedBoard: string | null;
+  sentBoardId: string | null;
 }
 
 export type BoardInfo = ReturnType<typeof connectivityRows>[number];
@@ -37,36 +40,83 @@ export function createSocketSession(
   sessionUUID: string,
   auth: Auth,
   retry: RetryPolicy = socketRetry,
+  { pollMs, offlineMs }: Pick<typeof config.connection, "pollMs" | "offlineMs"> = config.connection,
 ) {
-  const preferences = averagingPreferences();
+  let sensorId: number | undefined;
+  function acceptsLiveSource(wire: Wire) {
+    const id = validSensor(wire.SENSOR_ID);
+    return id === undefined || sensorId === undefined || id === sensorId;
+  }
+  const preferences = averagingPreferences(window, () => {
+    const previous = telemetry.state;
+    dispatch({ type: "tick" }, true);
+    if (previous === telemetry.state) notify();
+  });
   const telemetry = createTelemetryStore({
     periodMs: config.api.initialPeriodMs,
     preferences,
-    retentionScope: "board",
   });
   const listeners = new Set<() => void>();
+  const metrics = new Map<Property, { points: Point[]; listeners: Set<() => void> }>();
+  function snapshot(property: Property) {
+    return telemetry.readPoints(telemetry.state.selection?.boardId ?? "", property);
+  }
+  function subscribeMetrics(properties: readonly Property[], listener: () => void) {
+    const callback = () => listener();
+    for (const p of properties) {
+      let entry = metrics.get(p);
+      if (!entry) metrics.set(p, (entry = { points: snapshot(p), listeners: new Set() }));
+      entry.listeners.add(callback);
+    }
+    return () => {
+      for (const p of properties) {
+        const entry = metrics.get(p);
+        if (entry?.listeners.delete(callback) && !entry.listeners.size) metrics.delete(p);
+      }
+    };
+  }
+  let published = telemetry.state;
+  const highlights = new Map<string, number>();
+  function highlightKey(id: string, prop: string) {
+    return JSON.stringify([id, prop]);
+  }
+  function highlight(alert: Wire) {
+    if (!boardId(alert.BOARD_ID) || typeof alert.prop !== "string") return;
+    const key = highlightKey(alert.BOARD_ID, alert.prop);
+    window.clearTimeout(highlights.get(key));
+    highlights.set(
+      key,
+      window.setTimeout(() => {
+        highlights.delete(key);
+        notify();
+      }, 15000),
+    );
+    notify();
+  }
   const alertListeners = new Set<AlertListener>();
+  let recovering = false;
   let connections: Connections = {
+    recovery: 0,
     live: { phase: "stopped" },
     connectivity: { phase: "stopped" },
     requestedBoard: null,
-    subscribedBoard: null,
+    sentBoardId: null,
   };
   let boards: Boards = new Map();
   const lastKnown = new Map<string, BoardInfo>();
-  const listed = new Set<string>();
+  let members = new Set<string>();
   let pending: AbortController | undefined;
   function canCommand(id: string) {
     const row = boards.get(id);
     return (
       !disposed &&
       connections.requestedBoard === id &&
-      ids.includes(id) &&
+      members.has(id) &&
       connections.connectivity.phase === "open" &&
       connections.live.phase === "open" &&
       row?.fresh === true &&
-      epochMs(row.serverReceivedTimestamp) &&
-      Date.now() - row.serverReceivedTimestamp < freshnessMs &&
+      epochMs(row.receivedAt) &&
+      Date.now() - row.receivedAt < offlineMs &&
       row.sensorConnected === true &&
       typeof row.wire.SENSOR_ID === "number" &&
       Number.isSafeInteger(row.wire.SENSOR_ID) &&
@@ -81,25 +131,89 @@ export function createSocketSession(
     pending = undefined;
     previous?.abort();
   }
-  let ids: string[] = [];
   let poll: number | undefined;
   let expiry: number | undefined;
   let disposed = false;
 
+  let continuation: number | undefined;
+  function cancelReplay() {
+    window.clearTimeout(continuation);
+    continuation = undefined;
+  }
+  function prepare() {
+    cancelReplay();
+    const generation = telemetry.state.generation;
+    function* requested() {
+      for (const [p, entry] of metrics) {
+        for (const part of telemetry.prepare(p)) {
+          if (metrics.get(p) !== entry) break;
+          yield part;
+        }
+      }
+    }
+    const work = requested();
+    function resumeWork() {
+      continuation = undefined;
+      if (disposed || generation !== telemetry.state.generation) return;
+      const deadline = performance.now() + 4;
+      do {
+        if (work.next().done) {
+          notify();
+          return;
+        }
+      } while (performance.now() < deadline);
+      continuation = window.setTimeout(resumeWork, 0);
+    }
+    resumeWork();
+  }
   function notify() {
     if (pending && (!connections.requestedBoard || !canCommand(connections.requestedBoard)))
       cancelCommands();
+    if (continuation === undefined && published !== telemetry.state) {
+      published = telemetry.state;
+      const dirty = new Set<() => void>();
+      for (const [p, entry] of metrics) {
+        const next = snapshot(p);
+        if (next === entry.points) continue;
+        entry.points = next;
+        for (const listener of entry.listeners) dirty.add(listener);
+      }
+      for (const listener of dirty) listener();
+    }
     for (const listener of listeners) listener();
   }
-  function dispatch(action: Action) {
+  let publication: number | undefined;
+  function schedulePublication() {
+    cancelReplay();
+    window.clearInterval(publication);
+    const { selection, mode, generation } = telemetry.state;
+    if (selection && mode === "live" && !disposed)
+      publication = window.setInterval(() => {
+        if (!disposed && generation === telemetry.state.generation) dispatch({ type: "tick" });
+      }, 100);
+  }
+  function validSensor(value: unknown) {
+    return typeof value === "number" &&
+      Number.isSafeInteger(value) &&
+      value > 0 &&
+      value !== 0xffffffff
+      ? value
+      : undefined;
+  }
+  function dispatch(action: Action, recalculate = false) {
     const previous = telemetry.state;
-    if (telemetry.dispatch(action) !== previous) notify();
+    if (telemetry.dispatch(action) !== previous) {
+      if (telemetry.state.generation !== previous.generation) schedulePublication();
+      if (action.type === "units") cancelReplay();
+      if (recalculate || action.type === "period" || action.type === "replay") prepare();
+      else notify();
+    }
   }
 
   function updateBoards(message: Wire) {
     if (!Array.isArray(message.boardInfo)) return;
     const now = Date.now();
-    const incoming = connectivityRows(message, now);
+    const incoming = connectivityRows(message, now, offlineMs);
     if (message.boardInfo.length && !incoming.length) return;
     const rows: BoardInfo[] = [];
     for (const row of incoming) {
@@ -107,14 +221,15 @@ export function createSocketSession(
       const current = boards.get(row.boardId);
       if (
         previous &&
-        epochMs(previous.serverReceivedTimestamp) &&
-        epochMs(row.serverReceivedTimestamp) &&
-        row.serverReceivedTimestamp < previous.serverReceivedTimestamp
+        epochMs(previous.receivedAt) &&
+        epochMs(row.receivedAt) &&
+        row.receivedAt < previous.receivedAt
       ) {
-        if (current) rows.push(current);
+        // A returning ID is discoverable even when its report predates the last known one.
+        rows.push(current ?? { ...previous, fresh: false });
         continue;
       }
-      if (epochMs(row.serverReceivedTimestamp)) lastKnown.set(row.boardId, row);
+      if (epochMs(row.receivedAt)) lastKnown.set(row.boardId, row);
       if (
         connections.requestedBoard === row.boardId &&
         current?.wire.SENSOR_ID !== row.wire.SENSOR_ID
@@ -124,6 +239,25 @@ export function createSocketSession(
     }
     if (boards.size === rows.length && rows.every((row) => boards.get(row.boardId) === row)) return;
     boards = new Map(rows.map((row) => [row.boardId, row]));
+    for (const id of lastKnown.keys()) {
+      if (!boards.has(id) && !members.has(id) && connections.requestedBoard !== id)
+        lastKnown.delete(id);
+    }
+    const selected = connections.requestedBoard;
+    const nextSensor = selected ? validSensor(boards.get(selected)?.wire.SENSOR_ID) : undefined;
+    if (nextSensor !== undefined) {
+      const replaced = sensorId !== undefined && sensorId !== nextSensor;
+      sensorId = nextSensor;
+      if (replaced) {
+        cancelCommands();
+        telemetry.dispatch({ type: "reset" });
+        schedulePublication();
+        // Invalidate in-flight frames, even for devices that omit SENSOR_ID.
+        recovering = false;
+        live.stop();
+        live.start(navigator.onLine);
+      }
+    }
     scheduleExpiry(now);
     notify();
   }
@@ -131,8 +265,7 @@ export function createSocketSession(
     window.clearTimeout(expiry);
     let next = Infinity;
     for (const row of boards.values()) {
-      if (row.fresh && epochMs(row.serverReceivedTimestamp))
-        next = Math.min(next, row.serverReceivedTimestamp + freshnessMs);
+      if (row.fresh && epochMs(row.receivedAt)) next = Math.min(next, row.receivedAt + offlineMs);
     }
     if (next !== Infinity)
       expiry = window.setTimeout(expire, Math.min(2147483647, Math.max(1, next - now)));
@@ -142,11 +275,7 @@ export function createSocketSession(
     const now = Date.now();
     let changed: Map<string, BoardInfo> | undefined;
     for (const [id, row] of boards) {
-      if (
-        row.fresh &&
-        epochMs(row.serverReceivedTimestamp) &&
-        now - row.serverReceivedTimestamp >= freshnessMs
-      ) {
+      if (row.fresh && epochMs(row.receivedAt) && now - row.receivedAt >= offlineMs) {
         changed ??= new Map(boards);
         changed.set(id, { ...row, fresh: false });
       }
@@ -158,9 +287,8 @@ export function createSocketSession(
 
   function restorePolling() {
     window.clearInterval(poll);
-    if (connections.connectivity.phase !== "open" || !ids.length) return;
-    if (connectivity.send(ids))
-      poll = window.setInterval(() => connectivity.send(ids), config.api.pollingMs);
+    if (connections.connectivity.phase !== "open") return;
+    if (connectivity.send([])) poll = window.setInterval(() => connectivity.send([]), pollMs);
   }
   const connectivity = createSocketChannel({
     sessionUUID,
@@ -177,8 +305,13 @@ export function createSocketSession(
 
   function subscribeBoard() {
     const id = connections.requestedBoard;
-    if (id && id !== connections.subscribedBoard && live.send({ boardId: id })) {
-      connections = { ...connections, subscribedBoard: id };
+    if (id && id !== connections.sentBoardId && live.send({ boardId: id })) {
+      connections = {
+        ...connections,
+        sentBoardId: id,
+        recovery: connections.recovery + Number(recovering),
+      };
+      recovering = false;
     }
   }
   const live = createSocketChannel({
@@ -187,26 +320,36 @@ export function createSocketSession(
     retry,
     channel: "live",
     onState(state) {
-      if (connections.subscribedBoard !== null) telemetry.dispatch({ type: "resetPending" });
-      connections = { ...connections, live: state, subscribedBoard: null };
+      if (connections.sentBoardId !== null) {
+        recovering = true;
+        telemetry.dispatch({ type: "flush" });
+      }
+      connections = { ...connections, live: state, sentBoardId: null };
       if (state.phase === "open") subscribeBoard();
       notify();
     },
     onMessage(wire) {
       if (wire.propNames) {
-        if (connections.subscribedBoard !== null && wire.BOARD_ID === connections.subscribedBoard)
+        if (connections.sentBoardId !== null && wire.BOARD_ID === connections.sentBoardId) {
+          if (!acceptsLiveSource(wire)) return;
+          sensorId ??= validSensor(wire.SENSOR_ID);
           dispatch({ type: "live", wire, generation: telemetry.state.generation });
+        }
       } else if (record(wire.alert) && wire.alert.prop) {
+        highlight(wire.alert);
         for (const listener of alertListeners) listener(wire.alert);
       }
     },
   });
   function selectBoard(id: string | null) {
     if (disposed || connections.requestedBoard === id || (id !== null && !boardId(id))) return;
-    const wasSubscribed = connections.subscribedBoard !== null;
+    recovering = false;
+    const wasSubscribed = connections.sentBoardId !== null;
     cancelCommands();
-    connections = { ...connections, requestedBoard: id, subscribedBoard: null };
+    connections = { ...connections, requestedBoard: id, sentBoardId: null };
     telemetry.dispatch({ type: "select", selection: id === null ? null : { boardId: id } });
+    sensorId = id ? validSensor(boards.get(id)?.wire.SENSOR_ID) : undefined;
+    schedulePublication();
     if (id === null && wasSubscribed) {
       // No unsubscribe frame is defined. End the subscription and restore the alert channel.
       live.stop();
@@ -218,6 +361,7 @@ export function createSocketSession(
   function resume() {
     if (disposed) return;
     expire();
+    dispatch({ type: "tick" });
     connectivity.resume(navigator.onLine);
     live.resume(navigator.onLine);
   }
@@ -253,27 +397,22 @@ export function createSocketSession(
       });
     },
     lastReport: (id: string) => lastKnown.get(id)?.wire,
-    // An authoritative removal supersedes socket discovery for this session.
-    rememberListedBoards(stations: readonly { id: string }[]) {
-      for (const station of stations) listed.add(station.id);
-    },
-    wasListed: (id: string) => listed.has(id),
-    setPollingBoards(next: readonly string[]) {
+    // Directory membership gates commands only. Discovery always uses the full snapshot.
+    setMembers(ids: readonly string[]) {
       if (disposed) return;
-      const valid = next.filter(boardId);
-      if (valid.length === ids.length && valid.every((id, i) => id === ids[i])) return;
-      ids = valid;
-      if (pending && connections.requestedBoard && !canCommand(connections.requestedBoard))
-        cancelCommands();
-      restorePolling();
+      const next = new Set(ids.filter(boardId));
+      if (next.size === members.size && [...next].every((id) => members.has(id))) return;
+      members = next;
       notify();
     },
+    subscribeMetrics,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
+    hasAlert: (id: string, prop: string) => highlights.has(highlightKey(id, prop)),
     onAlert(listener: AlertListener) {
       alertListeners.add(listener);
       return () => {
@@ -284,23 +423,37 @@ export function createSocketSession(
     getBoards: () => boards,
     getTelemetry: () => telemetry.state,
     read: telemetry.read,
-    getRules: () => preferences.rules,
-    readPoints: telemetry.readPoints,
+    coverage: telemetry.coverage,
+    diagnostics: telemetry.diagnostics,
+    wavelength: telemetry.wavelength,
+    readPoints(id: string, p: Property) {
+      if (continuation !== undefined && telemetry.state.selection?.boardId === id) {
+        const prior = metrics.get(p);
+        if (prior) return prior.points;
+      }
+      return telemetry.readPoints(id, p);
+    },
     dispatch(action: ConsumerAction) {
       if (!disposed) dispatch(action);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      cancelReplay();
       cancelCommands();
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);
       window.removeEventListener("pageshow", resume);
       document.removeEventListener("visibilitychange", visibility);
+      window.clearInterval(publication);
+      telemetry.dispatch({ type: "select", selection: null });
       window.clearTimeout(expiry);
       listeners.clear();
+      metrics.clear();
       alertListeners.clear();
-      ids = [];
+      for (const timer of highlights.values()) window.clearTimeout(timer);
+      highlights.clear();
+      members.clear();
       connections = { ...connections, requestedBoard: null };
       connectivity.stop();
       live.stop();

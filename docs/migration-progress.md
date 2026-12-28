@@ -1,5 +1,120 @@
 # Migration checkpoint
 
+## Phase 7.13 • Owner presentation decisions and pause
+
+Verified clean phase7-reconstruction at d220935 against the destination remote. Completed [D49–D50](decisions.md) for both variants. See [TEMP weighting, Q19 thresholds, Q20 expiry and Q21 stabilization](architecture/presentation.md) and the [A6 controls and branch review](performance/phase7-13.md). Grid and full defaults are 30 and 90 slots respectively. No full-chart consumer was built.
+
+- Node 26.15.1 TypeScript and ESLint passed. Formatted changed TypeScript and benchmark files. The first focused pass covered 87/87 tests across temperature, presentation, tiles, averaging, processing, state and sessions. After further configuration, signed geometry and backfill checks, 78/78 passed across presentation, tiles, state, sessions, replay, chart history and live chart data. The runs overlap. Both default-brand production builds and their intercepted Chrome tile workflows passed with two Vitest workers, one Chrome worker and 60000/120000 ms deadlines respectively. No failed assertions. Reused A6 evidence for unchanged branding and unrelated features.
+- Eight local Chrome crops and a benchmark grid are in ignored review/phase7-13. Reviewed dense and sparse positioning and both themes. Matched final burst had 30 TEMP bars and 61 commits. The static 32-frame Paint passes dropped from 84/105 to 17/11 ms against the A6 rerun. Host variability and remaining frame delays limit conclusions.
+- Recommended for development merge review. Confirm Q25 population metadata and historical overlap. Review provisional gap timings and visual results. Keep performance qualification separate. No live backend, hardware, reference changes, extended soak, M17–M20 or main merge. Pause after pushing this checkpoint.
+
+## Phase 7.12 • A6 checkpoint and pause
+
+Completed A6 on phase7-reconstruction following A5 at 5e5147a. See [D48](decisions.md) and the [reconstruction comparison and separate soak command](performance/a6-comparison.md). Removed obsolete history carry and placeholder transformations, consolidated unit steps and periods, eliminated per-mean queue slices and added cancellable preparation of subscribed projections. Tests retain the gap boundary checks and cover cancellation and publication of complete vectors.
+
+- Node 26.15.1 TypeScript, ESLint and Prettier passed. Vitest passed 166/166 NTU and 166/166 ABS with two workers and a 60000 ms test timeout. All four production builds passed. Chrome 159.0.8154.113 passed 5/5 for each combination of NTU and ABS with default and Renolit branding, 20/20 total with one worker and a 120000 ms timeout.
+- Integrated A1–A5 coverage included discovery, hierarchy, polling and recovery, Board and Sensor changes, delayed publication, history continuity, missing coverage, cache expiry and cancellation, period and mode transitions, averaging, units, hidden inputs, gap rendering, axes and independent optical expiry. Synthetic inputs, intercepted HTTP and mocked sockets only. Live backend and hardware tests excluded.
+- Ran processing, history, matched replay, Chrome production and profiling controls, isolated bar paint, cache expiry and four accelerated memory turnovers. Identical projected outputs on matched replay. Standard replay p95 was 18.09 ms. Adjacent A4 and A6 burst frame spacing both measured 17.1 ms p95. Earlier A4 stalls did not reproduce consistently. Fourth-cycle Node heap was 72.56 MB. Browser recovery heap remained above A2. Dense paint, cumulative vector copies and synchronous work outside the replay slices remain costs.
+- Ready for branch review. Before merge review the seven local review/a5 captures, Q19–Q21 and historical TEMP density. Confirm endpoint and aggregate assumptions when evidence is available. Target-host qualification and extended soak remain separate. M18 can use the shared primitives once authorized. No merge, soak or M17–M20 work. Pause here.
+
+## Phase 7.12 • A5
+
+Verified clean phase7-reconstruction at fbbedbe matching origin. Completed [A5](architecture/a5-presentation.md) including reusable coordinates, gap styling, scale stabilization, optical age and TEMP review. The sandbox Git ownership check on the reference required the documented process-only path exception. Verified rewrite-reference 074105b with read-only Git. No legacy execution.
+
+Node 26.15.1 TypeScript, lint, formatting, 68/68 focused tests and the intercepted NTU Chrome tile workflow passed after correcting an unused test parameter. Reviewed the history capture and corrected overlapping labels. Recaptured review/a5 for 1920×1080 and 1366×768. Recorded the corrected controlled rendering experiment and provisional decisions in A5. No hardware or live backend. A6 follows independently.
+
+## Phase 7.11 • A4 checkpoint and pause
+
+On phase7-reconstruction after **4e03323** (A3). Completed [demand-driven computation and subscriptions](architecture/a4-demand.md) with [comparisons to Phase 7.7 and A2](performance/a4-comparison.md). See D46 for the implementation choices. The live channel still admits hidden inputs. Preserve group cuts and optical holds, project selected metrics, isolate per-metric settings and reuse stable chart geometry.
+
+- Node 26.15.1 TypeScript, ESLint and Prettier passed. All 148 NTU tests passed with two workers and a 60000 ms test deadline. Focused Absorbance registry, tiles and chart data passed 24/24. Default NTU production Chrome passed 5/5 with one worker, intercepted HTTP and sockets and a 120000 ms deadline. No timeout configuration changes.
+- During integration TypeScript caught an unknown spy receiver in the demand test. Narrowed it explicitly. Chrome initially passed 4/5 because switching between equivalent static tile views retried missing metrics. Restored shared query identity and retained the exact request assertions. The full rerun passed. The grid test compares cubic control coordinates across redraw strategies. Incremental snapshots match retained groups through clipping, late input and unit changes.
+- Ran the Node 24.11.0 processing, four-turnover exposed-GC memory and short Chrome workloads locally. Demand reduces projection counts. Grid scripting improved in the measured burst. Worst-case synchronous rebuilds, full-vector copies, dense rendering costs and variable host load remain concerns. No target machine qualification or long soak.
+- Ready for A5 review and authorization. Check gap styles, signed and constant ranges, optical persistence and Q20. Confirm historical endpoint inclusion and aggregate overlap support. No A5, A6, M17–M20, exhaustive brand matrix, live backend or hardware work. No merge to main.
+
+## Phase 7.11 • A3
+
+Verified clean phase7-reconstruction at 51192d2 matching origin. Implemented [historical reconciliation, cache ownership and measurements](architecture/a3-history.md) under D43–D45. Updated AGENTS risk-based validation. Preserved A2 live source safeguards and the original request fields. Changed Board history continuity including backfill, per-metric reuse, idle release and partial time geometry.
+
+Node 26.15.1 TypeScript, lint, Prettier and 64/64 focused tests passed. Default NTU intercepted Chrome passed 2/2 including offline history and live return. The first tiles run expected a redundant sixth request. Updated the assertion to the exact five Board reads after confirming the pH subset cache hit. Node 24.11.0 historical measurements include 2501 rows per metric, shared reads and idle expiry. Shared brands and exhaustive validation deferred. No live backend, hardware or soak. A4 next on this branch. Endpoint inclusion, aggregate support, selection-to-socket gaps and Q20 remain open.
+
+## Phase 7.10 • A2 checkpoint and pause
+
+Remained on phase7-reconstruction from the verified clean 85712f1 checkpoint. **865eab9** defines the build policy and time queue. Completed [A2 retention and replay](architecture/a2-retention.md) and recorded the [Phase 7.7 comparison](performance/a2-comparison.md).
+
+- D41 resolves Q27. Continuous PC time minus 3000 ms by default or freeze on device measurements. All six periods, independent deviceTime and receivedAt, queued early readings, quiet publication, inactive expiry, bounded raw inputs, compact shared messages, provisional means and independent 180 s wavelength slots. The existing live grid uses UT64 positions and reuses paths between data changes. Static chart geometry is unchanged.
+- Kept A1 polling independent. Board selections and confirmed Sensor replacements invalidate older generations. Explicitly mismatched valid sensor IDs are rejected in live frames and live backfill. Unlabeled history remains unverified. Live history and raw queues are separate. A3 can use per-metric extents and missing prefixes, subject to Q13. A2 does not infer full coverage.
+- Validation on local Node 26.15.1 included npm run check (TypeScript, ESLint, Prettier and NTU), the Absorbance suite, four production builds and intercepted Chrome tests across NTU/ABS and default/Renolit (5/5 each). The independent reference verifies values and exact contributor populations. A deterministic four-cycle 64/s turnover case exercises 460800 messages.
+- During integration fixed strict optional property types, Vite config formatting and a stale Chrome pH fixture outside the delayed interval. One ABS run observed React's subscription state before the update (132/133). Kept immediate session assertions and awaited the React snapshot. The latest default NTU run passed 130/133 with three UI tests timing out after five seconds (foundation, settings and tiles). Both full suites then passed 133/133 each using two workers and a 60000 ms per-test timeout on the command line. No project timeout changes.
+- Repeated the Node 24.11.0 processing, exposed-GC memory and short Chrome workloads. Four-turnover counts stabilized, per-mean contributor arrays were eliminated and quiet release was observed. Grid script, vector rebuilds, scheduled stream checks and synchronous replay remain performance concerns. No low-power target qualification. No multi-hour soak, hardware operations, live backend, reference execution, package changes, merge or new endpoint.
+- Paused for authorization before A3. Resolve historical clock and inclusion rules, resolution and overlap semantics, Sensor attribution and cache lifetime. Confirm Q20 age clock and review forward-skew and conflict handling. Demand work, visualization policies and later features remain deferred. No A3–A6 or M17–M20 implementation.
+
+## Phase 7.10 • A2 clock and queue foundations
+
+Verified clean phase7-reconstruction at 85712f1 tracking origin. D41 resolves Q27 and D42 records A2 boundaries. Added build policy, pure window calculation and chronological queue. TypeScript and 26/26 targeted profile and window tests passed with local Node 26.15.1. Pre-change Node 24.11.0 processing and memory workloads reproduced the 7.7 logical counts. Runtime integration, both full suites, Chrome and comparisons remain for the next checkpoint. No hardware or live backend.
+
+## 2026-12-27 • Phase 7.9 A1 checkpoint and pause
+
+On phase7-reconstruction after **ca6ae7d** (A0). Completed the authorized A1 corrections to M11/M12. See [current behavior](architecture.md#a1-connectivity-and-station-tree), [build overrides](build-variants.md#destination-profiles) and [remaining names](design/naming-review.md#phase-79-status).
+
+- Immediate [] on every connectivity open, one configurable 10 s interval, independent selected live subscription and 120 s default ts expiry. Full offline discovery, separate insertion, command revocation and history access. Removed the ID poll and seven-day discovery cutoff. No active destination getAllAccounts usage existed. Added Chrome request checks. No other operation retired.
+- Validated assetHierarchy, canonical parentPlaceId, real root and exact getMyBoards membership. Invalid refresh preserves the last good display. Pending Q15/Q18, require validated membership for commands and keep snapshot-only stations viewable. No Place editor or writes added.
+- Node 26.15.1. Initial NTU Chrome settings test rejected the newly required poll (4/5). Initial unit run matched both filter and status labels (119/120). Corrected these assertions. Final npm run check passed TypeScript, ESLint, Prettier and 120/120 NTU tests. APP_VARIANT=Absorbance passed 120/120. npm run test:e2e with one worker built NTU and ABS with default and Renolit branding. All four builds passed and Chrome passed 5/5 each, including recovery, tree, settings, tiles and offline historical requests. Intercepted HTTP and mocked sockets only. Whitespace and change scope reviewed.
+- Hardware skipped. No live backend, reference execution, dependency changes or new profiling measurements. Updated only the browser benchmark hierarchy fixture for real root compatibility. No performance claims.
+- Pause here. A2 can start with synthetic replay fixtures for all six periods when authorized. Q13/Q27 clock reset, anchor and query boundaries need confirmation. A3 requires backend coverage and resolution evidence. A4 depends on validated replay, demand and dependency cases. Q19 thresholds, Q20 age clock, Q21 contraction details, Q22 units and Q23/Q24 feature work remain deferred. No A2–A6 or M17–M20 implementation or merge.
+
+## 2026-12-27 • Phase 7.9 A0
+
+Verified clean phase7-architecture 460ece1 and branched phase7-reconstruction. Recorded D39–D40 under D38 and [owner decisions](architecture/requirements.md#decision-register-for-review). Checked documentation scope and whitespace. No runtime changes or hardware tests for A0. Next is A1 only. Clock anchoring, historical coverage evidence and gap thresholds remain open.
+
+## 2026-12-27 • Phase 7.8 architecture review and pause
+
+Created phase7-architecture from clean phase7-profiling 69d628f. Completed the design and documentation assignment. D38 records the owner's independent reconstruction principle. P04 remains under review. Start with [requirements](architecture/requirements.md), [alternatives](architecture/alternatives.md) and [recommended design](architecture/recommended-design.md). See also [ownership](architecture/data-ownership.md), [module boundaries](architecture/module-structure.md), [performance targets](architecture/performance-targets.md) and [checkpoint plan](architecture/reconstruction-plan.md).
+
+- Proposed bounded local replay and demand-based presentation. Exact recalculation for opaque historical aggregates remains unresolved under Q13/Q25. Q18–Q24 retain their prior status. No Q26/Q27 text was found in the checkpoint. Obtain owner wording and review before implementing significant decisions.
+- Documentation-only validation covers links, table structure, numerical examples, required artifacts, whitespace and change scope. Prior measurements reused. No performance gains claimed. No application tests, builds, profiling, dependency changes, live services or reference execution. Hardware skipped separately. No production changes, M17–M20 work or merge.
+- Paused for owner review. A0–A6 are future proposals only. No implementation assignment has been granted.
+
+## 2026-12-27 • Phase 7.7 runtime baseline and pause
+
+Created phase7-profiling from clean phase7-design c786c7d. Completed A–H within [workload limits](performance/workload-definition.md). Added four npm commands and test-only Node and Chrome runners. See [runtime](performance/runtime-baseline.md), [retention](performance/memory-baseline.md) and [requirements gaps](performance/requirements-gaps.md). NTU/default only, synthetic optical inputs. No production code, dependency or contract changes.
+
+- Four accelerated 30 min turnovers at 64/s reached stable logical counts. Long-window unit rebuild median 10.30 ms. Grid had more script and layout time than compact at the same burst rate. Confirmed partial history stretched across the entire EC plot, retained prior averaging output, hidden projections and a quiet pending tail. Q19, Q20, Q21 and Q25 remain relevant.
+- CIM unavailable, recorded host via Node os. Corrected runner import resolution, console lint and a formatting check during edits. Node 24 npm run check passed types, lint and formatting but six Vitest worker starts timed out after 92 passes. Local Node 26.15.1 npm test passed all 116. npm consumed the attempted maxWorkers option, normal Vitest concurrency remained. npm run test:e2e production build passed, two Chrome tests passed and three exceeded 30 s under five workers. Console color warning only during startup.
+- Serial rerun on the same production build passed all five Chrome tests with --workers=1 --timeout=120000. Individual tests took 7.5–20.1 s. No repository timeout changes. Documentation link and table checks passed. Git line ending normalization warning on this file.
+- No extended soak, target i5, real backend, reference execution or hardware trials. Hardware skipped separately. No M17–M20, fixes, optimization or merge. Next work after authorization should verify target-host performance and resolve the documented correctness and policy gaps.
+
+## 2026-12-24 • Phase 7.6 domain design and API audit, checkpoint and pause
+
+Created phase7-design at clean phase7 fd51e2a (origin/phase7 locally matched, following 811c874 and M16 e985894). Read-only rewrite-reference 074105b unchanged. Completed the documentation assignment, sections 1–18. See D30–D37, [glossary and hierarchy](design/domain-glossary.md), [naming](design/naming-review.md), [API review](design/api-review.md), [gaps and cycles](design/gap-handling.md), [autoscaling](design/autoscaling.md), [units](design/units.md), [SoftParams](design/soft-parameters.md), [configuration](design/system-configuration.md), [owner choices](design/owner-decisions.md) and [backend register](backend-todos.md). Reused Phase 7.5 evidence.
+
+- M11/M12 still require [] every 10 s independent of membership, complete discovery and a real root with canonical parentPlaceId. Retain getMyBoards. Only getAllAccounts is approved for later removal from active operation. Q15 polling resolved. Q18–Q25 added. B01 blocks switching to places. No server or hardware assumptions verified by execution.
+- Later changes must address full-window recalculation, time positioning, gap isolation, cyclic age, stale extrema and alert unit ambiguity. The earlier 180 s retention floor does not demonstrate per-wavelength persistence. No naming or implementation changes. M17–M20 remain unstarted.
+- Static checks compared 71 distinct literal reference HTTP paths including comments and six destination literals with the inventory, plus separate configured history, socket and dormant SSE review. Checked local links and anchors, table widths, cited source basenames, decision IDs, all 25 question IDs and 22 outstanding/deferred entries. Initial source scan misread dotted test filenames and a proposed module. Corrected and reran. Git whitespace check passed with line-ending normalization warning. Branch creation initially hit a protected Git lock and succeeded with the scoped Git switch.
+- Documentation only. Application tests, builds, browser runs, profiling, installations and live API operations skipped by scope. Hardware separately skipped. No merge. Next eligible work requires a new assignment. Ready to baseline the current destination with sanitized replay under [profiling requirements](performance/profiling-requirements.md). Resolve design questions before relying on new semantics or implementing optimizations.
+
+## 2026-12-24 • Phase 7.5 telemetry audit and pause
+
+[Audit overview](performance/data-flow-overview.md) compares reference 074105b with phase7 e985894 through M16. Ten documents cover L001–L200 and D001–D120, seven synthetic traces, ownership, rendering, debt classifications, static cost estimates and outstanding profiling needs. Stage counts include conditional and diagnostic work. No optimization or design decision was made.
+
+- Verified inventory IDs, table widths, source paths and line bounds across 134 files, plus local document targets. Existing Phase 7 measurements are cited with their limits. No new tests, runtime profiling, reference execution, backend or hardware runs.
+- Q01, Q04, Q05, Q09, Q11, Q13–Q17 remain relevant. In particular, history range clocks, resets, asynchronous channel alignment and array display still need domain evidence. No changes to application code, contracts or dependencies. M18, M17, M19 and M20 remain unstarted. Paused on phase7 without merge or push.
+
+## 2026-12-24 • Phase 7 M16 checkpoint and pause
+
+M15 01d348c and M16 implemented on phase7. D29 records compact order, lock states, spectrum placement and interaction differences. Shared Tile components, number formatting, tick indices, formatted history reuse and fixtures are available for future charts. Separated shared CSS after screenshot review found compact type and subtitle overrides losing precedence. Exclude null gap coordinates from the SVG paths.
+
+- Node 26.15.1 npm run check passed strict types, ESLint, Prettier and 116 NTU tests. ABS/Renolit passed 116. Unchanged three-worker isolation, no termination warnings in sequential suites. jsdom took 71% and 74% of tracked time. Playwright reported a NO_COLOR/FORCE_COLOR console setting warning only.
+- All four production builds passed five intercepted Chrome tests each, including npm run test:e2e on NTU/default. Checked width at 1366×768. Verified 6 ignored PNGs under review/m15 and 5 under review/m16 at 1920×1080. Inspected representative screens. No original runtime captures available for parity checks. Q10 includes SVG geometry, typography, native selectors and date-time inputs.
+- One local NTU jsdom run of 100 TEMP updates on a rolling 31-point fixture took 134 ms grid and 21 ms compact. Each rendered exactly 100 changed readings and zero unrelated readings. These are component timings, not browser frame rates. Chrome used one live backfill through 110 multi-property frames, navigation, resizing and unit change. Static pH and grid added two queries, compact added none. Switching board, querying its pH and returning live brought the total to six. No unexpected traffic.
+- No live backend, legacy suite or hardware runs. Hardware skipped. Q17 remains open along with Q13 range clock, Q16 preferences and Q05 controller evidence. Spectrum plot bodies, model panel, offset actions and alert management remain deferred. Q04 unchanged. Ready for M18 then M17. Neither started. No merge or push.
+
+## 2026-12-24 • Phase 7 M15
+
+Created phase7 from clean main 4347c7f containing 28c3a42, already tracked at origin/phase6. Read-only rewrite-reference 074105b. Implemented grid, TEMP buckets and bars, scalar area plots, statistics, indicators, unit precision, property alerts and tab navigation. ABS spectrum slots accept latest points. Chart bodies, model panel and offset operations remain M20–M22. No controller branch in these tiles. See D28 and Q17.
+
+Node 26.15.1 npm run check passed types, lint, formatting and 115 NTU tests. Intercepted Chrome tile test passed both default builds after correcting the history switch selector, duplicate aside spacing and clipped statistics ticks. 100 TEMP updates rendered 100 TEMP readings and zero others. 110 two-property frames, unit and tab changes used one backfill. Ignored review/m15 at 1920×1080. SVG geometry and text metrics need Q10 runtime comparison. No live services or legacy tests. Hardware skipped. Next M16.
+
 ## 2026-12-23 • Phase 6 checkpoint and pause
 
 M14 implementation 1dc2685 on phase6. Isolated ABS/Renolit rerun passed 111/111 without worker warnings. All four NTU/ABS × default/Renolit production builds passed four intercepted Chrome tests each. Confirmed 36 ignored 1920×1080 PNGs under review/m14 and inspected representative NTU and ABS states. No original runtime comparison, live backend, legacy tests or hardware. Hardware skipped separately.

@@ -44,7 +44,7 @@ it("routes only the plural live envelope, once per applicable property", () => {
   for (const point of points)
     expect(point).toMatchObject({
       timestamp: t,
-      sample: { boardId: "000A", serverReceivedTimestamp: t + 476, wire },
+      sample: { boardId: "000A", receivedAt: t + 476, wire },
     });
   expect(liveSamples({ ...wire, BOARD_ID: 1 })).toEqual([]);
   expect(liveSamples({ ...wire, propNames: undefined })).toEqual([]);
@@ -84,12 +84,12 @@ it("uses the XHR key even when a shared payload contains more measurements", () 
   const point = formatTelemetry(streams.get("FLW")![0]!);
   expect(point.values).toEqual({ FLW_ORIGINAL: 4 });
   expect(point.sample.wire).toEqual(row);
-  expect(point.sample.serverReceivedTimestamp).toBeUndefined();
+  expect(point.sample.receivedAt).toBeUndefined();
 });
 it("ignores changing or absent legacy metadata for batching and chart time", () => {
   const preferences = averagingPreferences();
   function replay(extra: Record<string, unknown>[]) {
-    const store = createTelemetryStore({ preferences, periodMs: 101000, retentionScope: "board" });
+    const store = createTelemetryStore({ preferences, periodMs: 101000, now: () => t + 4000 });
     const { generation } = store.dispatch({ type: "select", selection: board });
     for (const [i, offset] of [0, 50, 30, 101].entries()) {
       store.dispatch({
@@ -98,9 +98,10 @@ it("ignores changing or absent legacy metadata for batching and chart time", () 
         wire: { ...flow, ...extra[i], UT64: t + offset, ts: t + 400 - i, FLW_MEAN: i },
       });
     }
+    store.dispatch({ type: "flush" });
     const result = store.read(board, "FLW");
     return {
-      times: result.raw.map((r) => [r.deviceTimestamp, r.serverReceivedTimestamp]),
+      times: result.raw.map((r) => [r.deviceTime, r.receivedAt]),
       values: result.display.map((d) => d.point.values),
       timestamps: result.display.map((d) => d.point.timestamp),
     };
@@ -110,10 +111,11 @@ it("ignores changing or absent legacy metadata for batching and chart time", () 
   expect(baseline.times).toEqual([
     [t + 101, t + 397],
     [t + 50, t + 399],
+    [t + 30, t + 398],
     [t, t + 400],
   ]);
   expect(baseline.timestamps).toEqual([t + 101]);
-  expect(baseline.values[0]?.FLW).toBe(4 / 3);
+  expect(baseline.values[0]?.FLW).toBe(1.5);
   preferences.dispose();
 });
 it("keeps freshness independent from device time, board status and insertion", () => {
@@ -149,7 +151,7 @@ it("keeps freshness independent from device time, board status and insertion", (
     boardId: "000A",
     sensorConnected: false,
     boardStatus: 0,
-    serverReceivedTimestamp: t - 119999,
+    receivedAt: t - 119999,
   });
   expect(result[1]?.wire.UT64).toBe(t);
   expect(connectivityRows({ boardInfo: {} }, t)).toEqual([]);

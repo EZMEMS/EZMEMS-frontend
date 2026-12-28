@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useReducer, type PropsWithChildren } from "react";
 import { useAuth, type Auth } from "./context/AuthContext";
-import { deviceMgmtSvc, type SensorTypes } from "./svc/deviceMgmt";
+import { boardApi, type SensorTypes } from "./svc/boardApi";
 import { userMgmtSvc } from "./svc/userMgmt";
 import { ApiError } from "./svc/general";
 
@@ -66,7 +66,7 @@ export function UserContextProvider({ children }: PropsWithChildren) {
         (error) => failed("session", error),
       );
       // The reference omits the token argument on this first lookup.
-      void deviceMgmtSvc.getSensorTypes(undefined, signal).then(
+      void boardApi.getSensorTypes(undefined, signal).then(
         (payload) => {
           if (!signal.aborted) dispatch({ type: "updateSensorTypes", payload });
         },

@@ -1,0 +1,95 @@
+.compact-view {
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(2, 14.815vh) repeat(2, 17.407vh);
+  &:has(.compact-spectrum) {
+    grid-template-rows: repeat(4, 1fr);
+  }
+  li {
+    grid-column: span 4;
+    padding: 0.741vh 1.6rem;
+    background: linear-gradient(165.18deg, #fafbfeab -0.26%, #ffffffab 99.21%), white;
+    box-shadow:
+      0 0.18vh min(2rem, 1.85vh) #00000017,
+      0 0.09vh min(0.4rem, 0.37vh) #00000008;
+  }
+  :root[data-theme="dark"] & li {
+    --blur: #0000004d;
+    background: linear-gradient(165.18deg, #1e212cab -0.26%, #121212ab 99.21%);
+  }
+  [data-param="TEMP"],
+  [data-param="EC"] {
+    grid-column: span 3;
+  }
+  [data-param="PRS"],
+  [data-param="FLW"],
+  [data-param="PH"],
+  .compact-spectrum {
+    grid-column: span 6;
+  }
+  .compact-spectrum {
+    grid-row: span 2;
+    display: flex;
+    flex-direction: column;
+  }
+  header:not(.spectrum-title) {
+    padding-block: 0.556vh;
+    gap: 1rem;
+    h3 {
+      margin-right: auto;
+      color: var(--text-primary);
+      line-height: 1.333;
+    }
+    button {
+      display: flex;
+    }
+  }
+  .tab-btn {
+    width: min(3.6rem, 3.333vh);
+    height: min(3.6rem, 3.333vh);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 20%, transparent);
+    color: var(--ink);
+    svg {
+      width: min(2rem, 1.852vh);
+      height: min(2rem, 1.852vh);
+      stroke: currentColor;
+    }
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+  .subtitle {
+    color: var(--muted);
+  }
+  .reading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .reading:not(:has(.statistics)) {
+    margin-top: 1.11vh;
+  }
+  .measure {
+    color: var(--ink);
+    font-size: min(2.8rem, 2.593vh);
+    line-height: 1;
+    font-weight: 500;
+  }
+  .measure span {
+    font-weight: 600;
+    font-size: min(5.2rem, 4.815vh);
+    line-height: 1.14;
+  }
+  .statistics {
+    padding: 0;
+    width: 53.6%;
+    letter-spacing: 0;
+  }
+  .lock {
+    padding-block: 0.741vh;
+  }
+  .lock > svg {
+    width: min(6rem, 5.556vh);
+  }
+}

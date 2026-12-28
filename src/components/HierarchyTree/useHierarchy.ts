@@ -1,22 +1,28 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { deviceMgmtSvc } from "../../svc/deviceMgmt";
-import { sensorGroupMgmtSvc, type Hierarchy, type Station } from "../../svc/sensorGroupMgmt";
-import { epochMs } from "../../utils/telemetryRows";
-import { useBoardsConnectivity, useSocketSession, useConnections } from "../WSMgr";
+import { useAuth, type Auth } from "../../context/AuthContext";
+import { boardApi, type Station } from "../../svc/boardApi";
+import { placeApi } from "../../svc/placeApi";
+import { buildTree, type PlaceNode } from "../../utils/hierarchy";
+import { useBoardReports, useSocketSession, useConnections } from "../WSMgr";
 
-const week = 7 * 24 * 60 * 60 * 1000;
+interface Directory {
+  auth: Auth;
+  root: PlaceNode | null;
+  members: Set<string>;
+  valid: boolean;
+}
+
 export function useHierarchy() {
   const auth = useAuth();
   const location = useLocation();
   const session = useSocketSession();
-  const boards = useBoardsConnectivity();
-  const connections = useConnections();
-  const [loaded, setLoaded] = useState<{ auth: typeof auth; data: Hierarchy | null }>();
+  const boards = useBoardReports();
+  const selectedBoard = useConnections()?.requestedBoard;
+  const [loaded, setLoaded] = useState<Directory>();
   const [localSelection, setLocalSelection] = useState<string | null>(null);
-  const [extra, setExtra] = useState<Station[]>([]);
-  const data = loaded?.auth === auth ? loaded.data : undefined;
+  const directory = loaded?.auth === auth ? loaded : undefined;
+  const selected = selectedBoard ?? localSelection;
 
   useEffect(() => {
     if (!auth.isAuthenticated) return;
@@ -25,49 +31,45 @@ export function useHierarchy() {
     async function load() {
       const token = await auth.getAccessTokenSilently(signal);
       if (signal.aborted) return;
-      const [assets, stations] = await Promise.all([
-        sensorGroupMgmtSvc.loadHierarchyById(token, signal),
-        deviceMgmtSvc.getMyBoards(token, signal),
+      const [places, stations] = await Promise.all([
+        placeApi.list(token, signal),
+        boardApi.list(token, signal),
       ]);
       if (signal.aborted) return;
-      setExtra((previous) =>
-        previous.filter((item) => !stations.some((station) => station.id === item.id)),
-      );
-      setLoaded({ auth, data: { assets, stations } });
+      const root = buildTree(places, stations);
+      setLoaded({ auth, root, members: new Set(stations.map((s) => s.id)), valid: true });
     }
     void load().catch(() => {
       if (!signal.aborted)
-        setLoaded((previous) => (previous?.auth === auth ? previous : { auth, data: null }));
+        setLoaded((previous) =>
+          previous?.auth === auth
+            ? { ...previous, valid: false }
+            : { auth, root: null, members: new Set(), valid: false },
+        );
     });
     return () => controller.abort();
   }, [auth, location.key]);
 
-  const hierarchy = useMemo(
-    () => data && { ...data, stations: [...data.stations, ...extra] },
-    [data, extra],
-  );
-  const ids = useMemo(() => hierarchy?.stations.map((s) => s.id), [hierarchy]);
-  useEffect(() => {
-    if (!data || !session || !boards || !ids) return;
+  useLayoutEffect(() => {
+    session?.setMembers(directory?.valid ? [...directory.members] : []);
+  }, [session, directory]);
 
-    const known = new Set(ids);
-    const discovered: Station[] = [];
-    for (const [id, row] of boards) {
-      const ts = row.serverReceivedTimestamp;
-      if (!known.has(id) && !session.wasListed(id) && epochMs(ts) && Date.now() - ts < week)
-        discovered.push({ id, parentId: "TOP_LEVEL" });
-    }
-    if (discovered.length) setExtra((previous) => [...previous, ...discovered]);
-  }, [boards, ids, session, data]);
+  // A complete snapshot can add stations for viewing, never assign them to a Place.
+  const discovered = useMemo(() => {
+    const extra: Station[] = [];
+    if (boards)
+      for (const id of boards.keys())
+        if (!directory?.members.has(id)) extra.push({ id, placeId: null });
+    return extra;
+  }, [directory, boards]);
 
   useLayoutEffect(() => {
-    if (!ids) return;
-    if (data) session?.rememberListedBoards(data.stations);
-    session?.setPollingBoards(ids);
-    const current = session?.getConnections().requestedBoard ?? localSelection;
-    if (current) session?.selectBoard(ids.includes(current) ? current : null);
-    if (localSelection && (session || !ids.includes(localSelection))) setLocalSelection(null);
-  }, [session, ids, localSelection, data]);
+    if (!selected || !session) return;
+    if (directory?.valid && !directory.members.has(selected) && !boards?.has(selected))
+      session.selectBoard(null);
+    else if (localSelection) session.selectBoard(localSelection);
+    if (localSelection) setLocalSelection(null);
+  }, [session, selected, localSelection, directory, boards]);
 
   const select = useCallback(
     (id: string) => {
@@ -76,6 +78,5 @@ export function useHierarchy() {
     },
     [session],
   );
-  const selected = connections?.requestedBoard ?? localSelection;
-  return { hierarchy, boards, selected, select };
+  return { root: directory?.root, discovered, boards, selected, select };
 }
