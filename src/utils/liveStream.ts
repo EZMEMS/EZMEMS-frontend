@@ -6,7 +6,9 @@ import type { Property } from "./telemetryProperties";
 import type { Timed, Wire } from "./telemetryRows";
 
 interface Group {
-  point: Point;
+  timestamp: number;
+  average: boolean;
+  point: Point | undefined;
   first: number;
   end: number;
   measurements: Wire | undefined;
@@ -18,11 +20,15 @@ export interface Reading {
   receivedAt: unknown;
 }
 
-const groups = () => new TimeQueue<Group>((g) => g.point.timestamp);
+const groups = () => new TimeQueue<Group>((g) => g.timestamp);
 
 export class LiveStream {
   readonly raw = new TimeQueue<Timed>((r) => r.deviceTime);
   display = groups();
+  // Closed groups form a contiguous prefix. Share their projections across
+  // publications, leaving the provisional tail out of this reusable array.
+  private closed: Point[] = [];
+  private clipped = false;
   tail: Group | undefined;
   // Half-open absolute indices. No second pending queue or per-mean sample lists.
   released = 0;
@@ -95,23 +101,41 @@ export class LiveStream {
     }
   }
 
-  private group(first: number, end: number, units: Units, average: boolean): Group {
-    const sample = this.raw.at(end - 1);
-    const measurements = average ? means(this.raw.slice(first, end), this.rule) : undefined;
-    return { first, end, measurements, point: formatTelemetry(sample, units, measurements) };
+  // Track the same cuts while hidden so activation preserves the clipped first
+  // bucket. Computing means and units is deferred until a reader needs the group.
+  private group(first: number, end: number, average: boolean): Group {
+    return {
+      first,
+      end,
+      average,
+      timestamp: this.raw.at(end - 1).deviceTime,
+      measurements: undefined,
+      point: undefined,
+    };
+  }
+  project(group: Group, units: Units) {
+    if (group.point) return group.point;
+    if (group.average)
+      group.measurements ??= means(this.raw.slice(group.first, group.end), this.rule);
+    return (group.point = formatTelemetry(this.raw.at(group.end - 1), units, group.measurements));
+  }
+
+  vector(units: Units) {
+    const { closed, display, tail } = this;
+    if (this.clipped && closed.length) closed[0] = this.project(display.at(display.first), units);
+    this.clipped = false;
+    for (let i = display.first + closed.length; i < display.end; i++)
+      closed.push(this.project(display.at(i), units));
+    if (!tail) return closed.slice();
+    closed.push(this.project(tail, units));
+    const points = closed.slice();
+    closed.pop();
+    return points;
   }
 
   // A closed mean ends at the first sample spanning the configured interval.
   // A quiet incomplete group is replaceable, and never defines the next boundary.
-  advance(
-    now: number,
-    from: number,
-    to: number,
-    period: number,
-    units: Units,
-    rule: Rule,
-    rebuild: boolean,
-  ) {
+  advance(now: number, from: number, to: number, period: number, rule: Rule, rebuild: boolean) {
     if (now >= this.deadline) this.release();
     const q = this.raw;
     const samePolicy = rule === this.rule && period === this.period;
@@ -138,19 +162,27 @@ export class LiveStream {
     if (this.released < q.first) this.released = q.first;
     if (!this.pending) this.deadline = Infinity;
     const policy = batchPolicy(rule, period);
-    if (removed) this.display.trim(from);
+    if (removed) {
+      const first = this.display.first;
+      this.display.trim(from);
+      const count = this.display.first - first;
+      if (count && this.closed.length) this.closed.splice(0, count);
+    }
     const head = this.display.at(this.display.first);
     if (!samePolicy || (this.boundary !== undefined && this.boundary < from))
       this.boundary = undefined;
-    if (samePolicy && head && head.first < q.first) this.boundary = head.point.timestamp;
+    if (samePolicy && head && head.first < q.first) this.boundary = head.timestamp;
     if (reset) {
       this.display = groups();
+      this.closed = [];
       this.start = this.visible = q.first;
       this.tail = undefined;
     } else if (removed) {
       // Recalculate the clipped first group without changing later boundaries.
-      if (head && head.first < q.first)
-        Object.assign(head, this.group(q.first, head.end, units, policy.average));
+      if (head && head.first < q.first) {
+        Object.assign(head, this.group(q.first, head.end, policy.average));
+        this.clipped = true;
+      }
       this.start = Math.max(this.start, q.first);
       this.visible = Math.max(this.visible, q.first);
     }
@@ -162,20 +194,17 @@ export class LiveStream {
         last.deviceTime - q.at(this.start).deviceTime < policy.span
       )
         continue;
-      this.display.push(this.group(this.start, this.visible, units, policy.average));
+      this.display.push(this.group(this.start, this.visible, policy.average));
       this.start = this.visible;
     }
-    this.tail =
-      this.visible > this.start ? this.group(this.start, this.visible, units, true) : undefined;
+    this.tail = this.visible > this.start ? this.group(this.start, this.visible, true) : undefined;
     return true;
   }
 
-  reformat(units: Units) {
-    for (let i = this.display.first; i < this.display.end; i++) {
-      const g = this.display.at(i);
-      g.point = formatTelemetry(g.point.sample, units, g.measurements);
-    }
-    if (this.tail)
-      this.tail.point = formatTelemetry(this.tail.point.sample, units, this.tail.measurements);
+  invalidateUnits() {
+    this.closed = [];
+    for (let i = this.display.first; i < this.display.end; i++)
+      this.display.at(i).point = undefined;
+    if (this.tail) this.tail.point = undefined;
   }
 }

@@ -208,3 +208,23 @@ it.each([0, 1, 2, 17, 2501])(
     cache.clear();
   },
 );
+
+it("keeps unrelated chart vectors stable during static unit switches", async () => {
+  localStorage.setItem("INIT_IS_STATIC", "true");
+  const store = createSettings(),
+    cache = createChartHistory(onPrem);
+  const fetcher = vi.mocked(fetch).mockResolvedValueOnce(response());
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <SettingsContext.Provider value={store}>{children}</SettingsContext.Provider>
+  );
+  const ui = renderHook(() => useChartData("0001", tabs[0]!, cache), { wrapper });
+  await waitFor(() => expect(ui.result.current.data.PRS).toHaveLength(1));
+  const first = ui.result.current.data;
+  act(() => store.selectUnit("TEMP", "°F"));
+  expect(ui.result.current.data.PRS).toBe(first.PRS);
+  expect(ui.result.current.data.TEMP).not.toBe(first.TEMP);
+  expect(ui.result.current.data.TEMP?.[0]!.values.TEMP).toBe(68);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  ui.unmount();
+  cache.clear();
+});

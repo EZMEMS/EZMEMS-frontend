@@ -48,6 +48,10 @@ export const units = {
   T90: ["NTU"],
 } as const;
 export type Units = { [K in keyof typeof units]?: (typeof units)[K][number] };
+export function metricUnit(p: Property, units: Units) {
+  if (p === "ACC" || p === "UV") return undefined;
+  return units[paramByProperty[p] as keyof Units];
+}
 export const initialUnits = Object.fromEntries(
   Object.entries(units).map(([id, list]) => [id, list[0]]),
 ) as Required<Units>;

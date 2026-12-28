@@ -113,7 +113,44 @@ it.each([1, 2, 50])(
     );
     const bars = container.querySelectorAll("rect");
     expect(bars).toHaveLength(n);
+    expect(bars[0]!.parentElement?.getAttribute("transform")).toBe("translate(25 0)");
     expect(Number(bars[n - 1]!.getAttribute("x"))).toBeLessThan(30);
     if (n === 1) expect(container.querySelector("i")?.style.left).toBe("25%");
   },
 );
+
+it("updates the join with the same cubic controls as a full redraw", () => {
+  const base = fixture().data.EC![0]!;
+  const points = Array.from({ length: 100 }, (_, i) => ({
+    ...base,
+    timestamp: 100 + i,
+    values: { EC: i % 9 },
+  }));
+  const tail = (v: number) => {
+    const copy = { ...base, timestamp: 201, values: { EC: v } };
+    delete copy.historical;
+    return copy;
+  };
+  const view = (v: number, split: boolean) => {
+    const data = [...points, tail(v)].map((p) => {
+      if (split && p.historical) return p;
+      const copy = { ...p };
+      delete copy.historical;
+      return copy;
+    });
+    return (
+      <TilePlot points={data} window={{ from: 0, to: 1000 }} interval={0} unit="mS/cm" param="EC" />
+    );
+  };
+  const { container, rerender } = render(view(3, true));
+  const paths = () =>
+    Array.from(container.querySelectorAll("path[stroke]"), (p) => p.getAttribute("d")!);
+  const first = paths();
+  expect(first).toHaveLength(2);
+  rerender(view(7, true));
+  const next = paths();
+  expect(next[0]).toBe(first[0]);
+  expect(next[1]).not.toBe(first[1]);
+  rerender(view(7, false));
+  expect(paths()).toEqual([next[0] + next[1]!.slice(next[1]!.indexOf("C"))]);
+});

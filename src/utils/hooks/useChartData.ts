@@ -1,22 +1,26 @@
 import { defaults } from "../averaging";
-import { useEffect, useMemo, useState } from "react";
-import { useConnections, useSocketSession, useTelemetryState } from "../../components/WSMgr";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useConnections, useSocketSession } from "../../components/WSMgr";
 import { useSetting } from "../../context/SettingsContext";
 import { config } from "../../config";
 import { ApiError } from "../../svc/general";
 import { type ChartHistory, type Streams } from "../../svc/chartHistory";
-import { allTelemetry, type Property } from "../telemetryProperties";
+import { type Property } from "../telemetryProperties";
 import { formatHistory, type Point } from "../formatTelemetry";
 import type { Timed } from "../telemetryRows";
 import type { Rule } from "../averaging";
-import type { Units, TabId } from "../registry";
+import { metricUnit, propertyByParam, type Units, type TabId } from "../registry";
 
-const formatted = new WeakMap<readonly Timed[], { units: Units; rule: Rule; points: Point[] }>();
+const formatted = new WeakMap<
+  readonly Timed[],
+  { unit: string | undefined; rule: Rule; points: Point[] }
+>();
 function historyPoints(rows: readonly Timed[], units: Units, rule: Rule) {
   const old = formatted.get(rows);
-  if (old?.units === units && old.rule === rule) return old.points;
+  const unit = rows.length ? metricUnit(rows[0]!.property, units) : undefined;
+  if (old && old.unit === unit && old.rule === rule) return old.points;
   const points = formatHistory(rows, units, rule);
-  formatted.set(rows, { units, rule, points });
+  formatted.set(rows, { unit, rule, points });
   return points;
 }
 export const tabs = config.capabilities.telemetry.tabs.map((tab) => ({
@@ -37,20 +41,62 @@ function timeFormat(from: number, to: number) {
   return local(to) - local(from) >= 172800000 ? "DD/MM HH:mm:ss" : "HH:mm:ss";
 }
 
-export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
+const idle = () => () => {};
+const none: readonly Property[] = [];
+const tileMetrics: Property[] = config.capabilities.telemetry.graphs.map(
+  (g) => propertyByParam[g.param],
+);
+if (tileMetrics.includes("ABS")) tileMetrics.push("UV");
+const backfillMetrics = [...new Set(tabs.flatMap((t) => t.properties))];
+type Data = Partial<Record<Property, Point[]>>;
+function useMetrics(boardId: string, properties: readonly Property[]) {
   const session = useSocketSession();
-  const recovery = useConnections()?.recovery;
-  const state = useTelemetryState();
+  const source = useMemo(() => {
+    let previous: Data = {};
+    return {
+      subscribe: (fn: () => void) => session?.subscribeMetrics(properties, fn) ?? idle(),
+      snapshot() {
+        if (!session) return previous;
+        let next: Data | undefined;
+        for (const p of properties) {
+          const points = session.readPoints(boardId, p);
+          if (points.length ? previous[p] === points : !previous[p]) continue;
+          next ??= { ...previous };
+          if (points.length) next[p] = points;
+          else delete next[p];
+        }
+        if (next) previous = next;
+        return previous;
+      },
+    };
+  }, [session, properties, boardId]);
+  return useSyncExternalStore(source.subscribe, source.snapshot);
+}
+
+export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, visible = true) {
+  const session = useSocketSession();
+  const connections = useConnections();
+
   const isStatic = useSetting("isStatic");
   const period = useSetting("period");
   const units = useSetting("units");
   const { from, to } = useSetting("dates");
-  const generation = state?.generation;
-  const properties = tile(tab.id) ? tabs[0]!.properties : tab.properties;
+  const subscribe = session?.subscribe ?? idle;
+  const generation = useSyncExternalStore(subscribe, () =>
+    isStatic ? undefined : session?.getTelemetry().generation,
+  );
+  const rules = useSyncExternalStore(subscribe, () => session?.getRules() ?? defaults);
+  const moving = visible && !isStatic && tab.id === "grid";
+  const liveWindow = useSyncExternalStore(moving ? subscribe : idle, () =>
+    moving ? session?.getTelemetry().window : null,
+  );
+  const properties = !visible ? none : tile(tab.id) ? tileMetrics : tab.properties;
+  const live = useMetrics(boardId, isStatic ? none : properties);
   // A live backfill belongs to the board and period, independent of the visible tab.
-  const selected = isStatic ? properties : null;
+  const selected = isStatic ? (tile(tab.id) ? tabs[0]!.properties : tab.properties) : null;
   const start = isStatic ? from : null,
     end = isStatic ? to : null;
+  const recovery = isStatic ? undefined : connections?.recovery;
   const windowSeconds = isStatic ? null : period;
   const active = useMemo(() => {
     if (selected && start !== null && end !== null)
@@ -99,7 +145,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
       };
     }
     const { session, generation } = active;
-    const coverage = session.coverage(allTelemetry[0]!);
+    const coverage = session.coverage();
     if (coverage.boardId !== boardId || coverage.generation !== generation) return;
     const to = coverage.window?.to ?? Date.now();
     const from = coverage.window?.from ?? to - active.period * 1000;
@@ -110,7 +156,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
       tsFrom: from,
       tsUntil: until,
       limit,
-      propNames: allTelemetry,
+      propNames: backfillMetrics,
     });
     void lease.promise.then((streams) => {
       if (!current) return;
@@ -132,25 +178,19 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
   }, [active]);
   const result = completed?.owner === active ? completed?.result : undefined;
   const streams = result?.streams;
-  const rules = session?.getRules() ?? defaults;
   const data = useMemo(() => {
-    const points: Partial<Record<Property, Point[]>> = {};
-
+    if (!isStatic) return live;
+    const points: Data = {};
     for (const p of properties) {
       const rows = streams?.get(p);
-      if (isStatic) {
-        if (rows) points[p] = historyPoints(rows, units, rules[p]);
-      } else if (session && state?.selection?.boardId === boardId) {
-        const stream = session.readPoints(boardId, p);
-        if (stream.length) points[p] = stream;
-      }
+      if (rows?.length) points[p] = historyPoints(rows, units, rules[p]);
     }
     return points;
-  }, [session, rules, state, boardId, properties, streams, isStatic, units]);
+  }, [rules, live, properties, streams, isStatic, units]);
   const isNoData = properties.every((p) => !data[p]?.length);
   return {
     units,
-    window: isStatic ? { from, to } : (state?.window ?? null),
+    window: isStatic ? { from, to } : (liveWindow ?? null),
     periodMs: period * 1000,
     buckets: rules.TEMP.tileBuckets ?? defaults.TEMP.tileBuckets!,
     data,

@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## Phase 7.11 • A4 checkpoint and pause
+
+On phase7-reconstruction after **4e03323** (A3). Completed [demand-driven computation and subscriptions](architecture/a4-demand.md) with [comparisons to Phase 7.7 and A2](performance/a4-comparison.md). See D46 for the implementation choices. The live channel still admits hidden inputs. Preserve group cuts and optical holds, project selected metrics, isolate per-metric settings and reuse stable chart geometry.
+
+- Node 26.15.1 TypeScript, ESLint and Prettier passed. All 148 NTU tests passed with two workers and a 60000 ms test deadline. Focused Absorbance registry, tiles and chart data passed 24/24. Default NTU production Chrome passed 5/5 with one worker, intercepted HTTP and sockets and a 120000 ms deadline. No timeout configuration changes.
+- During integration TypeScript caught an unknown spy receiver in the demand test. Narrowed it explicitly. Chrome initially passed 4/5 because switching between equivalent static tile views retried missing metrics. Restored shared query identity and retained the exact request assertions. The full rerun passed. The grid test compares cubic control coordinates across redraw strategies. Incremental snapshots match retained groups through clipping, late input and unit changes.
+- Ran the Node 24.11.0 processing, four-turnover exposed-GC memory and short Chrome workloads locally. Demand reduces projection counts. Grid scripting improved in the measured burst. Worst-case synchronous rebuilds, full-vector copies, dense rendering costs and variable host load remain concerns. No target machine qualification or long soak.
+- Ready for A5 review and authorization. Check gap styles, signed and constant ranges, optical persistence and Q20. Confirm historical endpoint inclusion and aggregate overlap support. No A5, A6, M17–M20, exhaustive brand matrix, live backend or hardware work. No merge to main.
+
 ## Phase 7.11 • A3
 
 Verified clean phase7-reconstruction at 51192d2 matching origin. Implemented [historical reconciliation, cache ownership and measurements](architecture/a3-history.md) under D43–D45. Updated AGENTS risk-based validation. Preserved A2 live source safeguards and the original request fields. Changed Board history continuity including backfill, per-metric reuse, idle release and partial time geometry.

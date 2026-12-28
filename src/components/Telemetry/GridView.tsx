@@ -13,7 +13,7 @@ import {
   type Graph,
   type ViewProps,
 } from "./Tile";
-import { TilePlot } from "./TilePlot";
+import { TilePlot, PlotWindow } from "./TilePlot";
 import "./GridView.css";
 
 const idle = () => () => {};
@@ -24,14 +24,12 @@ const GridItem = memo(function GridItem({
   unit,
   changeTab,
   interval,
-  window,
   uv,
 }: Omit<ViewProps, "chart"> & {
   graph: Graph;
   points: Point[] | undefined;
   unit: string;
   interval: number;
-  window: ViewProps["chart"]["window"];
   uv: Point | undefined;
 }) {
   const session = useSocketSession();
@@ -75,15 +73,7 @@ const GridItem = memo(function GridItem({
               </div>
               <Reading graph={graph} unit={unit} point={point} />
             </div>
-            {points && (
-              <TilePlot
-                window={window}
-                points={points}
-                param={param}
-                unit={unit}
-                interval={interval}
-              />
-            )}
+            {points && <TilePlot points={points} param={param} unit={unit} interval={interval} />}
           </>
         )}
       </div>
@@ -92,23 +82,24 @@ const GridItem = memo(function GridItem({
 });
 export function GridView({ chart, boardId, changeTab }: ViewProps) {
   return (
-    <ul className="tile-list grid-view" data-view="grid">
-      {graphs.map((graph) => {
-        const id = graph.param;
-        return (
-          <GridItem
-            key={id}
-            graph={graph}
-            boardId={boardId}
-            changeTab={changeTab}
-            unit={chart.units[id]}
-            points={chart.data[propertyByParam[id]]}
-            window={chart.window}
-            interval={id === "TEMP" ? chart.periodMs / chart.buckets : 0}
-            uv={id === "ABS" ? chart.data.UV?.at(-1) : undefined}
-          />
-        );
-      })}
-    </ul>
+    <PlotWindow value={chart.window}>
+      <ul className="tile-list grid-view" data-view="grid">
+        {graphs.map((graph) => {
+          const id = graph.param;
+          return (
+            <GridItem
+              key={id}
+              graph={graph}
+              boardId={boardId}
+              changeTab={changeTab}
+              unit={chart.units[id]}
+              points={chart.data[propertyByParam[id]]}
+              interval={id === "TEMP" ? chart.periodMs / chart.buckets : 0}
+              uv={id === "ABS" ? chart.data.UV?.at(-1) : undefined}
+            />
+          );
+        })}
+      </ul>
+    </PlotWindow>
   );
 }

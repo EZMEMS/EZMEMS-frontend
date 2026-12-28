@@ -16,7 +16,7 @@
 
 ## Independent implementation checkpoints
 
-A0, A1 and A2 are recorded in the [checkpoint](../migration-progress.md). Later milestones require separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
+A0, A1, A2, [A3](a3-history.md) and [A4](a4-demand.md) are recorded in the [checkpoint](../migration-progress.md). Later milestones require separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
 
 | ID | Scope and dependency | Evidence required to close |
 |---|---|---|

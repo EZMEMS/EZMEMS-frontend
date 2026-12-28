@@ -1,6 +1,8 @@
-import { memo } from "react";
+import { createContext, memo, useContext, useMemo } from "react";
 import type { Point } from "../../utils/formatTelemetry";
 import { tileNumber } from "./Tile";
+type Domain = { from: number; to: number };
+export const PlotWindow = createContext<Domain | null>(null);
 const steps: Record<string, number> = {
   mBar: 1,
   Bar: 0.01,
@@ -36,22 +38,22 @@ export function tickIndices(n: number) {
   return [0, n < 9 ? Math.round(n / 2) : Math.floor(n / 2), n - 1];
 }
 // Monotone cubic interpolation with control positions inside each adjacent pair.
-function curve(values: number[], x: (i: number) => number) {
+function curve(values: number[], x: (i: number) => number, first: number, last: number) {
   let d = "",
     area = "";
-  for (let i = 0; i < values.length;) {
+  for (let i = first; i <= last;) {
     if (!Number.isFinite(values[i])) {
       i++;
       continue;
     }
     const start = i;
-    while (Number.isFinite(values[i + 1])) i++;
+    while (i < last && Number.isFinite(values[i + 1])) i++;
     const end = i;
     const slope = (j: number) => {
       const left = values[j]! - values[j - 1]!,
         right = values[j + 1]! - values[j]!;
-      if (j === start) return right;
-      if (j === end) return left;
+      if (!Number.isFinite(left)) return right;
+      if (!Number.isFinite(right)) return left;
       return left * right <= 0
         ? 0
         : Math.sign(left) *
@@ -79,34 +81,85 @@ function curve(values: number[], x: (i: number) => number) {
   }
   return { d, area };
 }
-// Scrolling the live axis only changes the SVG translation between data revisions.
-const Lines = memo(function Lines({
-  series,
-  param,
-  low,
-  high,
-  period,
-  fill,
-}: {
+type Geometry = {
   series: Point[];
   param: string;
   low: number;
   high: number;
   period: number;
   fill: string;
-}) {
+  width: number;
+};
+type Part = Geometry & { first: number; last: number };
+// A cubic needs one neighbor on each side for its control slopes. Compare
+// these too so a changing tail never leaves an obsolete join on screen.
+function unchanged(a: Part, b: Part) {
+  if (
+    a.first !== b.first ||
+    a.last !== b.last ||
+    a.low !== b.low ||
+    a.high !== b.high ||
+    a.param !== b.param ||
+    a.period !== b.period ||
+    a.width !== b.width ||
+    a.fill !== b.fill ||
+    a.series[0] !== b.series[0]
+  )
+    return false;
+  if (a.series === b.series) return true;
+  const margin = b.param === "TEMP" ? 0 : 1;
+  for (let i = Math.max(0, b.first - margin); i <= b.last + margin; i++)
+    if (a.series[i] !== b.series[i]) return false;
+  return true;
+}
+const Shape = memo(function Shape({
+  series,
+  param,
+  low,
+  high,
+  period,
+  fill,
+  width,
+  first,
+  last,
+}: Part) {
   const y = (v: number) => (100 * (high - v)) / (high - low);
   const x = (i: number) =>
     period
       ? (100 * (series[i]!.timestamp - series[0]!.timestamp)) / period
-      : series.length === 1
-        ? 50
-        : (i * 100) / (series.length - 1);
-  const line = (key: string) => {
-    const { d, area } = curve(
-      series.map((p) => (Number.isFinite(p.values[key]) ? y(p.values[key] as number) : NaN)),
-      x,
-    );
+      : param === "TEMP"
+        ? (i + 0.5) * width
+        : series.length === 1
+          ? 50
+          : i * width;
+  if (param === "TEMP") {
+    const base = y(Math.max(0, low));
+    const bars = [];
+    for (let i = first; i <= last; i++) {
+      const p = series[i]!;
+      const v = p.values.TEMP as number;
+      if (!Number.isFinite(v)) continue;
+      bars.push(
+        <rect
+          key={p.timestamp}
+          x={x(i) - width * 0.4}
+          y={Math.min(y(v), base)}
+          width={width * 0.8}
+          height={Math.abs(base - y(v)) || 0.5}
+          fill={fill}
+          rx=".3"
+        />,
+      );
+    }
+    return bars;
+  }
+  function line(key: string) {
+    const values: number[] = [];
+    for (let i = Math.max(0, first - 1); i <= Math.min(last + 1, series.length - 1); i++) {
+      const v = series[i]!.values[key];
+      values[i] = Number.isFinite(v) ? y(v as number) : NaN;
+    }
+    const { d, area } = curve(values, x, first, last);
     return (
       <>
         <path d={area} fill={fill} />
@@ -119,22 +172,44 @@ const Lines = memo(function Lines({
         />
       </>
     );
-  };
-
+  }
   return (
     <>
       {line(param)}
       {series.some((p) => p.values[param + "_NULL"] != null) && line(param + "_NULL")}
     </>
   );
-});
+}, unchanged);
 
+const Geometry = memo(function Geometry(props: Geometry) {
+  const { series, param, period } = props;
+  const last = series.length - 1;
+  // Retain the full historical geometry. Only replace the join and live tail
+  // when scales, historical inputs and the time origin are unchanged.
+  let n = 0;
+  while (series[n]?.historical) n++;
+  if (
+    !period ||
+    n < 64 ||
+    n === series.length ||
+    series.some((p) => !Number.isFinite(p.values[param]))
+  )
+    return <Shape {...props} first={0} last={last} />;
+  const bars = param === "TEMP";
+  const cut = bars ? n - 1 : n - 2;
+  return (
+    <>
+      <Shape {...props} first={0} last={cut} />
+      <Shape {...props} first={bars ? n : cut} last={last} />
+    </>
+  );
+});
 export function TilePlot({
   points,
   param,
   unit,
   interval,
-  window,
+  window: domain,
 }: {
   points: Point[];
   param: string;
@@ -142,8 +217,13 @@ export function TilePlot({
   interval: number;
   window?: { from: number; to: number } | null;
 }) {
+  const shared = useContext(PlotWindow);
+  const window = domain ?? shared;
   const bars = param === "TEMP";
-  const series = bars ? temperatureSeries(points, interval, true) : points;
+  const series = useMemo(
+    () => (bars ? temperatureSeries(points, interval, true) : points),
+    [bars, points, interval],
+  );
   const n = series.length;
   let low = Infinity,
     high = -Infinity;
@@ -173,44 +253,38 @@ export function TilePlot({
           ? 50
           : i * width;
   const fill = "url(#gradient-" + param + ")";
+  const layer = window && n >= 64;
   const latest = series.at(-1)!.values[param] as number;
   return (
     <div className="tile-plot">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        style={layer ? { transform: "translate3d(" + x(0) + "%,0,0)" } : undefined}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <defs>
-          <linearGradient id={"gradient-" + param} x2="0%" y2="100%">
+          <linearGradient
+            id={"gradient-" + param}
+            gradientUnits={bars ? "objectBoundingBox" : "userSpaceOnUse"}
+            x2="0%"
+            y2="100%"
+          >
             <stop stopColor="var(--ink)" stopOpacity={bars ? 0.9 : 0.533} />
             <stop offset="1" stopColor="var(--ink)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {bars ? (
-          series.map((p, i) => {
-            const v = p.values[param] as number;
-            if (!Number.isFinite(v)) return null;
-            return (
-              <rect
-                key={p.timestamp}
-                x={x(i) - width * 0.4}
-                y={Math.min(y(v), y(Math.max(0, low)))}
-                width={width * 0.8}
-                height={Math.abs(y(Math.max(0, low)) - y(v)) || 0.5}
-                fill={fill}
-                rx=".3"
-              />
-            );
-          })
-        ) : (
-          <g transform={window ? "translate(" + x(0) + " 0)" : undefined}>
-            <Lines
-              series={series}
-              param={param}
-              low={low}
-              high={high}
-              period={window ? window.to - window.from : 0}
-              fill={fill}
-            />
-          </g>
-        )}
+        <g transform={window && !layer ? "translate(" + x(0) + " 0)" : undefined}>
+          <Geometry
+            series={series}
+            param={param}
+            low={low}
+            high={high}
+            period={window ? window.to - window.from : 0}
+            width={bars || !window ? width : 0}
+            fill={fill}
+          />
+        </g>
       </svg>
       {(!bars || n === 1) && Number.isFinite(latest) && (
         <i style={{ left: x(n - 1) + "%", top: y(latest) + "%" }} />

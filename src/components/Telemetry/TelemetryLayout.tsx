@@ -60,8 +60,8 @@ function ChartArea({
   history: () => void;
   changeTab: (tab: Tab) => void;
 }) {
-  const chart = useChartData(boardId, tab, cache);
   const isStatic = useSetting("isStatic");
+  const chart = useChartData(boardId, tab, cache, !offline || (isStatic && !tile(tab.id)));
   const connections = useConnections();
   if (offline && (!isStatic || tile(tab.id)))
     return (

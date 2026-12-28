@@ -110,6 +110,7 @@ function measure(fn, n = 30, batch = 1) {
 function census() {
   const wires = new Set(),
     raw = new Set();
+  let projected = 0;
   let display = 0,
     slots = 0,
     pending = 0,
@@ -129,7 +130,10 @@ function census() {
     if (live.tail) groups.push(live.tail);
     for (const group of groups) {
       display++;
-      wires.add(group.point.sample.wire);
+      if (group.point) {
+        projected++;
+        wires.add(group.point.sample.wire);
+      }
       for (const r of group.contributors ?? []) {
         refs++;
         if (!raw.has(r)) outside++;
@@ -138,9 +142,9 @@ function census() {
         throw Error("Expired contributor range");
     }
   }
-  return [raw.size, display, wires.size, pending, refs, outside, slots, vector];
+  return [raw.size, display, wires.size, pending, refs, outside, slots, vector, projected];
 }
-function replay(start, n, hz) {
+function replay(start, n, hz, metric) {
   let changed = 0,
     rebuilt = 0,
     points = 0;
@@ -167,7 +171,7 @@ function replay(start, n, hz) {
     if (next !== prev) {
       changed++;
       for (const s of globalThis.streams.values()) {
-        if (!s.points) {
+        if ((!metric || s.property === metric) && !s.points) {
           rebuilt++;
           points += store.readPoints(boardId, s.property).length;
         }
@@ -301,17 +305,26 @@ if (memory) {
     log(
       "units",
       seconds,
-      measure((i) => store.dispatch({ type: "units", units: { TEMP: i % 2 ? "°F" : "°C" } })),
+      measure((i) => {
+        store.dispatch({ type: "units", units: { TEMP: i % 2 ? "°F" : "°C" } });
+        for (const s of store.activeStreams()) store.readPoints(boardId, s.property);
+      }),
     );
   }
   log(
     "replay 1800 ms",
-    measure(() => store.dispatch({ type: "replay" }), 10),
+    measure(() => {
+      store.dispatch({ type: "replay" });
+      for (const s of store.activeStreams()) store.readPoints(boardId, s.property);
+    }, 10),
   );
   const before = store.readPoints(boardId, "TEMP");
   prefs.rules.TEMP = { ...defaults.TEMP, mode: "raw" };
   store.dispatch({ type: "replay" });
   log("rule", before.length, store.readPoints(boardId, "TEMP") === before);
+  init(1800);
+  log("TEMP only, 1800 s");
+  replay(0, 1800 * 32, 32, "TEMP");
   init(30);
   for (let i = 0; i < 64 * 540; i++) send(frame(i, 64));
   log("before reads", census());
@@ -360,6 +373,7 @@ if (memory) {
       measure(() => {
         init(1800);
         store.dispatch({ type: "history", generation: store.state.generation, results });
+        for (const s of store.activeStreams()) store.readPoints(boardId, s.property);
       }),
     );
   }

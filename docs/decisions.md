@@ -1,5 +1,9 @@
 # Decision record
 
+## Phase 7.11 • A4 implementation
+
+- D46 Keep acquisition, retention, optical holds and group boundaries independent of presentation demand. Use [per-metric subscriptions and lazy projections](architecture/a4-demand.md), one combined variant tab backfill and incremental closed groups. Keep the A2 display delay and cadence. Preserve every valid historical observation. Authorized through A4 only.
+
 ## Phase 7.11 • Owner decisions H1–H5
 
 - D43 H1 and H2. GET /api/telemetry/get filters UT64 device measurement time using Unix millisecond tsFrom and tsUntil. Keep receipt ts independent. Endpoint inclusion is unverified. Limit applies per metric. Request about 1000, expect variable results often up to about 2000 and display every valid observation even beyond that.

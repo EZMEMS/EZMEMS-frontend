@@ -1,3 +1,5 @@
+import type { Property } from "../utils/telemetryProperties";
+import type { Point } from "../utils/formatTelemetry";
 import { config } from "../config";
 import type { Auth } from "../context/AuthContext";
 import { averagingPreferences } from "../utils/averaging";
@@ -45,12 +47,35 @@ export function createSocketSession(
     const id = validSensor(wire.SENSOR_ID);
     return id === undefined || sensorId === undefined || id === sensorId;
   }
-  const preferences = averagingPreferences();
+  const preferences = averagingPreferences(window, () => {
+    const previous = telemetry.state;
+    dispatch({ type: "tick" });
+    if (previous === telemetry.state) notify();
+  });
   const telemetry = createTelemetryStore({
     periodMs: config.api.initialPeriodMs,
     preferences,
   });
   const listeners = new Set<() => void>();
+  const metrics = new Map<Property, { points: Point[]; listeners: Set<() => void> }>();
+  function snapshot(property: Property) {
+    return telemetry.readPoints(telemetry.state.selection?.boardId ?? "", property);
+  }
+  function subscribeMetrics(properties: readonly Property[], listener: () => void) {
+    const callback = () => listener();
+    for (const p of properties) {
+      let entry = metrics.get(p);
+      if (!entry) metrics.set(p, (entry = { points: snapshot(p), listeners: new Set() }));
+      entry.listeners.add(callback);
+    }
+    return () => {
+      for (const p of properties) {
+        const entry = metrics.get(p);
+        if (entry?.listeners.delete(callback) && !entry.listeners.size) metrics.delete(p);
+      }
+    };
+  }
+  let published = telemetry.state;
   const highlights = new Map<string, number>();
   function highlightKey(id: string, prop: string) {
     return JSON.stringify([id, prop]);
@@ -113,6 +138,17 @@ export function createSocketSession(
   function notify() {
     if (pending && (!connections.requestedBoard || !canCommand(connections.requestedBoard)))
       cancelCommands();
+    if (published !== telemetry.state) {
+      published = telemetry.state;
+      const dirty = new Set<() => void>();
+      for (const [p, entry] of metrics) {
+        const next = snapshot(p);
+        if (next === entry.points) continue;
+        entry.points = next;
+        for (const listener of entry.listeners) dirty.add(listener);
+      }
+      for (const listener of dirty) listener();
+    }
     for (const listener of listeners) listener();
   }
   let publication: number | undefined;
@@ -335,6 +371,7 @@ export function createSocketSession(
       members = next;
       notify();
     },
+    subscribeMetrics,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -372,6 +409,7 @@ export function createSocketSession(
       telemetry.dispatch({ type: "select", selection: null });
       window.clearTimeout(expiry);
       listeners.clear();
+      metrics.clear();
       alertListeners.clear();
       for (const timer of highlights.values()) window.clearTimeout(timer);
       highlights.clear();

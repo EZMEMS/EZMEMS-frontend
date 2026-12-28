@@ -66,12 +66,12 @@ function parse(json: string | null) {
   }
   return {};
 }
-function compile(overrides: Overrides): Rules {
+function compile(overrides: Overrides) {
   const rules = { ...defaults };
   for (const p of allTelemetry) if (overrides[p]) rules[p] = { ...defaults[p], ...overrides[p] };
   return rules;
 }
-export function averagingPreferences(host: Window = window) {
+export function averagingPreferences(host: Window = window, changed?: () => void) {
   let overrides: Overrides = {};
   try {
     overrides = parse(host.localStorage.getItem(storageKey));
@@ -79,11 +79,19 @@ export function averagingPreferences(host: Window = window) {
     /* Storage disabled. */
   }
   let rules = compile(overrides);
+  function update(next: Overrides) {
+    if (JSON.stringify(next) === JSON.stringify(overrides)) return;
+    const compiled = compile(next);
+    for (const p of allTelemetry)
+      if (JSON.stringify(next[p]) === JSON.stringify(overrides[p])) compiled[p] = rules[p];
+    overrides = next;
+    rules = compiled;
+    changed?.();
+  }
   function refresh(event: StorageEvent) {
     if (event.key !== null && event.key !== storageKey) return;
     if (event.storageArea && event.storageArea !== host.localStorage) return;
-    overrides = parse(event.newValue);
-    rules = compile(overrides);
+    update(parse(event.newValue));
   }
   host.addEventListener("storage", refresh);
   return {
@@ -99,8 +107,7 @@ export function averagingPreferences(host: Window = window) {
         [property]: patch === null ? {} : { ...overrides[property], ...patch },
       });
       if (JSON.stringify(next) === JSON.stringify(overrides)) return;
-      overrides = next;
-      rules = compile(next);
+      update(next);
       try {
         if (Object.keys(next).length)
           host.localStorage.setItem(

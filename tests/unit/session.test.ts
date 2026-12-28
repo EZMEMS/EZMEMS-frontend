@@ -1,3 +1,5 @@
+import { LiveStream } from "../../src/utils/liveStream";
+import { storageKey } from "../../src/utils/averaging";
 import { it, expect, beforeEach, afterEach, vi } from "vitest";
 import { onPrem } from "../../src/context/onPrem";
 import { createSocketSession, type SocketSession } from "../../src/svc/socketSession";
@@ -405,4 +407,68 @@ it("rotates the live source on confirmed sensor replacement and rejects earlier 
   expect(session.readPoints("0001", "TEMP").at(-1)?.values.TEMP).toBe(0);
   session.dispose();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("projects only requested metrics, shares snapshots and isolates settings and listeners", async () => {
+  const { l } = await setup();
+  session.selectBoard("0001");
+  l.open();
+  session.dispatch({ type: "period", periodMs: 300000 });
+  const project = vi.spyOn(LiveStream.prototype, "project");
+  const temp = vi.fn(),
+    both = vi.fn(),
+    ph = vi.fn();
+  const stop = session.subscribeMetrics(["TEMP"], temp);
+  for (const UT64 of [100, 200, 400])
+    l.receive({
+      BOARD_ID: "0001",
+      propNames: ["TEMP", "PH", "ABS"],
+      UT64,
+      TEMP: UT64,
+      PH: 7,
+      415: 9,
+    });
+  await tick(100);
+  expect(temp).toHaveBeenCalledTimes(1);
+  expect(project.mock.instances.map((s) => s instanceof LiveStream && s.property)).toEqual([
+    "TEMP",
+  ]);
+  expect(session.wavelength("ABS", "415")?.value).toBe(9);
+  const first = session.readPoints("0001", "TEMP");
+  expect(first).toHaveLength(1);
+  expect(session.readPoints("0001", "TEMP")).toBe(first);
+  const detach = session.subscribeMetrics(["TEMP", "PH"], both);
+  const drop = session.subscribeMetrics(["PH"], ph);
+  const other = session.readPoints("0001", "PH");
+  expect(other[0]!.values.PH).toBe(7);
+  session.dispatch({ type: "units", units: { TEMP: "°F" } });
+  expect(session.readPoints("0001", "PH")).toBe(other);
+  expect(session.readPoints("0001", "TEMP")).not.toBe(first);
+  expect(temp).toHaveBeenCalledTimes(2);
+  expect(both).toHaveBeenCalledTimes(1);
+  expect(ph).not.toHaveBeenCalled();
+  stop();
+  const change = (mode: string) =>
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: storageKey,
+        newValue: JSON.stringify({ version: 1, properties: { TEMP: { mode } } }),
+      }),
+    );
+  change("raw");
+  expect(session.readPoints("0001", "TEMP")).toHaveLength(3);
+  change("mean");
+  expect(session.readPoints("0001", "TEMP")).toHaveLength(1);
+  expect(session.readPoints("0001", "PH")).toBe(other);
+  expect(temp).toHaveBeenCalledTimes(2);
+  expect(both).toHaveBeenCalledTimes(3);
+  expect(ph).not.toHaveBeenCalled();
+  detach();
+  drop();
+  project.mockClear();
+  l.receive({ BOARD_ID: "0001", propNames: ["TEMP", "PH"], UT64: 600, TEMP: 0, PH: 0 });
+  await tick(100);
+  expect(project).not.toHaveBeenCalled();
+  expect(session.readPoints("0001", "PH").at(-1)!.values.PH).toBe(0);
+  expect(both).toHaveBeenCalledTimes(3);
 });

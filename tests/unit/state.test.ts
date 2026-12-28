@@ -327,6 +327,23 @@ it("keeps the original observations when the PC clock regresses", () => {
   expect(store.diagnostics().pcRegressions).toBe(1);
 });
 
+it("keeps incremental vectors equal to the retained groups through clipping, late replay and unit changes", () => {
+  const { live, tick, dispatch, points, temp } = setup(300000);
+  tick(500000);
+  for (let t = 200000; t < 202000; t += 100) live(t);
+  dispatch({ type: "flush" });
+  const original = points();
+  const values = original.map((p) => p.values.TEMP);
+  for (let i = 1; i <= 22; i++) {
+    if (i === 6) live(201550);
+    if (i === 9) dispatch({ type: "units", units: { TEMP: "°F" } });
+    tick(500000 + i * 100);
+    if (i % 4 !== 0) expect(points()).toEqual(temp().display.map((g) => g.point));
+  }
+  expect(original.map((p) => p.values.TEMP)).toEqual(values);
+  expect(points()).toEqual([]);
+});
+
 it("replaces incompatible reductions, retains valid live ties and falls back on invalid ones", () => {
   const { live, history, points, dispatch, temp } = setup();
   live(99500, { TEMP: 0 });

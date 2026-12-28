@@ -5,7 +5,7 @@ import type { Coverage, Streams } from "../svc/chartHistory";
 import { formatTelemetry, formatHistory, type Point } from "./formatTelemetry";
 import { LiveStream } from "./liveStream";
 import { liveWindow, TimeQueue } from "./liveWindow";
-import { paramByProperty, type Units } from "./registry";
+import { metricUnit, paramByProperty, type Units } from "./registry";
 import type { Property } from "./telemetryProperties";
 import {
   historyStreams,
@@ -44,10 +44,14 @@ export type Action =
   | { type: "history"; generation: number; results: unknown }
   | { type: "live"; generation: number; wire: unknown };
 
+const empty: Point[] = [];
+Object.freeze(empty);
 type Stream = {
   property: Property;
   live: LiveStream;
-  history: TimeQueue<Point>;
+  history: TimeQueue<Timed>;
+  projection?: TimeQueue<Point> | undefined;
+  rule: Rules[Property];
   historyEnd: number;
   points?: Point[] | undefined;
 };
@@ -151,7 +155,8 @@ export function createTelemetryStore(options: {
       s = {
         property,
         live: new LiveStream(property, options.preferences.rules[property]),
-        history: new TimeQueue<Point>((p) => p.timestamp),
+        history: new TimeQueue<Timed>((p) => p.deviceTime),
+        rule: options.preferences.rules[property],
         historyEnd: 0,
       };
       streams.set(property, s);
@@ -211,25 +216,21 @@ export function createTelemetryStore(options: {
       rebuild || rewind || window?.to !== state.window?.to || latest !== state.updatedTS;
     for (const s of streams.values()) {
       const rule = options.preferences.rules[s.property];
-      const liveChanged = s.live.advance(
-        now,
-        from,
-        to,
-        state.periodMs,
-        state.units,
-        rule,
-        rebuild || rewind,
-      );
+      const liveChanged = s.live.advance(now, from, to, state.periodMs, rule, rebuild || rewind);
       for (const [field, reading] of s.live.channels)
         if (now - reading.deviceTime >= opticalPersistenceMs) s.live.channels.delete(field);
       const historyTrimmed =
         s.history.length > 0 &&
-        s.history.at(s.history.first).timestamp < from &&
+        s.history.at(s.history.first).deviceTime < from &&
         s.history.trim(from);
+      if (historyTrimmed) s.projection?.trim(from);
+      if (rule.historyGapMs !== s.rule.historyGapMs || rule.spectrumGapMs !== s.rule.spectrumGapMs)
+        s.projection = undefined;
+      s.rule = rule;
       const previous = s.historyEnd;
       if (rewind || rebuild || to < (state.window?.to ?? -Infinity)) s.historyEnd = s.history.first;
       s.historyEnd = Math.max(s.history.first, s.historyEnd);
-      while (s.historyEnd < s.history.end && s.history.at(s.historyEnd).timestamp <= to)
+      while (s.historyEnd < s.history.end && s.history.at(s.historyEnd).deviceTime <= to)
         s.historyEnd++;
       if (liveChanged || historyTrimmed || s.historyEnd !== previous) {
         s.points = undefined;
@@ -249,9 +250,9 @@ export function createTelemetryStore(options: {
       const s = getStream(property);
       const sorted = rows.filter((r) => r.deviceTime <= ceiling);
       if (sorted.length) high = Math.max(high ?? sorted[0]!.deviceTime, sorted[0]!.deviceTime);
-      s.history = new TimeQueue<Point>((p) => p.timestamp);
-      for (const p of formatHistory(sorted, state.units, options.preferences.rules[property]))
-        s.history.push(p);
+      s.history = new TimeQueue<Timed>((p) => p.deviceTime);
+      for (let i = sorted.length - 1; i >= 0; i--) s.history.push(sorted[i]!);
+      s.projection = undefined;
       s.historyEnd = 0;
       s.points = undefined;
     }
@@ -295,21 +296,10 @@ export function createTelemetryStore(options: {
         break;
       case "units":
         for (const s of streams.values()) {
-          s.live.reformat(action.units);
-          if (s.history.length) {
-            const rows = s.history
-              .slice()
-              .reverse()
-              .map((p) => p.sample);
-            s.historyEnd -= s.history.first;
-            s.history = new TimeQueue<Point>((p) => p.timestamp);
-            for (const p of formatHistory(
-              rows,
-              action.units,
-              options.preferences.rules[s.property],
-            ))
-              s.history.push(p);
-          }
+          if (metricUnit(s.property, state.units) === metricUnit(s.property, action.units))
+            continue;
+          s.live.invalidateUnits();
+          s.projection = undefined;
           s.points = undefined;
         }
         state = { ...state, units: action.units };
@@ -346,19 +336,27 @@ export function createTelemetryStore(options: {
     return state;
   }
 
+  function projection(s: Stream) {
+    if (!s.projection) {
+      s.projection = new TimeQueue<Point>((p) => p.timestamp);
+      for (const point of formatHistory(s.history.slice().reverse(), state.units, s.rule))
+        s.projection.push(point);
+    }
+    return s.projection;
+  }
   function readPoints(boardId: string, property: Property) {
     const s = state.selection?.boardId === boardId ? streams.get(property) : undefined;
-    if (!s) return [];
+    if (!s) return empty;
     if (s.points) return s.points;
-    const { live, history, historyEnd } = s;
-    if (history.first === historyEnd) {
+    const { live } = s;
+    const count = s.historyEnd - s.history.first;
+    if (!count) {
       const { display, tail } = live;
-      const vector = new Array<Point>(display.length + Number(!!tail));
-      for (let i = display.first; i < display.end; i++)
-        vector[i - display.first] = display.at(i).point;
-      if (tail) vector[display.length] = tail.point;
-      return (s.points = vector);
+      if (!display.length && !tail) return (s.points = empty);
+      return (s.points = live.vector(state.units));
     }
+    const history = projection(s);
+    const historyEnd = history.first + count;
     const points: Point[] = [];
     let h = history.first;
     function historyUntil(t: number) {
@@ -385,8 +383,9 @@ export function createTelemetryStore(options: {
       }
       points.push(point);
     }
-    for (let i = live.display.first; i < live.display.end; i++) append(live.display.at(i).point);
-    if (live.tail) append(live.tail.point);
+    for (let i = live.display.first; i < live.display.end; i++)
+      append(live.project(live.display.at(i), state.units));
+    if (live.tail) append(live.project(live.tail, state.units));
     historyUntil(Infinity);
     return (s.points = points);
   }
@@ -398,8 +397,8 @@ export function createTelemetryStore(options: {
     readPoints,
     diagnostics: () => ({ ...issues }),
     // A3 input. The observed extent cannot establish completeness between packets.
-    coverage(property: Property) {
-      const q = streams.get(property)?.live.raw;
+    coverage(property?: Property) {
+      const q = property && streams.get(property)?.live.raw;
       const first = q?.length ? q.at(q.first).deviceTime : null;
       const last = q?.length ? q.at(q.end - 1).deviceTime : null;
       const w = state.window;
@@ -408,7 +407,7 @@ export function createTelemetryStore(options: {
         generation: state.generation,
         first,
         last,
-        historical: reductions.get(property),
+        historical: property && reductions.get(property),
         window: w,
         missingPrefix:
           w && (first === null || first > w.from)
@@ -433,18 +432,22 @@ export function createTelemetryStore(options: {
     // Diagnostic snapshots materialize contributors on demand only.
     read(source: Board, property: Property) {
       const s = state.selection?.boardId === source.boardId ? streams.get(property) : undefined;
+      const history = s?.history.length ? projection(s) : undefined;
       const live = s?.live;
       const groups = live?.display.slice() ?? [];
       if (live?.tail) groups.push(live.tail);
       const display = groups.map((g) => ({
-        point: g.point,
+        point: live!.project(g, state.units),
         measurements: g.measurements,
         contributors: live!.raw.slice(g.first, g.end),
       }));
       return {
         raw: live?.raw.slice().reverse() ?? [],
         display,
-        history: s?.history.slice(s.history.first, s.historyEnd) ?? [],
+        history:
+          history && s
+            ? history.slice(history.first, history.first + s.historyEnd - s.history.first)
+            : [],
         pending: live?.pending ?? 0,
       };
     },
