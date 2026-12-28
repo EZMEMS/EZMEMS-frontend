@@ -1,5 +1,9 @@
 # Decision record
 
+## Phase 8 • M18
+
+- D51 Continue A5 SVG for the five SingleView tabs. Keep A2–A4 acquisition, projection and publication. Use a static observation brush with local selection and explicit historical reload. See the [renderer assessment and reference contract](architecture/m18.md). This decision is scoped to M18.
+
 ## Phase 7.13 • Approved presentation decisions
 
 - D49 Apply [domain-aligned TEMP presentation](architecture/presentation.md) to live and history for both variants. Use 30 grid slots and 90 full-chart slots with configurable average, latest, minimum or maximum. Average by default. Preserve every source observation, both clocks and the latest reading. This supersedes D47 and the legacy 32-slot preference.

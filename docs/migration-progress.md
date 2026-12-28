@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 8 • M18 review
+
+2026-12-28. Clean destination, synchronized phase7-reconstruction ff12b36 and main 1ad8249. PR #6 already merged and pushed. Verified first parent 4347c7f is an ancestor of ff12b36, which is a parent of main with identical tree. Created phase8 from main. Reference rewrite-reference 074105b unchanged. Reviewed the active SingleView and recorded [D51](architecture/m18.md). Initial sandbox network and Git index operations failed, scoped retries succeeded. Implementation and validation pending. Soaks deferred, no hardware or backend.
+
+M18 implementation checkpoint. Five SingleView tabs, moving display edge, static brush, reload and date preview, pressure and flow auxiliaries, gap paths, both cards, scale integration and full TEMP. Added unit and Chrome coverage. Node 26.15.1 typecheck and 58 focused tests passed. NTU default intercepted Chrome telemetry and tile workflows passed, followed by the new SingleView test. Replaced unsupported SVGRect.toJSON in the test and corrected its 84-slot assumption to 90 after verifying the gated recovery tail. Q28 records review choices. Next benchmark, ABS, wider verification and soak preparation. No soak or hardware.
+
 ## Phase 7.13 • Owner presentation decisions and pause
 
 Verified clean phase7-reconstruction at d220935 against the destination remote. Completed [D49–D50](decisions.md) for both variants. See [TEMP weighting, Q19 thresholds, Q20 expiry and Q21 stabilization](architecture/presentation.md) and the [A6 controls and branch review](performance/phase7-13.md). Grid and full defaults are 30 and 90 slots respectively. No full-chart consumer was built.

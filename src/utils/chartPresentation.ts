@@ -59,20 +59,24 @@ export function automatic(
   points: readonly Point[],
   key: string,
   policy: ScalePolicy,
+  displayedFields?: readonly string[],
 ): Bounds | null {
   let low = Infinity,
     high = -Infinity;
-  for (const p of points) {
-    const v = p.values[key];
-    if (typeof v === "number" && Number.isFinite(v)) {
-      low = Math.min(low, v);
-      high = Math.max(high, v);
+  const fields = displayedFields ?? [key];
+  const temperatureTile = !displayedFields && key === "TEMP";
+  for (const p of points)
+    for (const field of fields) {
+      const v = p.values[field];
+      if (typeof v === "number" && Number.isFinite(v)) {
+        low = Math.min(low, v);
+        high = Math.max(high, v);
+      }
     }
-  }
   if (low === Infinity) return null;
   const epsilon = Math.max(Math.abs(high), Math.abs(low), 1) * Number.EPSILON * 2;
-  low = key === "TEMP" && low >= 0.5 ? 0.5 : low - policy.lowerPadding;
-  high += key === "TEMP" && high <= 0 ? 0 : policy.upperPadding;
+  low = temperatureTile && low >= 0.5 ? 0.5 : low - policy.lowerPadding;
+  high += temperatureTile && high <= 0 ? 0 : policy.upperPadding;
   const extra = (Math.max(epsilon, policy.minimumSpan) - (high - low)) / 2;
   if (extra > 0) {
     low -= extra;

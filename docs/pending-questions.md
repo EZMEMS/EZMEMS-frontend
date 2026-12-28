@@ -39,6 +39,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q22 | Confirm EC and flow definition, save and event units against telemetry. | M08, M29 |
 | Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |
 | Q24 | Which SoftParams, dependency timing and customer definitions need support? | M26, M27 |
+| Q28 | M18 review. Confirm same-observation statistics on zoom, inclusion of all three PRS/FLW auxiliary traces in auto bounds, automatic fallback during invalid manual edits and the TEMP aggregate hover with contributor times. [Reference differences](architecture/m18.md). | M18, M28 |
 | Q25 | Verify resolution, boundaries and coverage, including the actual TEMP population field, count semantics and overlap between reduced rows. TEMP_COUNT support is unconfirmed. | M09, M10, M14 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

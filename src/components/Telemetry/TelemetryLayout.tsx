@@ -1,3 +1,5 @@
+import { isBasic } from "../../utils/registry";
+import { SingleView } from "./SingleView";
 import { CompactView } from "./CompactView";
 import { GridView } from "./GridView";
 import { useEffect, useMemo, useState } from "react";
@@ -63,29 +65,46 @@ function ChartArea({
   const isStatic = useSetting("isStatic");
   const chart = useChartData(boardId, tab, cache, !offline || (isStatic && !tile(tab.id)));
   const connections = useConnections();
-  if (offline && (!isStatic || tile(tab.id)))
-    return (
-      <Placeholder
-        text="Multisnesor not inserted or Docking Station not connected. Only Telemetry history is available."
-        history={history}
-      />
-    );
-  if (chart.isLoading)
-    return <div className="chart-loader" role="status" aria-label="Loading..." />;
-  if (chart.error) return <div role="alert">{chart.error}</div>;
-  if (chart.isNoData) {
-    if (isStatic) return <Placeholder text="NO DATA FOUND" />;
-    return (
-      <Placeholder
-        waiting
-        text={
-          connections?.live.phase === "open"
-            ? "Waiting for telemetry..."
-            : "Telemetry socket unavailable"
-        }
-      />
-    );
+  function placeholder() {
+    if (offline && (!isStatic || tile(tab.id)))
+      return (
+        <Placeholder
+          text="Multisnesor not inserted or Docking Station not connected. Only Telemetry history is available."
+          history={history}
+        />
+      );
+    if (chart.isLoading)
+      return <div className="chart-loader" role="status" aria-label="Loading..." />;
+    if (chart.error) return <div role="alert">{chart.error}</div>;
+    if (chart.isNoData) {
+      if (isStatic) return <Placeholder text="NO DATA FOUND" />;
+      return (
+        <Placeholder
+          waiting
+          text={
+            connections?.live.phase === "open"
+              ? "Waiting for telemetry..."
+              : "Telemetry socket unavailable"
+          }
+        />
+      );
+    }
+    return null;
   }
+  const message = placeholder();
+  if (isBasic(tab.id))
+    return (
+      <SingleView
+        key={boardId + "/" + tab.id}
+        id={tab.id}
+        title={tab.title}
+        chart={chart}
+        boardId={boardId}
+      >
+        {message}
+      </SingleView>
+    );
+  if (message) return message;
   if (tab.id === "compact")
     return <CompactView chart={chart} boardId={boardId} changeTab={changeTab} />;
   if (tab.id === "grid") return <GridView chart={chart} boardId={boardId} changeTab={changeTab} />;
@@ -149,7 +168,7 @@ export function TelemetryLayout() {
               tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
             }
           >
-            {tab.id !== "grid" && tab.id !== "compact" && (
+            {tab.id !== "grid" && tab.id !== "compact" && !isBasic(tab.id) && (
               <TelemetryFilters key={tab.id} id={tab.id} boardId={selected} />
             )}
             <ChartArea

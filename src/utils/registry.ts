@@ -74,7 +74,10 @@ export const maxDecimals = {
   "mg/L": 1,
 } as const;
 
-type Basic = "TEMP" | "PRS" | "FLW" | "EC" | "pH";
+export type Basic = "TEMP" | "PRS" | "FLW" | "EC" | "pH";
+export function isBasic(id: TabId): id is Basic {
+  return basic.some(([, tab]) => tab === id);
+}
 type Optical = "turb90" | "turb180" | "turbD" | "ABS" | "T90";
 export type TabId = Basic | Optical | "grid" | "compact" | "list";
 type Graph = readonly [Exclude<Parameter, "UV">, Basic | Optical, string, string?];

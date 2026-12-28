@@ -7,6 +7,9 @@
   gap: 1.852vh 2rem;
   --tile: #fff;
   --blur: #fafafa80;
+}
+.tile-list,
+.measurement-view {
   --axis: #0009;
   --grid: #0003;
   --ec: #8ebf01;
@@ -61,6 +64,8 @@
   [data-param="T90"] {
     --ink: var(--t90);
   }
+}
+.tile-list {
   li {
     overflow: hidden;
     border-radius: min(2rem, 1.852vh);

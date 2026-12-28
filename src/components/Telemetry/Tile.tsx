@@ -17,9 +17,10 @@ export function destination(graph: Graph) {
   return tabs.find((t) => t.id === graph.tab)!;
 }
 const numbers = new Map<string, Intl.NumberFormat>();
-export function tileNumber(value: unknown, unit: string) {
+export function tileNumber(value: unknown, unit: string, axis = false) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
-  let formatter = numbers.get(unit);
+  const key = axis && unit === "pH" ? "pH-axis" : unit;
+  let formatter = numbers.get(key);
   if (!formatter) {
     const digits =
       unit === "Hz" ? 3 : unit === "NTU" ? 1 : (maxDecimals[unit as keyof typeof maxDecimals] ?? 0);
@@ -27,9 +28,9 @@ export function tileNumber(value: unknown, unit: string) {
       useGrouping: false,
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
-      roundingMode: unit === "pH" ? "halfExpand" : "trunc",
+      roundingMode: key === "pH" ? "halfExpand" : "trunc",
     } as Intl.NumberFormatOptions);
-    numbers.set(unit, formatter);
+    numbers.set(key, formatter);
   }
   return formatter.format(value);
 }
@@ -42,7 +43,7 @@ export function Title({ graph, point }: { graph: Graph; point: Point | undefined
     </h3>
   );
 }
-const stats = [
+export const stats = [
   ["MAX", "Max value"],
   ["MIN", "Min value"],
   ["UNFILTERED", "Unfiltered"],
