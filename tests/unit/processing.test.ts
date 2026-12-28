@@ -1,3 +1,4 @@
+import { gaps } from "../../src/utils/chartPresentation";
 import { expect, it } from "vitest";
 import { historyStreams, liveSamples, timed } from "../../src/utils/telemetryRows";
 import { formatTelemetry, formatHistory, convertMeasure } from "../../src/utils/formatTelemetry";
@@ -135,15 +136,28 @@ it.each([89999, 90000, 90001, 180000, 180001])(
       { UT64: end + 1 },
     ];
     const [scalar, spectrum] = [...historyStreams({ TEMP: rows, ABS: rows }, board).values()].map(
-      (stream) => formatHistory(stream, {}, rules),
+      (stream) => formatHistory(stream, {}),
     );
-    expect(scalar!.map((p) => p.values.TEMP_NULL)).toEqual([0, 0, 5, 5]);
-    expect(scalar!.map((p) => p.values.TEMP_PLACEHOLDER)).toEqual(
-      end <= 90000 ? [0, 0, 5, undefined] : Array(4).fill(undefined),
-    );
-    expect(spectrum!.map((p) => p.spectrum?.[0]?.placeholder)).toEqual(
-      end <= 180000 ? [0, 0, 3, undefined] : Array(4).fill(undefined),
-    );
+    // Same two measured endpoints and legacy cutoff boundaries, now tested
+    // on the separate overlay instead of carrying measurements into missing rows.
+    const policy = {
+      style: "dashed" as const,
+      detectMs: Infinity,
+      maxBridgeMs: rules.historyGapMs,
+    };
+    expect(scalar!.map((p) => p.values.TEMP)).toEqual([0, NaN, 5, NaN]);
+    expect(gaps(scalar!, "TEMP", policy)).toEqual([
+      { left: 0, right: 2, reason: "missing", style: end <= 90000 ? "dashed" : "empty" },
+    ]);
+    expect(spectrum!.map((p) => p.spectrum?.[0]?.value)).toEqual([0, null, 3, null]);
+    const channel = spectrum!.map((p) => ({ ...p, values: { "415": p.spectrum![0]!.value } }));
+    expect(gaps(channel, "415", { ...policy, maxBridgeMs: rules.spectrumGapMs })).toEqual([
+      { left: 0, right: 2, reason: "missing", style: end <= 180000 ? "dashed" : "empty" },
+    ]);
+    for (const p of scalar!) {
+      expect(p.values).not.toHaveProperty("TEMP_NULL");
+      expect(p.values).not.toHaveProperty("TEMP_PLACEHOLDER");
+    }
     expect(rows[1]).toEqual({ UT64: 1, ts: 7 });
   },
 );

@@ -13,7 +13,7 @@ import {
 import { opticalReadings } from "../../src/utils/opticalPresentation";
 import { formatHistory } from "../../src/utils/formatTelemetry";
 import { historyStreams } from "../../src/utils/telemetryRows";
-import { defaults } from "../../src/utils/averaging";
+
 import { periods } from "../../src/utils/settings";
 const domain = { from: 0, to: 1000 };
 const rows = (values: unknown[]) =>
@@ -23,7 +23,6 @@ const rows = (values: unknown[]) =>
       { boardId: "a" },
     ).get("EC")!,
     {},
-    defaults.EC,
   );
 it.each(periods)("resolves independent elapsed thresholds for %i s", (s) => {
   const live = gapPolicy("live", s * 1000, "EC");
@@ -126,7 +125,7 @@ it("keeps source times, independent age and zero across alternating optical subs
     },
     { boardId: "a" },
   );
-  const points = formatHistory(data.get("ABS")!, {}, defaults.ABS);
+  const points = formatHistory(data.get("ABS")!, {});
   expect(opticalReadings("ABS", points, 500)).toMatchObject([
     { channel: 415, value: 0, deviceTime: 100, ageMs: 400, receivedAt: 600, held: true },
     { channel: 445, value: 1, held: false },

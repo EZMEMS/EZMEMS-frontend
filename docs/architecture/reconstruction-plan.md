@@ -1,6 +1,6 @@
 # Reconstruction plan and review checkpoint
 
-**A0 approved with amendments. Authorized through A4.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. A5 and A6 remain proposals.
+**A0 approved with amendments. Authorized through A6.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. See [A5 presentation](a5-presentation.md) and [A6 evidence](../performance/a6-comparison.md). Extended soak and target-host qualification remain separate.
 
 ## Compare and decide
 
@@ -16,7 +16,7 @@
 
 ## Independent implementation checkpoints
 
-A0, A1, A2, [A3](a3-history.md) and [A4](a4-demand.md) are recorded in the [checkpoint](../migration-progress.md). Later milestones require separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
+A0, A1, A2, [A3](a3-history.md), [A4](a4-demand.md), A5 and A6 are recorded in the [checkpoint](../migration-progress.md). Later milestones require separate authorization. Checkpoints can be committed, benchmarked and reverted individually. Keep the released path working at each boundary. Use comparison fixtures in tests, avoid permanent dual runtime paths. Where exact semantics remain blocked, complete the independent fixtures and defer the affected integration.
 
 | ID | Scope and dependency | Evidence required to close |
 |---|---|---|
@@ -26,7 +26,7 @@ A0, A1, A2, [A3](a3-history.md) and [A4](a4-demand.md) are recorded in the [chec
 | A3 | After A2 reconcile historical coverage and cache lifetime. Gate exact recomputation on Q13/Q25. | Overlap, cancellation, A → B → A, partial coverage, unknown resolution, changed rules and expired entries pass. No double averaging. Confirm equivalent first-use data before narrowing reads. |
 | A4 | After A2/A3 deliver demand-scoped computation and subscriptions. | Unchanged snapshot identity, no unused projections, hidden dependencies retained, independent units, coherent updates across replay. Compare Node and Chrome workloads with matching outputs. |
 | A5 | After A4 integrate corrected time geometry, gap separation and optical holds into available consumers. | Existing M15/M16 layouts and approved visual changes, signed/constant/missing cases, viewport tests and bounded point counts. Exercise optical logic as pure fixtures only where views are pending. |
-| A6 | Integrate approved checkpoints and review readiness. | Both variants and brands, reconnect and soak evidence, target-host performance and owner review of differences. Reassess migration order before any M17–M20 assignment. |
+| A6 | Integrate approved checkpoints and review readiness. | Both variants and brands, reconnect evidence and owner review of differences. Defer full soak and target-host qualification per Phase 7.12. Reassess migration order before any M17–M20 assignment. |
 
 Run npm run check and npm run test:e2e on foundation changes, plus relevant variant/brand, controller, mocked socket and API contract tests from the [strategy](../testing-strategy.md). Use [performance gates](performance-targets.md) and keep the [baseline commands](../performance/workload-definition.md) reproducible. Log failures, reruns, skips, build, scenarios and regressions at each checkpoint. Use intercepted services and simulated hardware only. Keep real hardware checks explicitly skipped.
 

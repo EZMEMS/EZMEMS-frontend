@@ -29,8 +29,9 @@ export interface Point {
   sample: Timed;
   timestamp: number;
   historical?: true;
+  missing?: boolean;
   values: Record<string, unknown>;
-  spectrum?: { channel: Channel; value: number | null; placeholder?: number }[];
+  spectrum?: { channel: Channel; value: number | null }[];
 }
 export function formatTelemetry(
   sample: Timed,
@@ -58,6 +59,8 @@ export function formatTelemetry(
       else if (field !== p + "_MEAN") values[field] = converted;
       if (field === (p === "FLW" ? flowField : "PRS_MEAN")) values[p] = converted;
     }
+    if (!Number.isFinite(values[p]))
+      point.missing = measurements[p === "FLW" ? flowField : "PRS_MEAN"] == null;
     const indicator = p + "_INDICATOR";
     if (Object.hasOwn(wire, indicator)) values[indicator] = wire[indicator];
   } else {
@@ -66,12 +69,8 @@ export function formatTelemetry(
   }
   return point;
 }
-export interface GapRules {
-  historyGapMs: number;
-  spectrumGapMs?: number;
-}
-// One stream, newest first. Only callers with a verified millisecond axis may bridge gaps.
-export function formatHistory(rows: readonly Timed[], units: Units, rules: GapRules) {
+// Reduce nothing here. Presentation owns all interpolation and channel holds.
+export function formatHistory(rows: readonly Timed[], units: Units) {
   const points: Point[] = [];
   const property = rows[0]?.property;
   if (!property) return points;
@@ -82,48 +81,6 @@ export function formatHistory(rows: readonly Timed[], units: Units, rules: GapRu
     const point = formatTelemetry(row, units);
     point.historical = true;
     points.push(point);
-  }
-  return bridgeGaps(points, rules);
-}
-export function bridgeGaps(points: Point[], rules: GapRules) {
-  const property = points[0]?.sample.property;
-  if (!property || property === "ACC") return points;
-  const spectrum = points[0]?.spectrum;
-  if (spectrum) {
-    const limit = rules.spectrumGapMs;
-    if (limit === undefined) return points;
-    for (let c = 0; c < spectrum.length; c++) {
-      let prev = -1;
-      for (const [i, point] of points.entries()) {
-        const value = point.spectrum![c]!.value;
-        if (value === null) continue;
-        if (prev >= 0 && i > prev + 1 && point.timestamp - points[prev]!.timestamp <= limit) {
-          const last = points[prev]!.spectrum![c]!.value!;
-          for (let j = prev; j < i; j++) points[j]!.spectrum![c]!.placeholder = last;
-          point.spectrum![c]!.placeholder = value;
-        }
-        prev = i;
-      }
-    }
-    return points;
-  }
-  const id = paramByProperty[property];
-  const dashed = id + "_NULL",
-    placeholder = id + "_PLACEHOLDER";
-  let prev = -1;
-  for (const [i, point] of points.entries()) {
-    const value = point.values[id];
-    if (!Number.isFinite(value)) {
-      point.values[dashed] = points[prev]?.values[id] ?? null;
-      if (prev >= 0) points[prev]!.values[dashed] = points[prev]!.values[id];
-      continue;
-    }
-    if (i > prev + 1) {
-      point.values[dashed] = value;
-      if (prev >= 0 && point.timestamp - points[prev]!.timestamp <= rules.historyGapMs)
-        for (let j = prev; j <= i; j++) points[j]!.values[placeholder] = points[j]!.values[dashed];
-    }
-    prev = i;
   }
   return points;
 }

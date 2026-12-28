@@ -1,5 +1,7 @@
 # Architecture and telemetry
 
+> Phase 7.12 takes precedence over the milestone descriptions below. See [A3 history](architecture/a3-history.md), [A4 demand](architecture/a4-demand.md), [A5 presentation](architecture/a5-presentation.md) and [A6 comparison](performance/a6-comparison.md). Historical queries filter UT64. Live source checks do not restrict Board history. Only live TEMP uses the 32-bucket rule. Rendering no longer reads or writes synthetic scalar or spectral carry fields.
+
 > [A2 live retention and replay](architecture/a2-retention.md) supersedes the earlier sample lifetime, history merge and live batch descriptions. See [A2 measurements](performance/a2-comparison.md) for costs and limitations.
 
 > [A0](architecture/requirements.md#decision-register-for-review) supersedes earlier design assumptions, including D34. Frontend averaging changes replay retained live observations. Historical processing belongs to the backend.

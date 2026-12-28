@@ -29,7 +29,7 @@ export function gaps(points: readonly Point[], key: string, policy: GapPolicy) {
     const p = points[i]!;
     if (!Number.isFinite(p.values[key])) {
       const raw = p.sample.wire[p.sample.property];
-      if (raw != null) invalid = true;
+      if (!(p.missing ?? raw == null)) invalid = true;
       continue;
     }
     if (left >= 0) {

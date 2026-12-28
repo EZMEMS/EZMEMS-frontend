@@ -127,22 +127,26 @@ export function batchPolicy(rule: Rule, periodMs: number) {
   return { average, span: average ? interval : rule.bufferMs };
 }
 // Chronological input. Accumulate newest first as in the original descending batch.
-export function means(rows: readonly Timed[], rule: Rule): Wire {
-  const newest = rows.at(-1)!.wire;
+export function means(
+  rows: { length: number; at(index: number): Timed | undefined },
+  rule: Rule,
+  first = 0,
+  end = rows.length,
+): Wire {
+  const newest = rows.at(end - 1)!.wire;
   const sums: Record<string, number | null> = {};
-  for (const field of rule.fields) if (Object.hasOwn(newest, field)) sums[field] = 0;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const wire = rows[i]!.wire;
-    for (const field of rule.fields) {
-      const sum = sums[field];
-      if (sum == null) continue;
-      const value = wire[field];
-      sums[field] = typeof value === "number" && Number.isFinite(value) ? sum + value : null;
-    }
-  }
   for (const field of rule.fields) {
-    const sum = sums[field];
-    if (sum != null) sums[field] = sum / rows.length;
+    if (!Object.hasOwn(newest, field)) continue;
+    let sum: number | null = 0;
+    for (let i = end - 1; i >= first; i--) {
+      const value = rows.at(i)!.wire[field];
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        sum = null;
+        break;
+      }
+      sum += value;
+    }
+    sums[field] = sum === null ? null : sum / (end - first);
   }
   return sums;
 }

@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## Phase 7.12 • A6 checkpoint and pause
+
+Completed A6 on phase7-reconstruction following A5 at 5e5147a. See [D48](decisions.md) and the [reconstruction comparison and separate soak command](performance/a6-comparison.md). Removed obsolete history carry and placeholder transformations, consolidated unit steps and periods, eliminated per-mean queue slices and added cancellable preparation of subscribed projections. Tests retain the gap boundary checks and cover cancellation and publication of complete vectors.
+
+- Node 26.15.1 TypeScript, ESLint and Prettier passed. Vitest passed 166/166 NTU and 166/166 ABS with two workers and a 60000 ms test timeout. All four production builds passed. Chrome 159.0.8154.113 passed 5/5 for each combination of NTU and ABS with default and Renolit branding, 20/20 total with one worker and a 120000 ms timeout.
+- Integrated A1–A5 coverage included discovery, hierarchy, polling and recovery, Board and Sensor changes, delayed publication, history continuity, missing coverage, cache expiry and cancellation, period and mode transitions, averaging, units, hidden inputs, gap rendering, axes and independent optical expiry. Synthetic inputs, intercepted HTTP and mocked sockets only. Live backend and hardware tests excluded.
+- Ran processing, history, matched replay, Chrome production and profiling controls, isolated bar paint, cache expiry and four accelerated memory turnovers. Identical projected outputs on matched replay. Standard replay p95 was 18.09 ms. Adjacent A4 and A6 burst frame spacing both measured 17.1 ms p95. Earlier A4 stalls did not reproduce consistently. Fourth-cycle Node heap was 72.56 MB. Browser recovery heap remained above A2. Dense paint, cumulative vector copies and synchronous work outside the replay slices remain costs.
+- Ready for branch review. Before merge review the seven local review/a5 captures, Q19–Q21 and historical TEMP density. Confirm endpoint and aggregate assumptions when evidence is available. Target-host qualification and extended soak remain separate. M18 can use the shared primitives once authorized. No merge, soak or M17–M20 work. Pause here.
+
 ## Phase 7.12 • A5
 
 Verified clean phase7-reconstruction at fbbedbe matching origin. Completed [A5](architecture/a5-presentation.md) including reusable coordinates, gap styling, scale stabilization, optical age and TEMP review. The sandbox Git ownership check on the reference required the documented process-only path exception. Verified rewrite-reference 074105b with read-only Git. No legacy execution.

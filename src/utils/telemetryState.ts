@@ -52,7 +52,6 @@ type Stream = {
   live: LiveStream;
   history: TimeQueue<Timed>;
   projection?: TimeQueue<Point> | undefined;
-  rule: Rules[Property];
   historyEnd: number;
   points?: Point[] | undefined;
 };
@@ -158,7 +157,6 @@ export function createTelemetryStore(options: {
         property,
         live: new LiveStream(property, options.preferences.rules[property]),
         history: new TimeQueue<Timed>((p) => p.deviceTime),
-        rule: options.preferences.rules[property],
         historyEnd: 0,
       };
       streams.set(property, s);
@@ -232,9 +230,6 @@ export function createTelemetryStore(options: {
         s.history.at(s.history.first).deviceTime < from &&
         s.history.trim(from);
       if (historyTrimmed) s.projection?.trim(from);
-      if (rule.historyGapMs !== s.rule.historyGapMs || rule.spectrumGapMs !== s.rule.spectrumGapMs)
-        s.projection = undefined;
-      s.rule = rule;
       const previous = s.historyEnd;
       if (rewind || rebuild || to < (state.window?.to ?? -Infinity)) s.historyEnd = s.history.first;
       s.historyEnd = Math.max(s.history.first, s.historyEnd);
@@ -349,7 +344,7 @@ export function createTelemetryStore(options: {
   function projection(s: Stream) {
     if (!s.projection) {
       s.projection = new TimeQueue<Point>((p) => p.timestamp);
-      for (const point of formatHistory(s.history.slice().reverse(), state.units, s.rule))
+      for (const point of formatHistory(s.history.slice().reverse(), state.units))
         s.projection.push(point);
     }
     return s.projection;
@@ -405,6 +400,10 @@ export function createTelemetryStore(options: {
     },
     dispatch,
     readPoints,
+    *prepare(property: Property) {
+      const stream = streams.get(property);
+      if (stream && !stream.points) yield* stream.live.prepare(state.units);
+    },
     diagnostics: () => ({ ...issues }),
     // A3 input. The observed extent cannot establish completeness between packets.
     coverage(property?: Property) {

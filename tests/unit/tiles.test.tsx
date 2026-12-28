@@ -5,7 +5,7 @@ import { tileFixture } from "../tileFixture";
 import { formatHistory } from "../../src/utils/formatTelemetry";
 import { historyStreams } from "../../src/utils/telemetryRows";
 import { initialUnits } from "../../src/utils/registry";
-import { defaults } from "../../src/utils/averaging";
+
 import { GridView } from "../../src/components/Telemetry/GridView";
 import * as tiles from "../../src/components/Telemetry/Tile";
 import { TilePlot, temperatureSeries, tickIndices } from "../../src/components/Telemetry/TilePlot";
@@ -13,7 +13,7 @@ const boardId = "00000123";
 function fixture(): tiles.ViewProps["chart"] {
   const data: tiles.ViewProps["chart"]["data"] = {};
   for (const [p, rows] of historyStreams(tileFixture(), { boardId }))
-    data[p] = formatHistory(rows, initialUnits, defaults[p]);
+    data[p] = formatHistory(rows, initialUnits);
   return {
     data,
     window: null,

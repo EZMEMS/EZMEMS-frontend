@@ -1,3 +1,4 @@
+import { periods, unitSteps } from "../config/presentation";
 import { config } from "../config";
 import { initialUnits, units, maxDecimals, type Units, type TabId } from "./registry";
 import { convertMeasure } from "./formatTelemetry";
@@ -8,24 +9,9 @@ export type Unit = Required<Units>[Measurement];
 export type Bound = "min" | "max";
 type Range = Record<Bound, number | string | null>;
 type Ranges = Record<string, Range>;
-export const periods = [30, 60, 300, 600, 1200, 1800] as const;
+export { periods };
 export const backups = [0, 3600000, 86400000] as const;
-export const steps: Record<Unit, number> = {
-  mBar: 1,
-  Bar: 0.01,
-  PSI: 0.01,
-  "°C": 0.1,
-  "°F": 0.1,
-  "L/min": 0.001,
-  "mL/min": 1,
-  gpm: 0.001,
-  "mS/cm": 0.01,
-  "S/cm": 0.01,
-  "µS/cm": 1,
-  pH: 0.1,
-  NTU: 0.1,
-  AU: 0.01,
-};
+export const steps: Record<Unit, number> = unitSteps;
 export interface Settings {
   units: Required<Units>;
   custom: Partial<Record<Measurement, boolean>>;

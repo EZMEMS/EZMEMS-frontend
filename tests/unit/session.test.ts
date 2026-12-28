@@ -472,3 +472,33 @@ it("projects only requested metrics, shares snapshots and isolates settings and 
   expect(session.readPoints("0001", "PH").at(-1)!.values.PH).toBe(0);
   expect(both).toHaveBeenCalledTimes(3);
 });
+
+it("yields large recalculations, publishes a complete vector and cancels on selection", async () => {
+  const { l } = await setup();
+  session.selectBoard("0001");
+  l.open();
+  const changed = vi.fn();
+  const stop = session.subscribeMetrics(["TEMP"], changed);
+  for (let i = 0; i < 700; i++)
+    l.receive({ BOARD_ID: "0001", UT64: i, propNames: ["TEMP"], TEMP: i });
+  await tick(100);
+  const before = session.readPoints("0001", "TEMP");
+  expect(before).toHaveLength(700);
+  let time = 0;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => (time += 5));
+  const listeners = changed.mock.calls.length;
+  session.dispatch({ type: "replay" });
+  expect(session.readPoints("0001", "TEMP")).toBe(before);
+  expect(changed).toHaveBeenCalledTimes(listeners);
+  await tick(30);
+  expect(session.readPoints("0001", "TEMP")).toEqual(before);
+  expect(changed).toHaveBeenCalledTimes(listeners + 1);
+  session.dispatch({ type: "replay" });
+  session.selectBoard("0002");
+  await tick(50);
+  expect(session.readPoints("0001", "TEMP")).toEqual([]);
+  expect(session.readPoints("0002", "TEMP")).toEqual([]);
+  expect(changed).toHaveBeenCalledTimes(listeners + 2);
+  stop();
+  clock.mockRestore();
+});

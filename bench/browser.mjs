@@ -4,6 +4,7 @@ import console from "node:console";
 import process from "node:process";
 import { setTimeout as wait } from "node:timers/promises";
 import { boardId, frame, history, stats } from "./fixture.mjs";
+const profile = process.argv[2] === "profile";
 const soak = process.argv[2] === "soak";
 const hours = Number(process.env.SOAK_HOURS ?? 4);
 if (!Number.isFinite(hours) || hours <= 0) throw Error("Invalid SOAK_HOURS");
@@ -14,7 +15,7 @@ try {
     viewport: { width: 1920, height: 1080 },
     serviceWorkers: "block",
   });
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(30000);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Performance.enable");
   const metrics = async () =>
@@ -76,11 +77,14 @@ try {
       "INIT_DATES",
       JSON.stringify({ from: 1800000000000 - 1800000, to: 1800000000000 }),
     );
-    const b = (window.b = { frames: [], paths: 0, commits: 0, long: [] });
+    const b = (window.b = { frames: [], paths: 0, commits: 0, long: [], react: [] });
     window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
       supportsFiber: true,
       inject: () => 1,
-      onCommitFiberRoot: () => b.commits++,
+      onCommitFiberRoot: (_, root) => {
+        b.commits++;
+        if (root.current.actualDuration > 0) b.react.push(root.current.actualDuration);
+      },
       onCommitFiberUnmount: () => {},
     };
     new MutationObserver((records) => {
@@ -126,13 +130,14 @@ try {
       );
       const result = {
         frames: b.frames,
+        react: b.react,
         paths: b.paths,
         commits: b.commits,
         long: b.long,
         points: paths.map((d) => d.match(/[MC]/g)?.length ?? 0),
         bars: document.querySelectorAll(".tile-plot rect").length,
       };
-      Object.assign(b, { frames: [], paths: 0, commits: 0, long: [] });
+      Object.assign(b, { frames: [], paths: 0, commits: 0, long: [], react: [] });
       return result;
     });
   async function run(view, hz, seconds, burst = false) {
@@ -167,6 +172,9 @@ try {
         raf: stats(b.frames),
         ...b,
         frames: b.frames.length,
+        react: b.react.length
+          ? { n: b.react.length, ms: stats(b.react), total: b.react.reduce((a, x) => a + x, 0) }
+          : undefined,
         heap: z.JSHeapUsedSize,
         nodes: z.Nodes,
         polls,
@@ -191,13 +199,18 @@ try {
     await button("Grid view");
     await temp.locator(".measure").waitFor();
     const { isolate } = await import("./isolate.mjs");
+    await page.screenshot({ path: "review/a5/ntu-default-dense-1920.png" });
     await isolate(page, cdp, metrics);
+  } else if (profile) {
+    await run("full", 32, 6);
+    await run("burst", 64, 6, true);
   } else if (soak) {
     const stop = Date.now() + hours * 3600000;
     while (Date.now() < stop) await run("soak", 64, 30);
   } else {
     await run("full", 32, 6);
     await run("burst", 64, 6, true);
+
     await button("Compact view");
     await run("compact", 64, 6, true);
     await temp.locator(".tab-btn").click();
@@ -220,6 +233,20 @@ try {
       console.log("recovered", opens, m.JSHeapUsedSize, m.Nodes, m.JSEventListeners, queries);
     }
     await run("recovered", 32, 3);
+    if (process.argv[2] === "expiry") {
+      await button("Temperature");
+      await button("Realtime Static");
+      await wait(1000);
+      for (const delay of [0, 31000]) {
+        await wait(delay);
+        await cdp.send("HeapProfiler.collectGarbage");
+        const m = await metrics();
+        console.log("static idle", delay, m.JSHeapUsedSize, m.Nodes, m.JSEventListeners, queries);
+      }
+      await button("Realtime Static");
+      await button("Grid view");
+      await temp.locator(".measure").waitFor();
+    }
     partial = true;
     await button("Temperature");
     await button("Realtime Static");

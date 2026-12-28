@@ -1,5 +1,7 @@
 # Time domains, gaps and cyclic spectra
 
+> This is a pre-reconstruction comparison. D43 confirms UT64 for queries. [A5](../architecture/a5-presentation.md) implements the current independent gap policies and optical age. A6 retired carried placeholder values from historical formatting. Original rows, including numeric zeros, remain separate from visual connectors.
+
 Owner rules override reproduction of known defects. [Phase 7.5 traces F and G](../performance/measurement-traces.md) cover asynchronous and overlapping data. [Autoscaling](autoscaling.md) covers bounds. R = reference, D = destination.
 
 ## Horizontal domain

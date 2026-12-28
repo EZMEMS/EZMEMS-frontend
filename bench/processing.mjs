@@ -2,11 +2,17 @@
 import { registerHooks } from "node:module";
 import console from "node:console";
 import fs from "node:fs";
-import { URL } from "node:url";
+import { URL, fileURLToPath } from "node:url";
+import { relative } from "node:path";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import ts from "typescript";
 import process from "node:process";
 import { boardId, frame, history, stats, epoch, row } from "./fixture.mjs";
 const memory = process.argv[2] === "memory";
+const baseline = process.argv[2] === "compare" ? process.argv[3] : undefined;
+if (baseline && !["51192d2", "fbbedbe", "5e5147a"].includes(baseline))
+  throw Error("Unknown baseline");
 const log = (...args) => console.log(...args);
 const counters = (globalThis.probes = { visits: 0, compactions: 0, slots: 0, depth: 0, span: 0 });
 function inject(code, match, addition) {
@@ -32,7 +38,12 @@ registerHooks({
         shortCircuit: true,
       };
     if (!url.endsWith(".ts")) return next(url, ctx);
-    let code = fs.readFileSync(new URL(url), "utf8");
+    const path = relative(process.cwd(), fileURLToPath(url)).replaceAll("\\", "/");
+    let code = baseline
+      ? execFileSync("git", ["--no-optional-locks", "show", baseline + ":" + path], {
+          encoding: "utf8",
+        })
+      : fs.readFileSync(new URL(url), "utf8");
     if (url.endsWith("/telemetryState.ts")) {
       code = inject(
         code,
@@ -194,7 +205,51 @@ function replay(start, n, hz, metric) {
     census(),
   );
 }
-if (memory) {
+if (process.argv[2] === "compare") {
+  init(1800);
+  for (let i = 0; i < 57600; i++) send(frame(i, 32));
+  const keys = [...globalThis.streams.keys()];
+  const totals = [],
+    update = [],
+    read = [],
+    perMetric = {};
+  let output;
+  for (let i = -5; i < 25; i++) {
+    const start = now();
+    store.dispatch({ type: "replay" });
+    const rebuilt = now();
+    output = keys.map((p) => {
+      const t = now();
+      const series = store.readPoints(boardId, p);
+      if (i >= 0) (perMetric[p] ??= []).push(now() - t);
+      return series.map(({ timestamp, values }) => [timestamp, values]);
+    });
+    const end = now();
+    if (i >= 0) {
+      totals.push(end - start);
+      update.push(rebuilt - start);
+      read.push(end - rebuilt);
+    }
+  }
+  log(
+    "source",
+    baseline ?? "current",
+    "points",
+    output.flat().length,
+    "values",
+    createHash("sha256").update(JSON.stringify(output)).digest("hex").slice(0, 16),
+  );
+  log(
+    "dispatch",
+    stats(update),
+    "materialize & enumerate",
+    stats(read),
+    "total",
+    stats(totals),
+    "read p50",
+    Object.fromEntries(Object.entries(perMetric).map(([p, x]) => [p, stats(x)[0]])),
+  );
+} else if (memory) {
   init(1800);
   for (let i = 0; i < 4; i++) {
     replay(i * 115200, 115200, 64);

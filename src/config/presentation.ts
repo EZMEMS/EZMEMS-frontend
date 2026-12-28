@@ -1,4 +1,21 @@
 import type { Property } from "../utils/telemetryProperties";
+export const periods = [30, 60, 300, 600, 1200, 1800] as const;
+export const unitSteps = {
+  mBar: 1,
+  Bar: 0.01,
+  PSI: 0.01,
+  "°C": 0.1,
+  "°F": 0.1,
+  "L/min": 0.001,
+  "mL/min": 1,
+  gpm: 0.001,
+  "mS/cm": 0.01,
+  "S/cm": 0.01,
+  "µS/cm": 1,
+  pH: 0.1,
+  NTU: 0.1,
+  AU: 0.01,
+};
 export type Mode = "live" | "history";
 export interface GapPolicy {
   style: "empty" | "solid" | "dashed";
@@ -28,7 +45,7 @@ export interface Presentation {
 export const presentation: Presentation = {
   gaps: {
     live: {
-      bands: [30, 60, 300, 600, 1200, 1800].map((seconds) => ({
+      bands: periods.map((seconds) => ({
         throughMs: seconds * 1000,
         style: "solid",
         detectMs: Math.max(2000, seconds * 10),
@@ -53,20 +70,8 @@ export const presentation: Presentation = {
     hysteresis: 0.05,
     transitionMs: 200,
   },
-  scales: { TEMP: { upperPadding: 1 } },
-  steps: {
-    mBar: 1,
-    Bar: 0.01,
-    PSI: 0.01,
-    "L/min": 0.001,
-    gpm: 0.001,
-    "mS/cm": 0.01,
-    "S/cm": 0.01,
-    "µS/cm": 1,
-    pH: 0.1,
-    NTU: 0.1,
-    AU: 0.01,
-  },
+  scales: { TEMP: { lowerPadding: 1, minimumSpan: 1, upperPadding: 1 } },
+  steps: unitSteps,
 };
 export function gapPolicy(
   mode: Mode,

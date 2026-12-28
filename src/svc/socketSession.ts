@@ -49,7 +49,7 @@ export function createSocketSession(
   }
   const preferences = averagingPreferences(window, () => {
     const previous = telemetry.state;
-    dispatch({ type: "tick" });
+    dispatch({ type: "tick" }, true);
     if (previous === telemetry.state) notify();
   });
   const telemetry = createTelemetryStore({
@@ -135,10 +135,41 @@ export function createSocketSession(
   let expiry: number | undefined;
   let disposed = false;
 
+  let continuation: number | undefined;
+  function cancelReplay() {
+    window.clearTimeout(continuation);
+    continuation = undefined;
+  }
+  function prepare() {
+    cancelReplay();
+    const generation = telemetry.state.generation;
+    function* requested() {
+      for (const [p, entry] of metrics) {
+        for (const part of telemetry.prepare(p)) {
+          if (metrics.get(p) !== entry) break;
+          yield part;
+        }
+      }
+    }
+    const work = requested();
+    function resumeWork() {
+      continuation = undefined;
+      if (disposed || generation !== telemetry.state.generation) return;
+      const deadline = performance.now() + 4;
+      do {
+        if (work.next().done) {
+          notify();
+          return;
+        }
+      } while (performance.now() < deadline);
+      continuation = window.setTimeout(resumeWork, 0);
+    }
+    resumeWork();
+  }
   function notify() {
     if (pending && (!connections.requestedBoard || !canCommand(connections.requestedBoard)))
       cancelCommands();
-    if (published !== telemetry.state) {
+    if (continuation === undefined && published !== telemetry.state) {
       published = telemetry.state;
       const dirty = new Set<() => void>();
       for (const [p, entry] of metrics) {
@@ -153,6 +184,7 @@ export function createSocketSession(
   }
   let publication: number | undefined;
   function schedulePublication() {
+    cancelReplay();
     window.clearInterval(publication);
     const { selection, mode, generation } = telemetry.state;
     if (selection && mode === "live" && !disposed)
@@ -168,11 +200,13 @@ export function createSocketSession(
       ? value
       : undefined;
   }
-  function dispatch(action: Action) {
+  function dispatch(action: Action, recalculate = false) {
     const previous = telemetry.state;
     if (telemetry.dispatch(action) !== previous) {
       if (telemetry.state.generation !== previous.generation) schedulePublication();
-      notify();
+      if (action.type === "units") cancelReplay();
+      if (recalculate || action.type === "period" || action.type === "replay") prepare();
+      else notify();
     }
   }
 
@@ -393,13 +427,20 @@ export function createSocketSession(
     diagnostics: telemetry.diagnostics,
     wavelength: telemetry.wavelength,
     getRules: () => preferences.rules,
-    readPoints: telemetry.readPoints,
+    readPoints(id: string, p: Property) {
+      if (continuation !== undefined && telemetry.state.selection?.boardId === id) {
+        const prior = metrics.get(p);
+        if (prior) return prior.points;
+      }
+      return telemetry.readPoints(id, p);
+    },
     dispatch(action: ConsumerAction) {
       if (!disposed) dispatch(action);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      cancelReplay();
       cancelCommands();
       window.removeEventListener("online", resume);
       window.removeEventListener("offline", resume);

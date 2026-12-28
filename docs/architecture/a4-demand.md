@@ -1,5 +1,7 @@
 # A4 demand and publication
 
+This describes the A4 checkpoint. See [A5](a5-presentation.md) for shared geometry, gaps, scales and optical holds and [A6](../performance/a6-comparison.md) for cooperative recalculation and measured limitations.
+
 ## Acquisition and calculation
 
 The selected Board still has a single live subscription. A frame updates only the identified metric queues. Keep all accepted inputs, including ACC, alert events and optical channels even when their tiles are hidden. A2 still releases buffers, ages windows, tracks optical holds and identifies group boundaries on the 100 ms maintenance clock. This small amount of hidden work preserves the original cut of a clipped mean. A late insertion, period change or rule change can rebuild cuts from raw data. A history row never enters those calculations.

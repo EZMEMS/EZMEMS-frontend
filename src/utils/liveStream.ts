@@ -115,11 +115,19 @@ export class LiveStream {
   }
   project(group: Group, units: Units) {
     if (group.point) return group.point;
-    if (group.average)
-      group.measurements ??= means(this.raw.slice(group.first, group.end), this.rule);
+    if (group.average) group.measurements ??= means(this.raw, this.rule, group.first, group.end);
     return (group.point = formatTelemetry(this.raw.at(group.end - 1), units, group.measurements));
   }
 
+  // Replay can yield between blocks without publishing a partial vector.
+  *prepare(units: Units) {
+    const display = this.display;
+    for (let i = display.first; i < display.end; i++) {
+      if (i >= display.first && !display.at(i).point) this.project(display.at(i), units);
+      if ((i - display.first + 1) % 128 === 0) yield;
+      if (display !== this.display) return;
+    }
+  }
   vector(units: Units) {
     const { closed, display, tail } = this;
     if (this.clipped && closed.length) closed[0] = this.project(display.at(display.first), units);

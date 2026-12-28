@@ -9,19 +9,16 @@ import { type ChartHistory, type Streams } from "../../svc/chartHistory";
 import { type Property } from "../telemetryProperties";
 import { formatHistory, type Point } from "../formatTelemetry";
 import type { Timed } from "../telemetryRows";
-import type { Rule } from "../averaging";
+
 import { metricUnit, propertyByParam, type Units, type TabId } from "../registry";
 
-const formatted = new WeakMap<
-  readonly Timed[],
-  { unit: string | undefined; rule: Rule; points: Point[] }
->();
-function historyPoints(rows: readonly Timed[], units: Units, rule: Rule) {
+const formatted = new WeakMap<readonly Timed[], { unit: string | undefined; points: Point[] }>();
+function historyPoints(rows: readonly Timed[], units: Units) {
   const old = formatted.get(rows);
   const unit = rows.length ? metricUnit(rows[0]!.property, units) : undefined;
-  if (old && old.unit === unit && old.rule === rule) return old.points;
-  const points = formatHistory(rows, units, rule);
-  formatted.set(rows, { unit, rule, points });
+  if (old && old.unit === unit) return old.points;
+  const points = formatHistory(rows, units);
+  formatted.set(rows, { unit, points });
   return points;
 }
 export const tabs = config.capabilities.telemetry.tabs.map((tab) => ({
@@ -184,7 +181,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
     const points: Data = {};
     for (const p of properties) {
       const rows = streams?.get(p);
-      if (rows?.length) points[p] = historyPoints(rows, units, rules[p]);
+      if (rows?.length) points[p] = historyPoints(rows, units);
     }
     return points;
   }, [rules, live, properties, streams, isStatic, units]);

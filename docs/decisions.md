@@ -1,5 +1,9 @@
 # Decision record
 
+## Phase 7.12 • Reconstruction validation
+
+- D48 Use direct queue ranges for averaging and cooperative preparation for large visible recalculations. The default slice budget is 4 ms checked after blocks of 128 closed groups. Keep acquisition running, publish coherent metric vectors and invalidate obsolete work. No additional runtime dependencies. See [A6 evidence and limitations](performance/a6-comparison.md).
+
 ## Phase 7.12 • Presentation
 
 - D47 [A5](architecture/a5-presentation.md) applies Q19–Q21 to the existing grid and compact consumers. Keep configurable visual connectors separate from measurements. Preserve all backend TEMP rows and the live bucket rule. PC-clock expiration, scale timing and gap thresholds remain provisional.
