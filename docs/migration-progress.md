@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## Phase 8 • M18 validation and pause
+
+2026-12-28, phase8 after f118497. **M18 implemented and tested** for the five basic tabs. See [D51 and reference differences](architecture/m18.md), [measurements and separate soak commands](performance/m18.md) and Q28. No M17, M19 or M20 work. No merge of phase8.
+
+- Node 26.15.1 NTU `npm.cmd run check` passed TypeScript, lint, Prettier and 188/188 tests. ABS Vitest 188/188 with two workers and 60000 ms test timeout. NTU `npm.cmd run test:e2e` and ABS production build plus Playwright passed 6/6 each in Chrome 159.0.8154.113 with one worker and 120000 ms test timeout. Both used default branding. Reused A6 evidence for unchanged branding. Final SingleView coverage includes averaging replay, gated recovery, board changes under zoom, offline history, empty and missing responses, manual bounds and clipping, static unit changes without refetch, pointer and keyboard selection, instant and partial windows and date-picker reload.
+- Eight ignored captures in review/m18. Each product has pressure-live and temperature-hover-dark at 1920×1080 plus pressure-zoom-dark and offline-singleton at 1366×768. Visually inspected representative captures. Original runtime comparisons await Q10. Q17 Frq, Q25 populations, Q13 boundaries and conflicts and Q28 remain open.
+- Matched short browser run, interactive benchmark and four accelerated Node retention turnovers passed. Both interactive bursts reached 17.1 ms p95 RAF spacing. Four 4000-point traces preserved temporal width, hover rewrote zero paths, static returns held 652 nodes and 232 listeners. Host variability, warmup delay and grid long task documented. No production qualification claim.
+- Both extended soaks deferred and unexecuted. No live backend, reference execution or hardware tests. Next review Q28 and overnight results. M17 is a later assignment.
+
 ## Phase 8 • M18 review
 
 2026-12-28. Clean destination, synchronized phase7-reconstruction ff12b36 and main 1ad8249. PR #6 already merged and pushed. Verified first parent 4347c7f is an ancestor of ff12b36, which is a parent of main with identical tree. Created phase8 from main. Reference rewrite-reference 074105b unchanged. Reviewed the active SingleView and recorded [D51](architecture/m18.md). Initial sandbox network and Git index operations failed, scoped retries succeeded. Implementation and validation pending. Soaks deferred, no hardware or backend.

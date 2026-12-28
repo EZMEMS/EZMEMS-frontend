@@ -1,6 +1,8 @@
 # EZMEMS frontend
 
-The on-premises shell supports hash navigation, theme, session bootstrap, device hierarchy and default settings. Open Telemetry, select a board and use List view or a measurement tab to switch between Realtime and Static. Offline boards also offer History. Use Settings to choose units, period, scale and backup preferences. Automated backups and plotting are pending migration. Successful queries leave the chart area blank. Information remains disabled.
+The on-premises shell supports hash navigation, theme, session bootstrap, device hierarchy and default settings. Open Telemetry, select a board and use List view or a measurement tab to switch between Realtime and Static. Offline boards also offer History. Use Settings to choose units, period, scale and backup preferences. Grid and compact readings and the Pressure, Flow, Temperature, EC and pH charts are available. Hover for details or toggle the eye to hide the readout. In Static, drag the handles or the selected range to zoom. Use the arrow keys for individual observations and Escape to restore the full range. Reload selection queries the previewed interval. Opening either date picker also commits the preview. List and optical plots, automated backups and Information remain pending.
+
+See [M18 benchmarks and separate overnight grid and chart commands](docs/performance/m18.md).
 
 ## Run locally
 

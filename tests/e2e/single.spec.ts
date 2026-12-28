@@ -157,6 +157,14 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   await page.getByRole("combobox", { name: "Units", exact: true }).selectOption("°F");
   await expect(plot).toHaveAttribute("data-low", "32");
   await expect(card).toContainText("°F");
+  const min = page.getByRole("spinbutton", { name: "Min" });
+  await min.fill("90");
+  await expect(plot).toHaveAttribute("data-low", "90");
+  await expect(bars).toHaveCount(0);
+  await min.fill("");
+  await expect(bars).toHaveCount(90);
+  await min.fill("0");
+  await expect(plot).toHaveAttribute("data-low", "0");
   await button("Auto scaling Custom Y axis").click();
   await expect(plot).not.toHaveAttribute("data-low", "32");
   await button("Dark theme").click();
@@ -209,7 +217,26 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   await button("From").click();
   await page.getByLabel("From date and time").press("Escape");
   await expect.poll(() => queries.at(-1)?.get("tsUntil")).toBe(String(start + 21000));
+  await button("Temperature").click();
+  await expect(bars).toHaveCount(90);
+  const tempRequests = queries.length;
+  await left.press("End");
+  await expect(bars).toHaveCount(1);
+  await expect(plot).toHaveAttribute("data-from", String(start + 21000));
+  await expect(plot).toHaveAttribute("data-to", String(start + 21000));
+  const lastValue = Number(await bars.first().getAttribute("data-value"));
+  await page.getByRole("combobox", { name: "Units", exact: true }).selectOption("°C");
+  await expect(bars).toHaveCount(1);
+  expect(Number(await bars.first().getAttribute("data-value"))).toBeCloseTo(
+    ((lastValue - 32) * 5) / 9,
+  );
+  await left.press("Home");
+  await expect(bars).toHaveCount(90);
+  expect(queries).toHaveLength(tempRequests);
+  await button("Pressure").click();
+  await right.press("ArrowLeft");
   await select(other);
+  await expect(button("Reload selection")).toHaveCount(0);
   await expect(page.getByText("No valid measurements")).toBeVisible();
   await expect(button("Offset")).toHaveCount(0);
   await button("EC").click();

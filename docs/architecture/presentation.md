@@ -4,13 +4,13 @@
 
 ## Temperature
 
-[temperatureBars](../../src/utils/temperatureBars.ts) takes ascending projected measurements, explicit UT64 bounds and a grid or full-chart policy. Use 30 equal-duration slots for the grid and 90 for a future full chart. Both use average by default. Latest selects the newest finite value in the slot, minimum and maximum select the observed extrema. Conversion and live measurement rules run before presentation. The tile header remains the original latest reading.
+[temperatureBars](../../src/utils/temperatureBars.ts) takes ascending projected measurements, explicit UT64 bounds and a grid or full-chart policy. Use 30 equal-duration slots for the grid and 90 for the [M18 full chart](m18.md). Both use average by default. Latest selects the newest finite value in the slot, minimum and maximum select the observed extrema. Conversion and live measurement rules run before presentation. The tile header remains the original latest reading.
 
 Anchor slot zero at the requested start. Use half-open intervals, with the requested end included in the final slot. Render the central 80% of each occupied slot and leave other slots empty. A zero-duration selection centers a single bar. Negative readings and genuine zeros are valid. Null and invalid values contribute nothing. The average is accumulated in one pass with one object per occupied slot. Labels use observation times. Slot positions never become sample timestamps. Changing the displayed interval requires regrouping even if the data vector stays unchanged.
 
 Use actual contributor counts for valid live means. For history, accept a positive safe integer TEMP_COUNT as a TEMP-specific population when supplied. This field is an explicit adapter assumption tested with synthetic rows. No verified backend example establishes its availability or semantics. Do not infer population from generic counters, timestamp spacing or receipt time. Other rows have weight one. Means 10 and 20 with counts 1 and 9 give 19, or 15 with no counts. Exact reconstruction needs compatible, disjoint populations. Unknown counts, overlapping reductions and groups spanning slot boundaries can bias the result. Assign each projected value by its representative UT64. Minima and maxima of means cannot recover raw extrema. See Q13 and Q25.
 
-Raw observations, history responses, live groups, units, exports, alerts and statistics remain independent of these bars. The removed tileBuckets preference cannot override system settings. Other averaging preferences retain their existing semantics. No full-chart UI was added.
+Raw observations, history responses, live groups, units, exports, alerts and statistics remain independent of these bars. The removed tileBuckets preference cannot override system settings. Other averaging preferences retain their existing semantics. Phase 8 adds the full chart and tracks the first and last contributor UT64 for hover. The full chart uses symmetric SingleView margins and the grid keeps its existing anchor.
 
 ## Q19 • Gap thresholds
 

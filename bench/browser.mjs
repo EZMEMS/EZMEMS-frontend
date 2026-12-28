@@ -6,6 +6,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { boardId, frame, history, stats } from "./fixture.mjs";
 const profile = process.argv[2] === "profile";
 const soak = process.argv[2] === "soak";
+const charts = process.argv[2] === "charts" || (soak && process.argv[3] === "charts");
 const hours = Number(process.env.SOAK_HOURS ?? 4);
 if (!Number.isFinite(hours) || hours <= 0) throw Error("Invalid SOAK_HOURS");
 const browser = await chromium.launch({ channel: "chrome" });
@@ -62,10 +63,17 @@ try {
       const names = u.searchParams.get("propNames").split(",");
       const span = Number(u.searchParams.get("tsUntil")) - Number(u.searchParams.get("tsFrom"));
       const end = Number(u.searchParams.get("tsUntil"));
-      const n = partial ? 2000 : span === 30000 ? 60 : 1000;
+      const n = partial ? (charts ? 4000 : 2000) : span === 30000 ? 60 : 1000;
       const results = history(names, n, end - span, partial ? end - span + span / 6 : end);
       for (const rows of Object.values(results))
         for (const r of rows) r.BOARD_ID = u.searchParams.get("boardId");
+      if (charts)
+        for (const p of ["PRS", "FLW"])
+          for (const r of results[p] ?? []) {
+            r[p + "_MAX"] = r[p] + 1;
+            r[p + "_MIN"] = r[p] - 1;
+            r[p + "_UNFILTERED"] = r[p] + 0.3;
+          }
       console.log("query", ++queries, names.length, n);
       return route.fulfill({ json: { results } });
     }
@@ -88,7 +96,7 @@ try {
       onCommitFiberUnmount: () => {},
     };
     new MutationObserver((records) => {
-      for (const r of records) if (r.target.closest(".tile-plot")) b.paths++;
+      for (const r of records) if (r.target.closest(".tile-plot,.single-geometry")) b.paths++;
     }).observe(document, { attributes: true, attributeFilter: ["d"], subtree: true });
     new PerformanceObserver((list) =>
       b.long.push(...list.getEntries().map((e) => e.duration)),
@@ -125,8 +133,8 @@ try {
   const sample = () =>
     page.evaluate(() => {
       const b = window.b;
-      const paths = [...document.querySelectorAll(".tile-plot path")].map((p) =>
-        p.getAttribute("d"),
+      const paths = [...document.querySelectorAll(".tile-plot path,.single-geometry path")].map(
+        (p) => p.getAttribute("d"),
       );
       const result = {
         frames: b.frames,
@@ -134,8 +142,8 @@ try {
         paths: b.paths,
         commits: b.commits,
         long: b.long,
-        points: paths.map((d) => d.match(/[MC]/g)?.length ?? 0),
-        bars: document.querySelectorAll(".tile-plot rect").length,
+        points: paths.map((d) => d.match(/[MCL]/g)?.length ?? 0),
+        bars: document.querySelectorAll(".tile-plot rect,.single-geometry rect").length,
       };
       Object.assign(b, { frames: [], paths: 0, commits: 0, long: [], react: [] });
       return result;
@@ -204,6 +212,43 @@ try {
   } else if (profile) {
     await run("full", 32, 6);
     await run("burst", 64, 6, true);
+  } else if (charts) {
+    const plot = page.locator(".single-plot");
+    const inspect = async (name) => {
+      await button(name);
+      await plot.waitFor();
+      await plot.hover({ position: { x: 240, y: 90 } });
+      await page.getByRole("tooltip").waitFor();
+    };
+    if (soak) {
+      const stop = Date.now() + hours * 3600000;
+      const names = ["Pressure", "Temperature", "Flow", "EC", "pH"];
+      for (let i = 0; Date.now() < stop; i++) {
+        const name = names[i % names.length];
+        await inspect(name);
+        await run("soak " + name, 64, 30);
+        if (i % names.length === 0) {
+          await button("Realtime Static");
+          const handle = page.getByRole("slider", { name: "Selection end" });
+          await handle.press("ArrowLeft");
+          await page.locator(".reload-selection").waitFor();
+          await handle.press("Escape");
+          await button("Realtime Static");
+        }
+      }
+    } else {
+      await inspect("Pressure");
+      await run("pressure burst", 64, 6, true);
+      await inspect("Temperature");
+      await run("temperature burst", 64, 6, true);
+      partial = true;
+      await button("Pressure");
+      await button("Realtime Static");
+      await plot.waitFor();
+      const { measureCharts } = await import("./charts.mjs");
+      await measureCharts({ page, cdp, metrics, button, sample });
+      if (errors) throw Error("Unexpected traffic or app error");
+    }
   } else if (soak) {
     const stop = Date.now() + hours * 3600000;
     while (Date.now() < stop) await run("soak", 64, 30);
