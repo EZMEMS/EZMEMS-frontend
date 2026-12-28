@@ -1,8 +1,8 @@
 # Pending decisions
 
-## A5 visual review
+## Phase 7.13 presentation decisions
 
-[Q19–Q21 provisional settings](architecture/a5-presentation.md) require review of detection and bridge limits, contraction and hysteresis, and optical age and stale appearance. Review historical TEMP density against the reference bucket-tail representation under H3. The implementation keeps all backend observations.
+[D49–D50](decisions.md) settle TEMP presentation and Q19–Q21. See the [current configuration and limitations](architecture/presentation.md). Only numerical gap thresholds remain provisional within the approved policies.
 
 [A0 decisions](architecture/requirements.md#decision-register-for-review) settle Q18–Q27 as qualified below. Q26 is resolved at about 1000 displayed points per metric. D41 resolves Q27 using PC epoch minus the system delay in continuous mode.
 
@@ -31,14 +31,14 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 
 | ID | Question | Affected tasks |
 |---|---|---|
-| Q17 | Confirm FRQ scaling despite Hz label, negative TEMP bars, grid-only highlights and compact spectrum navigation. | M15, M16, M20, M29 |
+| Q17 | Confirm FRQ scaling despite Hz label, grid-only highlights and compact spectrum navigation. | M15, M16, M20, M29 |
 | Q18 | Confirm board membership aliases and root write encoding. | M12, M26 |
-| Q19 | Confirm geometry, detection and bridge times by mode, period and metric. | M14–M20 |
-| Q20 | Confirm PC epoch minus UT64 as the wavelength hold age, including freeze. Which stale indication applies? | M10, M15, M16, M20 |
-| Q21 | Which auxiliary traces, minimum spans and live contraction limits apply? | M15–M20 |
+| Q19 | Resolved by D50. Revisit provisional times only if field evidence warrants tuning. | M14–M20 |
+| Q20 | Resolved by D50. At the persistence limit remove the wavelength. | M10, M15, M16, M20 |
+| Q21 | D50 settles timing, hysteresis and manual precedence. Verify future auxiliary trace membership and metric span exceptions with those views. | M17–M20 |
 | Q22 | Confirm EC and flow definition, save and event units against telemetry. | M08, M29 |
 | Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |
 | Q24 | Which SoftParams, dependency timing and customer definitions need support? | M26, M27 |
-| Q25 | Verify resolution, range boundaries and raw vs aggregated coverage for missing intervals. | M09, M10, M14 |
+| Q25 | Verify resolution, boundaries and coverage, including the actual TEMP population field, count semantics and overlap between reduced rows. TEMP_COUNT support is unconfirmed. | M09, M10, M14 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

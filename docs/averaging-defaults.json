@@ -13,7 +13,7 @@
     "FLW": {"mode":"mean","fields":["FLW","FLW_MEAN","FLW_MIN","FLW_MAX","FLW_FRQ","FLW_UNFILTERED","FLW_COMP"]},
     "EC": {"mode":"mean","fields":["EC"]},
     "PH": {"mode":"mean","fields":["PH"]},
-    "TEMP": {"mode":"mean","fields":["TEMP"],"tileBuckets":32},
+    "TEMP": {"mode":"mean","fields":["TEMP"]},
     "ACC": {"mode":"mean","fields":["ACC_X","ACC_Y","ACC_Z"]},
     "T90IR": {"mode":"mean","fields":["T90IR"]},
     "T90VS": {"mode":"mean","fields":["T90VS"]},

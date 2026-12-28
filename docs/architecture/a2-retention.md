@@ -1,5 +1,7 @@
 # A2 live retention and replay
 
+> Historical checkpoint. [Phase 7.13](../architecture/presentation.md) supersedes the earlier TEMP rendering, gap styles, optical age clock and pending Q19–Q21 decisions.
+
 This describes the A2 checkpoint. [A3](a3-history.md) supersedes the backfill filtering below and keeps history across Sensor changes on the Board. Q13 clock roles are settled. Server endpoint inclusion and aggregate overlap remain open. [A6](../performance/a6-comparison.md) adds cooperative replay for subscribed metrics.
 
 [Decisions D41–D42](../decisions.md) supersede the M10 high-water and pending-batch policies. [Build settings](../build-variants.md#a2-build-settings) are independent of variant, brand and user preferences. [Measured workload](../performance/a2-comparison.md).

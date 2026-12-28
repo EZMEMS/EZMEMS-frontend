@@ -1,5 +1,13 @@
 # Migration checkpoint
 
+## Phase 7.13 • Owner presentation decisions and pause
+
+Verified clean phase7-reconstruction at d220935 against the destination remote. Completed [D49–D50](decisions.md) for both variants. See [TEMP weighting, Q19 thresholds, Q20 expiry and Q21 stabilization](architecture/presentation.md) and the [A6 controls and branch review](performance/phase7-13.md). Grid and full defaults are 30 and 90 slots respectively. No full-chart consumer was built.
+
+- Node 26.15.1 TypeScript and ESLint passed. Formatted changed TypeScript and benchmark files. The first focused pass covered 87/87 tests across temperature, presentation, tiles, averaging, processing, state and sessions. After further configuration, signed geometry and backfill checks, 78/78 passed across presentation, tiles, state, sessions, replay, chart history and live chart data. The runs overlap. Both default-brand production builds and their intercepted Chrome tile workflows passed with two Vitest workers, one Chrome worker and 60000/120000 ms deadlines respectively. No failed assertions. Reused A6 evidence for unchanged branding and unrelated features.
+- Eight local Chrome crops and a benchmark grid are in ignored review/phase7-13. Reviewed dense and sparse positioning and both themes. Matched final burst had 30 TEMP bars and 61 commits. The static 32-frame Paint passes dropped from 84/105 to 17/11 ms against the A6 rerun. Host variability and remaining frame delays limit conclusions.
+- Recommended for development merge review. Confirm Q25 population metadata and historical overlap. Review provisional gap timings and visual results. Keep performance qualification separate. No live backend, hardware, reference changes, extended soak, M17–M20 or main merge. Pause after pushing this checkpoint.
+
 ## Phase 7.12 • A6 checkpoint and pause
 
 Completed A6 on phase7-reconstruction following A5 at 5e5147a. See [D48](decisions.md) and the [reconstruction comparison and separate soak command](performance/a6-comparison.md). Removed obsolete history carry and placeholder transformations, consolidated unit steps and periods, eliminated per-mean queue slices and added cancellable preparation of subscribed projections. Tests retain the gap boundary checks and cover cancellation and publication of complete vectors.

@@ -39,7 +39,12 @@ export function gaps(points: readonly Point[], key: string, policy: GapPolicy) {
           left,
           right: i,
           reason: i === left + 1 ? "silence" : invalid ? "invalid" : "missing",
-          style: duration <= policy.maxBridgeMs ? policy.style : "empty",
+          style:
+            duration > policy.maxBridgeMs
+              ? "empty"
+              : duration <= policy.detectMs
+                ? "solid"
+                : policy.style,
         });
     }
     left = i;

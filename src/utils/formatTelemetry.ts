@@ -29,6 +29,7 @@ export interface Point {
   sample: Timed;
   timestamp: number;
   historical?: true;
+  sampleCount?: number;
   missing?: boolean;
   values: Record<string, unknown>;
   spectrum?: { channel: Channel; value: number | null }[];
@@ -80,6 +81,15 @@ export function formatHistory(rows: readonly Timed[], units: Units) {
       throw new RangeError("Expected one telemetry stream");
     const point = formatTelemetry(row, units);
     point.historical = true;
+    // Only accept an explicit TEMP population. Generic counters may describe the envelope.
+    const count = row.wire.TEMP_COUNT;
+    if (
+      property === "TEMP" &&
+      typeof count === "number" &&
+      Number.isSafeInteger(count) &&
+      count > 0
+    )
+      point.sampleCount = count;
     points.push(point);
   }
   return points;

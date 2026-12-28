@@ -31,10 +31,25 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
       if (path === "/api/telemetry/get" && route.request().method() === "GET") {
         const id = url.searchParams.get("boardId")!;
         queries.push(id);
+        const history =
+          Number(url.searchParams.get("tsUntil")) - Number(url.searchParams.get("tsFrom")) ===
+          60000;
+        const temperatures = history
+          ? [0, 3, 9, 18, 20, 30].map((second, i) => ({
+              UT64: start + second * 1000,
+              ts: start + 75000 + i,
+              TEMP: [14, 19, 7, 26, 11, 23.58][i],
+            }))
+          : Array.from({ length: 1000 }, (_, i) => ({
+              UT64: start + Math.round((i * 30000) / 999),
+              ts: start + 75000 + i,
+              TEMP: i === 999 ? 23.58 : 18 + 6 * Math.sin(i / 94) + 2 * Math.cos(i / 29),
+            }));
         const results =
           id === board
             ? {
                 ...tileFixture(),
+                TEMP: temperatures,
                 PRS: tileFixture().PRS!.filter((_, i) => i < 5 || i >= 10),
                 T90VS: tileFixture().T90VS!.slice(12, 13),
               }
@@ -96,12 +111,24 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
   };
   await checkWidth();
   await expect(tile("PRS").locator('[data-gap="silence"]')).toHaveCount(1);
-  if (brand === "default") {
-    await capture("live-1920", "a5");
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await capture("live-1366", "a5");
-    await page.setViewportSize({ width: 1920, height: 1080 });
-  }
+  const temperatureReview = async (density: "dense" | "sparse", dark: boolean) => {
+    const bars = tile("TEMP").locator(".tile-plot rect");
+    await expect(bars).toHaveCount(density === "dense" ? 30 : 6);
+    if (brand !== "default") return;
+    for (const alternate of [false, true]) {
+      const theme = dark !== alternate ? "dark" : "light";
+      await page.evaluate(() => document.fonts.ready);
+      await tile("TEMP").screenshot({
+        path: "review/phase7-13/" + (abs ? "abs" : "ntu") + "-" + density + "-" + theme + ".png",
+        animations: "disabled",
+      });
+      await tile("TEMP").locator("h3").click();
+      await button("Dark theme").click();
+      await button("Grid view").click();
+      await expect(bars).toHaveCount(density === "dense" ? 30 : 6);
+    }
+  };
+  await temperatureReview("dense", false);
   await tile(abs ? "ABS" : "TURB2").click();
   await expect(page.locator(abs ? '[data-view="ABS"]' : '[data-view="turb90"]')).toBeVisible();
   await button("Grid view").click();
@@ -165,9 +192,9 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
   await expect(tile("TEMP")).toContainText("74.4°F");
   await expect(tile("PRS").locator('[data-gap="silence"]')).toHaveAttribute(
     "stroke-dasharray",
-    "5 4",
+    "0 6",
   );
-  if (brand === "default") await capture("history-1920", "a5");
+  await temperatureReview("sparse", true);
   if (brand === "renolit") await capture("dark-history");
   await button("Compact view").click();
   await expect(tile("TEMP")).toContainText("74.4°F");

@@ -8,9 +8,11 @@ export async function isolate(page, cdp, metrics) {
   await page.clock.setFixedTime(await page.evaluate(() => Date.now()));
   await page.waitForSelector('[data-param="TEMP"] .tile-plot rect');
   await wait(400);
+  const bars = await page.locator('[data-param="TEMP"] .tile-plot rect').count();
   const events = [];
   cdp.on("Tracing.dataCollected", ({ value }) => events.push(...value));
   for (const mode of ["full", "hidden", "33 bars", "no TEMP", "no SVG", "full"]) {
+    if (mode === "33 bars" && bars <= 33) continue;
     const css =
       mode === "hidden"
         ? '[data-param="TEMP"] .tile-plot svg{visibility:hidden}'

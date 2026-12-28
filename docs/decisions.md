@@ -1,5 +1,10 @@
 # Decision record
 
+## Phase 7.13 • Approved presentation decisions
+
+- D49 Apply [domain-aligned TEMP presentation](architecture/presentation.md) to live and history for both variants. Use 30 grid slots and 90 full-chart slots with configurable average, latest, minimum or maximum. Average by default. Preserve every source observation, both clocks and the latest reading. This supersedes D47 and the legacy 32-slot preference.
+- D50 Q19 uses continuous short gaps, dotted medium gaps and blank long gaps. Tune thresholds per mode, duration and metric. Q20 ages each wavelength against the displayed timeline and removes it at the configurable limit of 180 seconds. Q21 approves immediate expansion, a 2 s contraction delay, 5% hysteresis and a 200 ms transition. Valid manual bounds take precedence.
+
 ## Phase 7.12 • Reconstruction validation
 
 - D48 Use direct queue ranges for averaging and cooperative preparation for large visible recalculations. The default slice budget is 4 ms checked after blocks of 128 closed groups. Keep acquisition running, publish coherent metric vectors and invalidate obsolete work. No additional runtime dependencies. See [A6 evidence and limitations](performance/a6-comparison.md).

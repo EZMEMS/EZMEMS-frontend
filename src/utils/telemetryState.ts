@@ -3,7 +3,7 @@ import type { TelemetryConfig } from "../config/types";
 import type { Rules } from "./averaging";
 import type { Coverage, Streams } from "../svc/chartHistory";
 import { formatTelemetry, formatHistory, type Point } from "./formatTelemetry";
-import { LiveStream } from "./liveStream";
+import { LiveStream, type Reading } from "./liveStream";
 import { liveWindow, TimeQueue } from "./liveWindow";
 import { metricUnit, paramByProperty, type Units } from "./registry";
 import type { Property } from "./telemetryProperties";
@@ -53,6 +53,7 @@ type Stream = {
   history: TimeQueue<Timed>;
   projection?: TimeQueue<Point> | undefined;
   historyEnd: number;
+  historyChannels?: Map<string, Reading>;
   points?: Point[] | undefined;
 };
 function valid(p: Point) {
@@ -180,8 +181,9 @@ export function createTelemetryStore(options: {
       issues.future++;
       return;
     }
-    const left = bounds(now)?.from ?? -Infinity;
-    if (time < left && time <= now - opticalPersistenceMs) {
+    const domain = bounds(now);
+    const left = domain?.from ?? -Infinity;
+    if (time < left && time <= (domain?.to ?? -Infinity) - opticalPersistenceMs) {
       issues.outside++;
       return;
     }
@@ -203,6 +205,11 @@ export function createTelemetryStore(options: {
     }
   }
 
+  function expire(channels: Map<string, Reading>, to: number) {
+    for (const [field, reading] of channels)
+      if (to - reading.deviceTime >= opticalPersistenceMs) channels.delete(field);
+  }
+
   function publish(rebuild = false) {
     const now = clock();
     const window = bounds(now);
@@ -218,29 +225,34 @@ export function createTelemetryStore(options: {
     for (const s of streams.values()) {
       const rule = options.preferences.rules[s.property];
       const liveChanged = s.live.advance(now, from, to, state.periodMs, rule, rebuild || rewind);
-      for (const [field, reading] of s.live.channels)
-        if (now - reading.deviceTime >= opticalPersistenceMs) s.live.channels.delete(field);
-      if (
-        s.live.channels.size ||
-        ((s.property === "ABS" || s.property === "T90" || s.property === "UV") && s.history.length)
-      )
-        optical = true;
+      const previous = s.historyEnd;
+      if (rewind || rebuild || to < (state.window?.to ?? -Infinity)) s.historyEnd = s.history.first;
+      const first = s.historyEnd;
+      while (s.historyEnd < s.history.end && s.history.at(s.historyEnd).deviceTime <= to)
+        s.historyEnd++;
+      // Newest first avoids allocating superseded holds for a dense backfill.
+      if (s.historyChannels) {
+        for (let i = s.historyEnd - 1; i >= first; i--) {
+          const row = s.history.at(i);
+          if (to - row.deviceTime >= opticalPersistenceMs) break;
+          s.live.hold(row, s.historyChannels);
+        }
+      }
+      if (s.live.channels.size) expire(s.live.channels, to);
+      if (s.historyChannels) expire(s.historyChannels, to);
+      if (s.live.channels.size || s.historyChannels?.size) optical = true;
       const historyTrimmed =
         s.history.length > 0 &&
         s.history.at(s.history.first).deviceTime < from &&
         s.history.trim(from);
       if (historyTrimmed) s.projection?.trim(from);
-      const previous = s.historyEnd;
-      if (rewind || rebuild || to < (state.window?.to ?? -Infinity)) s.historyEnd = s.history.first;
       s.historyEnd = Math.max(s.history.first, s.historyEnd);
-      while (s.historyEnd < s.history.end && s.history.at(s.historyEnd).deviceTime <= to)
-        s.historyEnd++;
       if (liveChanged || historyTrimmed || s.historyEnd !== previous) {
         s.points = undefined;
         changed = true;
       }
     }
-    const opticalClock = optical ? now : undefined;
+    const opticalClock = optical ? to : undefined;
     if (changed || state.opticalClock !== opticalClock)
       state = { ...state, window, updatedTS: latest, opticalClock };
   }
@@ -259,6 +271,8 @@ export function createTelemetryStore(options: {
       for (let i = sorted.length - 1; i >= 0; i--) s.history.push(sorted[i]!);
       s.projection = undefined;
       s.historyEnd = 0;
+      if (property === "ABS" || property === "T90" || property === "UV")
+        s.historyChannels = new Map();
       s.points = undefined;
     }
     state = { ...state, latestHistoryTS: high };
@@ -425,17 +439,28 @@ export function createTelemetryStore(options: {
       };
     },
     wavelength(property: Property, field: string) {
-      const reading = streams.get(property)?.live.channels.get(field);
-      return reading &&
-        clock() - reading.deviceTime < opticalPersistenceMs &&
-        reading.deviceTime <= (state.window?.to ?? -Infinity)
-        ? reading
-        : undefined;
+      const stream = streams.get(property);
+      const at = state.window?.to;
+      if (!stream || at === undefined) return;
+      const live = stream.live.channels.get(field);
+      const history = stream.historyChannels?.get(field);
+      if (
+        history &&
+        history.deviceTime <= at &&
+        (!live || live.deviceTime > at || history.deviceTime > live.deviceTime)
+      )
+        return history;
+      return live && live.deviceTime <= at ? live : undefined;
     },
     *activeStreams() {
       if (!state.selection) return;
       for (const s of streams.values())
-        if (s.live.raw.length || s.history.length || s.live.channels.size)
+        if (
+          s.live.raw.length ||
+          s.history.length ||
+          s.live.channels.size ||
+          s.historyChannels?.size
+        )
           yield { ...state.selection, property: s.property };
     },
     // Diagnostic snapshots materialize contributors on demand only.

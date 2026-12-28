@@ -1,6 +1,6 @@
 # Architecture and telemetry
 
-> Phase 7.12 takes precedence over the milestone descriptions below. See [A3 history](architecture/a3-history.md), [A4 demand](architecture/a4-demand.md), [A5 presentation](architecture/a5-presentation.md) and [A6 comparison](performance/a6-comparison.md). Historical queries filter UT64. Live source checks do not restrict Board history. Only live TEMP uses the 32-bucket rule. Rendering no longer reads or writes synthetic scalar or spectral carry fields.
+> [Phase 7.13](architecture/presentation.md) takes precedence over the milestone descriptions below. See [A3 history](architecture/a3-history.md), [A4 demand](architecture/a4-demand.md), [A5 presentation](architecture/a5-presentation.md) and [A6 comparison](performance/a6-comparison.md). Historical queries filter UT64. Live source checks do not restrict Board history. TEMP uses display-only aggregation across both modes. Rendering no longer reads or writes synthetic scalar or spectral carry fields.
 
 > [A2 live retention and replay](architecture/a2-retention.md) supersedes the earlier sample lifetime, history merge and live batch descriptions. See [A2 measurements](performance/a2-comparison.md) for costs and limitations.
 
@@ -51,7 +51,7 @@ D39 and D42 require full displayed live interval replay on averaging changes. Th
 | Spectra and vectors | ABS and T90 each have nine wavelength keys. UV uses the three ABS keys actually projected. ACC axes stay independent. Derived from telemetryProperties.js and formatTelemetry.js |
 | minRetentionMs | Zero adds no extra floor. ABS, T90 and UV have a 180000 ms floor from telemetryRetention.js. Retain max(periodMs, floor) |
 | historyGapMs, spectrumGapMs | 90000 from processSensorData.js and 180000 from useSpectrumData.js. These control display gaps only |
-| tileBuckets | TEMP uses 32 from TemperatureTile.jsx. Keep latest per display bucket independently of aggregation. Ignore the unused temperature/downsample.js averaging path |
+| TEMP presentation | D49 moves slot counts and aggregation to system presentation configuration. Ignore obsolete tileBuckets overrides. |
 
 For verified millisecond inputs, flush on arrival when device-time span reaches max(bufferMs, periodMs / targetPoints). Average only when mode is mean and periodMs / targetPoints strictly exceeds bufferMs. At 100 seconds the default keeps every accepted sample. Above 100 seconds emit one aggregate per completed batch. Reject history overlap using the per-stream raw high-water mark before averaging. Preserve raw samples and both clocks.
 

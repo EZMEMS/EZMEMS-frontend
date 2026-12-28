@@ -426,7 +426,6 @@ export function createSocketSession(
     coverage: telemetry.coverage,
     diagnostics: telemetry.diagnostics,
     wavelength: telemetry.wavelength,
-    getRules: () => preferences.rules,
     readPoints(id: string, p: Property) {
       if (continuation !== undefined && telemetry.state.selection?.boardId === id) {
         const prior = metrics.get(p);

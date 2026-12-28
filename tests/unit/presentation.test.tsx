@@ -26,9 +26,9 @@ const rows = (values: unknown[]) =>
   );
 it.each(periods)("resolves independent elapsed thresholds for %i s", (s) => {
   const live = gapPolicy("live", s * 1000, "EC");
-  expect(live.style).toBe("solid");
+  expect(live.style).toBe("dotted");
   expect(live.detectMs).toBeLessThanOrEqual(live.maxBridgeMs);
-  expect(gapPolicy("history", s * 1000, "EC").style).toBe("dashed");
+  expect(gapPolicy("history", s * 1000, "EC").style).toBe("dotted");
 });
 it("supports arbitrary history ranges and per-property changes", () => {
   const p = gapPolicy("history", 864000000, "EC", {
@@ -45,7 +45,7 @@ it("supports arbitrary history ranges and per-property changes", () => {
   expect(timePercent(500, { from: 500, to: 500 })).toBe(50);
   expect(timePercent(100, domain)).toBe(10);
 });
-it.each(["empty", "solid", "dashed"] as const)(
+it.each(["empty", "solid", "dotted"] as const)(
   "renders %s bridges as separate geometry without modifying source data",
   (style) => {
     const points = rows([null, 0, null, -2, "bad", 4, null]);
@@ -56,19 +56,12 @@ it.each(["empty", "solid", "dashed"] as const)(
       gaps(points, "EC", { ...policy, maxBridgeMs: 249 }).every((g) => g.style === "empty"),
     ).toBe(true);
     const { container } = render(
-      <TilePlot
-        points={points}
-        unit="mS/cm"
-        param="EC"
-        interval={0}
-        window={domain}
-        policy={policy}
-      />,
+      <TilePlot points={points} unit="mS/cm" param="EC" window={domain} policy={policy} />,
     );
     const connectors = container.querySelectorAll("[data-gap]");
     expect(connectors).toHaveLength(style === "empty" ? 0 : 2);
     expect(container.querySelectorAll("[stroke-dasharray]")).toHaveLength(
-      style === "dashed" ? 2 : 0,
+      style === "dotted" ? 2 : 0,
     );
     expect(container.querySelectorAll("i")).toHaveLength(3);
     expect(container.querySelector("path[stroke]")!.getAttribute("d")).not.toContain("C");
@@ -79,7 +72,7 @@ it.each(["empty", "solid", "dashed"] as const)(
 it("keeps unequal spacing and blank edges, clips observations and renders an isolated zero", () => {
   const points = rows([-90, 0, 30]);
   const view = (from: number, to: number) => (
-    <TilePlot points={points} unit="mS/cm" param="EC" interval={0} window={{ from, to }} />
+    <TilePlot points={points} unit="mS/cm" param="EC" window={{ from, to }} />
   );
   const { container, rerender } = render(view(150, 300));
   expect(container.querySelector("i")!.style.left).toBe("50%");
@@ -130,6 +123,9 @@ it("keeps source times, independent age and zero across alternating optical subs
     { channel: 415, value: 0, deviceTime: 100, ageMs: 400, receivedAt: 600, held: true },
     { channel: 445, value: 1, held: false },
   ]);
+  expect(opticalReadings("ABS", points, 180100).map((r) => r.channel)).toEqual([445]);
+  expect(opticalReadings("ABS", points, 180300)).toEqual([]);
+  expect(opticalReadings("ABS", points, 200).map((r) => r.channel)).toEqual([415]);
   const live = {
     persistenceMs: 180000,
     read: (_field: string, key: string) =>
@@ -139,4 +135,46 @@ it("keeps source times, independent age and zero across alternating optical subs
     { ageMs: 179999, value: 0, receivedAt: 900, source: "live" },
   ]);
   expect(opticalReadings("ABS", [], 180150, live)).toEqual([]);
+});
+
+it.each(["live", "history"] as const)(
+  "uses continuous, dotted and empty gaps at both %s thresholds",
+  (mode) => {
+    const p = gapPolicy(mode, 30000, "EC");
+    const pair = rows([0, null, 4]);
+    for (const [duration, style] of [
+      [p.detectMs, "solid"],
+      [p.detectMs + 1, "dotted"],
+      [p.maxBridgeMs, "dotted"],
+      [p.maxBridgeMs + 1, "empty"],
+    ] as const) {
+      pair[2]!.timestamp = pair[0]!.timestamp + duration;
+      expect(gaps(pair, "EC", p)[0]?.style).toBe(style);
+      expect(gaps([pair[0]!, pair[2]!], "EC", p).map((g) => g.style)).toEqual(
+        style === "solid" ? [] : [style],
+      );
+    }
+  },
+);
+
+it("keeps band overrides local and respects fractional detection on long history", () => {
+  const settings = {
+    ...presentation,
+    gaps: {
+      ...presentation.gaps,
+      live: {
+        ...presentation.gaps.live,
+        bands: presentation.gaps.live.bands.map((band, i) =>
+          i ? band : { ...band, overrides: { EC: { detectMs: 400 } } },
+        ),
+      },
+    },
+  };
+  expect(gapPolicy("live", 30000, "EC", settings).detectMs).toBe(400);
+  expect(gapPolicy("live", 60000, "EC", settings).detectMs).toBe(2000);
+  expect(gapPolicy("live", 30000, "PH", settings).detectMs).toBe(2000);
+  expect(gapPolicy("history", 86400000, "EC", settings)).toMatchObject({
+    detectMs: 432000,
+    maxBridgeMs: 432000,
+  });
 });

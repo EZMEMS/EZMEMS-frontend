@@ -1,5 +1,7 @@
 # A4 demand and publication
 
+> Historical checkpoint. [Phase 7.13](../architecture/presentation.md) supersedes the earlier TEMP rendering, gap styles, optical age clock and pending Q19–Q21 decisions.
+
 This describes the A4 checkpoint. See [A5](a5-presentation.md) for shared geometry, gaps, scales and optical holds and [A6](../performance/a6-comparison.md) for cooperative recalculation and measured limitations.
 
 ## Acquisition and calculation

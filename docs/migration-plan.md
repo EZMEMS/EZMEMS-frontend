@@ -1,6 +1,6 @@
 # Migration plan
 
-> Phase 7.12 covers the reconstruction through A6. Follow the [reconstruction sequence](architecture/reconstruction-plan.md) before resuming later migration milestones. See the [checkpoint](migration-progress.md) for validation and open decisions.
+> Phase 7.13 applies the [approved presentation rules](architecture/presentation.md) after A6. Follow the [reconstruction sequence](architecture/reconstruction-plan.md) before resuming later migration milestones. See the [checkpoint](migration-progress.md) for validation and open decisions.
 
 ## Estimate and sequence
 

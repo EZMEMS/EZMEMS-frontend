@@ -185,6 +185,9 @@ it("expires inactive metrics and separate wavelength observations without anothe
   frozen.tick(100100);
   expect(frozen.store.wavelength("T90", "415")?.value).toBe(3);
   frozen.tick(100500);
+  expect(frozen.store.wavelength("T90", "415")?.value).toBe(3);
+  frozen.live(100500);
+  frozen.tick(100600);
   expect(frozen.store.wavelength("T90", "415")).toBeUndefined();
 });
 
@@ -360,4 +363,35 @@ it("replaces incompatible reductions, retains valid live ties and falls back on 
   history({ TEMP: [{ UT64: 99300, TEMP: 4 }] });
   expect(points().map((p) => p.timestamp)).toEqual([99300, 99500, 99600]);
   expect(temp().raw).toHaveLength(2);
+});
+
+it("expires against the delayed edge and preserves short-window history holds independently", () => {
+  const { history, live, tick, store } = setup(30000, 3000);
+  history({
+    ABS: [
+      { UT64: 95000, 415: 0, 445: 2, ts: 400000 },
+      { UT64: 99000, 445: 3 },
+    ],
+  });
+  live(96000, { 415: 4 }, ["ABS"]);
+  tick(100100);
+  expect(store.wavelength("ABS", "445")).toMatchObject({ source: "history", value: 2 });
+  tick(140000);
+  expect(store.wavelength("ABS", "445")?.value).toBe(3);
+  expect(store.wavelength("ABS", "415")).toMatchObject({ source: "live", value: 4 });
+  tick(278999);
+  expect(store.wavelength("ABS", "415")?.value).toBe(4);
+  tick(279000);
+  expect(store.wavelength("ABS", "415")).toBeUndefined();
+  expect(store.wavelength("ABS", "445")?.value).toBe(3);
+  tick(282000);
+  expect(store.wavelength("ABS", "445")).toBeUndefined();
+});
+
+it("exposes the population behind a live TEMP mean without changing the measurement", () => {
+  const { live, tick, points } = setup(300000);
+  live(99000, { TEMP: -1 });
+  live(99300, { TEMP: 3 });
+  tick(100100);
+  expect(points()[0]).toMatchObject({ sampleCount: 2, values: { TEMP: 1 }, timestamp: 99300 });
 });

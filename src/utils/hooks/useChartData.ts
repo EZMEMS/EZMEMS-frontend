@@ -1,5 +1,4 @@
 import { opticalReadings, type Optical, type ChannelReading } from "../opticalPresentation";
-import { defaults } from "../averaging";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useConnections, useSocketSession } from "../../components/WSMgr";
 import { useSetting } from "../../context/SettingsContext";
@@ -83,7 +82,6 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
   const generation = useSyncExternalStore(subscribe, () =>
     isStatic ? undefined : session?.getTelemetry().generation,
   );
-  const rules = useSyncExternalStore(subscribe, () => session?.getRules() ?? defaults);
   const moving = visible && !isStatic && tab.id === "grid";
   const liveWindow = useSyncExternalStore(moving ? subscribe : idle, () =>
     moving ? session?.getTelemetry().window : null,
@@ -184,7 +182,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
       if (rows?.length) points[p] = historyPoints(rows, units);
     }
     return points;
-  }, [rules, live, properties, streams, isStatic, units]);
+  }, [live, properties, streams, isStatic, units]);
   const optical = properties.includes("ABS") || properties.includes("T90");
   const clock = useSyncExternalStore(optical && !isStatic ? subscribe : idle, () =>
     optical && !isStatic ? session?.getTelemetry().opticalClock : undefined,
@@ -196,7 +194,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
       channels[p] = opticalReadings(
         p,
         data[p] ?? [],
-        isStatic ? to : (clock ?? Date.now()),
+        isStatic ? to : (clock ?? session?.getTelemetry().window?.to ?? -Infinity),
         !isStatic && session
           ? { read: session.wavelength, persistenceMs: config.opticalPersistenceMs }
           : undefined,
@@ -212,8 +210,6 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
       : liveWindow
         ? { ...liveWindow, mode: "live" as const, scope: boardId + "/" + generation }
         : null,
-    periodMs: period * 1000,
-    buckets: rules.TEMP.tileBuckets ?? defaults.TEMP.tileBuckets!,
     data,
     channels,
     isNoData,

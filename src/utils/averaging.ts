@@ -10,7 +10,6 @@ interface Settings {
   minRetentionMs: number;
   historyGapMs: number;
   spectrumGapMs?: number;
-  tileBuckets?: number;
 }
 export type Rule = Readonly<Settings & { fields: readonly string[] }>;
 export type Rules = Readonly<Record<Property, Rule>>;
@@ -29,7 +28,6 @@ const keys = [
   "minRetentionMs",
   "historyGapMs",
   "spectrumGapMs",
-  "tileBuckets",
 ] as const;
 function sanitize(input: unknown) {
   const overrides: Overrides = {};
@@ -42,7 +40,7 @@ function sanitize(input: unknown) {
     for (const key of keys) {
       if (!Object.hasOwn(entry, key) || !Object.hasOwn(defaults[p], key)) continue;
       const value = entry[key];
-      const min = key === "bufferMs" || key === "targetPoints" || key === "tileBuckets" ? 1 : 0;
+      const min = key === "bufferMs" || key === "targetPoints" ? 1 : 0;
       if (
         typeof value === "number" &&
         Number.isInteger(value) &&
@@ -149,14 +147,4 @@ export function means(
     sums[field] = sum === null ? null : sum / (end - first);
   }
   return sums;
-}
-export function temperatureBuckets(points: readonly Timed[], periodMs: number, rule: Rule) {
-  const result = new Map<number, Timed>();
-  if (!rule.tileBuckets || !(periodMs > 0)) return result;
-  const width = periodMs / rule.tileBuckets;
-  for (const point of points) {
-    const key = Math.floor(point.deviceTime / width);
-    if (point.deviceTime > (result.get(key)?.deviceTime ?? -Infinity)) result.set(key, point);
-  }
-  return result;
 }

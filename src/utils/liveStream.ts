@@ -15,6 +15,7 @@ interface Group {
 }
 
 export interface Reading {
+  source?: "history" | "live";
   value: number;
   deviceTime: number;
   receivedAt: unknown;
@@ -84,16 +85,17 @@ export class LiveStream {
     this.deadline = Infinity;
   }
 
-  hold(row: Timed) {
+  hold(row: Timed, channels = this.channels) {
     if (this.property !== "ABS" && this.property !== "T90" && this.property !== "UV") return;
     for (const field of this.rule.fields) {
       const value = row.wire[field];
       if (
         typeof value === "number" &&
         Number.isFinite(value) &&
-        row.deviceTime > (this.channels.get(field)?.deviceTime ?? -Infinity)
+        row.deviceTime > (channels.get(field)?.deviceTime ?? -Infinity)
       )
-        this.channels.set(field, {
+        channels.set(field, {
+          source: channels === this.channels ? "live" : "history",
           value,
           deviceTime: row.deviceTime,
           receivedAt: row.receivedAt,
@@ -116,7 +118,10 @@ export class LiveStream {
   project(group: Group, units: Units) {
     if (group.point) return group.point;
     if (group.average) group.measurements ??= means(this.raw, this.rule, group.first, group.end);
-    return (group.point = formatTelemetry(this.raw.at(group.end - 1), units, group.measurements));
+    group.point = formatTelemetry(this.raw.at(group.end - 1), units, group.measurements);
+    if (this.property === "TEMP" && group.average)
+      group.point.sampleCount = group.end - group.first;
+    return group.point;
   }
 
   // Replay can yield between blocks without publishing a partial vector.

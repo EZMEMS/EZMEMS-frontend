@@ -1,5 +1,7 @@
 # A5 chart presentation
 
+> Historical checkpoint. [Phase 7.13](../architecture/presentation.md) supersedes the earlier TEMP rendering, gap styles, optical age clock and pending Q19–Q21 decisions.
+
 D38, D41 and D43–D46 govern the inputs. The reusable functions in src/utils/chartPresentation.ts work on sorted observations and explicit millisecond domains. The grid is the existing time plot. Compact has readings and optical slots. M17–M20 remain unimplemented.
 
 ## Coordinates and missing data

@@ -8,7 +8,7 @@ import { initialUnits } from "../../src/utils/registry";
 
 import { GridView } from "../../src/components/Telemetry/GridView";
 import * as tiles from "../../src/components/Telemetry/Tile";
-import { TilePlot, temperatureSeries, tickIndices } from "../../src/components/Telemetry/TilePlot";
+import { TilePlot, tickIndices } from "../../src/components/Telemetry/TilePlot";
 const boardId = "00000123";
 function fixture(): tiles.ViewProps["chart"] {
   const data: tiles.ViewProps["chart"]["data"] = {};
@@ -16,10 +16,8 @@ function fixture(): tiles.ViewProps["chart"] {
     data[p] = formatHistory(rows, initialUnits);
   return {
     data,
-    window: null,
+    window: { from: data.TEMP![0]!.timestamp, to: data.TEMP!.at(-1)!.timestamp, mode: "history" },
     channels: {},
-    periodMs: 30000,
-    buckets: 32,
     units: initialUnits,
     isLoading: false,
     isNoData: false,
@@ -27,10 +25,7 @@ function fixture(): tiles.ViewProps["chart"] {
     timeFormat: "HH:mm:ss",
   };
 }
-it("chooses the last measurement per epoch bucket including exact boundaries", () => {
-  const points = fixture().data.TEMP!;
-  const subset = [-1, 0, 99, 100, 101, 200].map((timestamp) => ({ ...points[0]!, timestamp }));
-  expect(temperatureSeries(subset, 100).map((p) => p.timestamp)).toEqual([-1, 99, 101, 200]);
+it("selects readable tick indices", () => {
   expect([0, 1, 4, 5, 9].map(tickIndices)).toEqual([[], [0], [0, 3], [0, 3, 4], [0, 4, 8]]);
 });
 it("keeps blank, invalid and zero separate and applies tile precision", () => {
@@ -77,13 +72,7 @@ it("positions live samples by device time and moves an unchanged curve through s
     .data.EC!.slice(0, 3)
     .map((p, i) => ({ ...p, timestamp: [100, 200, 500][i]! }));
   const view = (from: number) => (
-    <TilePlot
-      points={points}
-      param="EC"
-      unit="mS/cm"
-      interval={0}
-      window={{ from, to: from + 1000 }}
-    />
+    <TilePlot points={points} param="EC" unit="mS/cm" window={{ from, to: from + 1000 }} />
   );
   const { container, rerender } = render(view(0));
   const line = container.querySelector("path[stroke]")!;
@@ -95,30 +84,22 @@ it("positions live samples by device time and moves an unchanged curve through s
   expect(line.parentElement?.getAttribute("transform")).toBe("translate(5 0)");
 });
 
-it.each([1, 2, 50])(
-  "plots all %i backend temperatures at device time inside a partial domain",
-  (n) => {
-    const points = Array.from({ length: n }, (_, i) => ({
-      ...fixture().data.TEMP![0]!,
-      timestamp: 250 + i,
-      values: { TEMP: i },
-    }));
-    const { container } = render(
-      <TilePlot
-        points={points}
-        param="TEMP"
-        unit="°C"
-        interval={100}
-        window={{ from: 0, to: 1000 }}
-      />,
-    );
-    const bars = container.querySelectorAll("rect");
-    expect(bars).toHaveLength(n);
-    expect(bars[0]!.parentElement?.getAttribute("transform")).toBe("translate(25 0)");
-    expect(Number(bars[n - 1]!.getAttribute("x"))).toBeLessThan(30);
-    if (n === 1) expect(container.querySelector("i")?.style.left).toBe("25%");
-  },
-);
+it.each([1, 2, 50])("positions buckets for %i historical values inside a partial domain", (n) => {
+  const points = Array.from({ length: n }, (_, i) => ({
+    ...fixture().data.TEMP![0]!,
+    timestamp: 250 + i,
+    values: { TEMP: i },
+  }));
+  const { container } = render(
+    <TilePlot points={points} param="TEMP" unit="°C" window={{ from: 0, to: 1000 }} />,
+  );
+  const bars = container.querySelectorAll("rect");
+  expect(bars).toHaveLength(n === 50 ? 2 : 1);
+  expect(Number(bars[0]!.getAttribute("x"))).toBeCloseTo((7.1 * 100) / 30);
+  expect(Number(bars[0]!.getAttribute("width"))).toBeCloseTo(80 / 30);
+  expect(Number(bars[bars.length - 1]!.getAttribute("x"))).toBeLessThan(30);
+  expect(points).toHaveLength(n);
+});
 
 it("updates the join with the same cubic controls as a full redraw", () => {
   const base = fixture().data.EC![0]!;
@@ -139,9 +120,7 @@ it("updates the join with the same cubic controls as a full redraw", () => {
       delete copy.historical;
       return copy;
     });
-    return (
-      <TilePlot points={data} window={{ from: 0, to: 1000 }} interval={0} unit="mS/cm" param="EC" />
-    );
+    return <TilePlot points={data} window={{ from: 0, to: 1000 }} unit="mS/cm" param="EC" />;
   };
   const { container, rerender } = render(view(3, true));
   const paths = () =>
@@ -154,4 +133,28 @@ it("updates the join with the same cubic controls as a full redraw", () => {
   expect(next[1]).not.toBe(first[1]);
   rerender(view(7, false));
   expect(paths()).toEqual([next[0] + next[1]!.slice(next[1]!.indexOf("C"))]);
+});
+
+it("renders zero, signed and missing TEMP separately and excludes invisible extrema", () => {
+  const base = fixture().data.TEMP![0]!;
+  const points = [-100, -4, 0, NaN, 6, 100].map((TEMP, i) => ({
+    ...base,
+    timestamp: 100 * i,
+    values: { TEMP },
+  }));
+  const { container } = render(
+    <TilePlot
+      points={points}
+      unit="°C"
+      param="TEMP"
+      window={{ from: 100, to: 400, mode: "history" }}
+    />,
+  );
+  const plot = container.querySelector(".tile-plot")!;
+  expect(plot.getAttribute("data-low")).toBe("-5");
+  expect(plot.getAttribute("data-high")).toBe("7");
+  const bars = plot.querySelectorAll("rect");
+  expect(bars).toHaveLength(3);
+  expect(Number(bars[1]!.getAttribute("height"))).toBeGreaterThan(0);
+  expect(Number(bars[0]!.getAttribute("y"))).toBeGreaterThan(Number(bars[2]!.getAttribute("y")));
 });

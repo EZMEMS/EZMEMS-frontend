@@ -199,7 +199,7 @@ try {
     await button("Grid view");
     await temp.locator(".measure").waitFor();
     const { isolate } = await import("./isolate.mjs");
-    await page.screenshot({ path: "review/a5/ntu-default-dense-1920.png" });
+    await page.screenshot({ path: "review/phase7-13/ntu-benchmark-grid.png" });
     await isolate(page, cdp, metrics);
   } else if (profile) {
     await run("full", 32, 6);

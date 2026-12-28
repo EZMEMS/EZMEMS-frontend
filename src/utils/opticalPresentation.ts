@@ -1,3 +1,4 @@
+import { config } from "../config";
 import { uv, wavelengths, type Channel } from "./registry";
 import type { Point } from "./formatTelemetry";
 import type { Reading } from "./liveStream";
@@ -17,30 +18,39 @@ export function opticalReadings(
 ) {
   const readings: ChannelReading[] = [];
   const latest = points.at(-1)?.timestamp;
-  for (const channel of property === "UV" ? uv : wavelengths) {
+  const channels = property === "UV" ? uv : wavelengths;
+  const limit = live?.persistenceMs ?? config.opticalPersistenceMs;
+  for (let i = 0; i < channels.length; i++) {
+    const channel = channels[i]!;
     const field = property === "UV" ? channel + " ABS" : String(channel);
-    const hold = live?.read(property, field);
-    let selected = hold;
-    // A board reduction is only a fallback. Never feed it to the live hold.
-    if (!hold)
-      for (let i = points.length - 1; i >= 0; i--) {
-        const p = points[i]!;
-        if (live && !p.historical) continue;
-        const value = p.spectrum?.find((c) => c.channel === channel)?.value;
+    let selected = live?.read(property, field);
+    if (!live) {
+      // formatTelemetry uses registry order, including null slots.
+      for (let j = points.length - 1; j >= 0; j--) {
+        const p = points[j]!;
+        if (p.timestamp > at) continue;
+        if (at - p.timestamp >= limit) break;
+        const value = p.spectrum?.[i]?.value;
         if (value != null && Number.isFinite(value)) {
-          selected = { value, deviceTime: p.timestamp, receivedAt: p.sample.receivedAt };
+          selected = {
+            value,
+            deviceTime: p.timestamp,
+            receivedAt: p.sample.receivedAt,
+            source: "history",
+          };
           break;
         }
       }
+    }
     if (!selected) continue;
     const ageMs = at - selected.deviceTime;
-    if (live && ageMs >= live.persistenceMs) continue;
+    if (ageMs < 0 || ageMs >= limit) continue;
     readings.push({
       ...selected,
       channel,
       ageMs,
       held: latest === undefined || selected.deviceTime < latest,
-      source: hold ? "live" : "history",
+      source: selected.source ?? "live",
     });
   }
   return readings;

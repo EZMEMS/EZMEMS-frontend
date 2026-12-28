@@ -23,14 +23,12 @@ const GridItem = memo(function GridItem({
   boardId,
   unit,
   changeTab,
-  interval,
   uv,
   channels,
 }: Omit<ViewProps, "chart"> & {
   graph: Graph;
   points: Point[] | undefined;
   unit: string;
-  interval: number;
   uv: Point | undefined;
   channels: ViewProps["chart"]["channels"] | undefined;
 }) {
@@ -75,7 +73,7 @@ const GridItem = memo(function GridItem({
               </div>
               <Reading graph={graph} unit={unit} point={point} />
             </div>
-            {points && <TilePlot points={points} param={param} unit={unit} interval={interval} />}
+            {points && <TilePlot points={points} param={param} unit={unit} />}
           </>
         )}
       </div>
@@ -96,7 +94,6 @@ export function GridView({ chart, boardId, changeTab }: ViewProps) {
               changeTab={changeTab}
               unit={chart.units[id]}
               points={chart.data[propertyByParam[id]]}
-              interval={id === "TEMP" ? chart.periodMs / chart.buckets : 0}
               channels={id === "T90" || id === "ABS" ? chart.channels : undefined}
               uv={id === "ABS" ? chart.data.UV?.at(-1) : undefined}
             />

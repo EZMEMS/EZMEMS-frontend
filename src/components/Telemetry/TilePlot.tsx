@@ -10,26 +10,17 @@ import {
   type Domain,
   type Gap,
 } from "../../utils/chartPresentation";
-import { gapPolicy, scalePolicy, type GapPolicy, type Mode } from "../../config/presentation";
+import { temperatureBars } from "../../utils/temperatureBars";
+import {
+  presentation,
+  gapPolicy,
+  scalePolicy,
+  type GapPolicy,
+  type Mode,
+} from "../../config/presentation";
 import { useChartScale } from "../../utils/hooks/useChartScale";
 type View = Domain & { scope?: string; mode?: Mode };
 export const PlotWindow = createContext<View | null>(null);
-export function temperatureSeries(points: Point[], interval: number, preserveHistory = false) {
-  const result: Point[] = [];
-  let previous = -Infinity;
-  for (const point of points) {
-    if (preserveHistory && point.historical) {
-      result.push(point);
-      previous = -Infinity;
-      continue;
-    }
-    const bucket = Math.floor(point.timestamp / interval);
-    if (bucket === previous) result[result.length - 1] = point;
-    else result.push(point);
-    previous = bucket;
-  }
-  return result;
-}
 export function tickIndices(n: number) {
   if (n <= 1) return n ? [0] : [];
   if (n <= 4) return [0, n - 1];
@@ -113,7 +104,7 @@ function unchanged(a: Part, b: Part) {
   )
     return false;
   if (a.series === b.series) return true;
-  const margin = b.param === "TEMP" ? 0 : 1;
+  const margin = 1;
   for (let i = Math.max(0, b.first - margin); i <= b.last + margin; i++)
     if (a.series[i] !== b.series[i]) return false;
   return true;
@@ -134,32 +125,9 @@ const Shape = memo(function Shape({
   const x = (i: number) =>
     period
       ? (100 * (series[i]!.timestamp - series[0]!.timestamp)) / period
-      : param === "TEMP"
-        ? (i + 0.5) * width
-        : series.length === 1
-          ? 50
-          : i * width;
-  if (param === "TEMP") {
-    const base = y(high < 0 ? low : Math.max(0, low));
-    const bars = [];
-    for (let i = first; i <= last; i++) {
-      const p = series[i]!;
-      const v = p.values.TEMP as number;
-      if (!Number.isFinite(v)) continue;
-      bars.push(
-        <rect
-          key={p.timestamp}
-          x={x(i) - width * 0.4}
-          y={Math.min(y(v), base)}
-          width={width * 0.8}
-          height={Math.abs(base - y(v)) || 0.5}
-          fill={fill}
-          rx=".3"
-        />,
-      );
-    }
-    return bars;
-  }
+      : series.length === 1
+        ? 50
+        : i * width;
   function line(key: string) {
     const values: number[] = [];
     for (let i = Math.max(0, first - 1); i <= Math.min(last + 1, series.length - 1); i++) {
@@ -202,7 +170,8 @@ const Shape = memo(function Shape({
             strokeWidth="3"
             fill="none"
             vectorEffect="non-scaling-stroke"
-            strokeDasharray={style === "dashed" ? "5 4" : undefined}
+            strokeLinecap={style === "dotted" ? "round" : undefined}
+            strokeDasharray={style === "dotted" ? "0 6" : undefined}
           />
         ),
       )}
@@ -225,12 +194,11 @@ const Geometry = memo(function Geometry(props: Geometry) {
     series.some((p) => !Number.isFinite(p.values[param]))
   )
     return <Shape {...props} first={0} last={last} />;
-  const bars = param === "TEMP";
-  const cut = bars ? n - 1 : n - 2;
+  const cut = n - 2;
   return (
     <>
       <Shape {...props} first={0} last={cut} />
-      <Shape {...props} first={bars ? n : cut} last={last} />
+      <Shape {...props} first={cut} last={last} />
     </>
   );
 });
@@ -238,7 +206,6 @@ export function TilePlot({
   points,
   param,
   unit,
-  interval,
   window: domain,
   policy,
   manual,
@@ -246,7 +213,6 @@ export function TilePlot({
   points: Point[];
   param: string;
   unit: string;
-  interval: number;
   window?: View | null;
   policy?: GapPolicy;
   manual?: Bounds;
@@ -257,10 +223,18 @@ export function TilePlot({
   const duration = window ? window.to - window.from : 0;
   const mode = window?.mode ?? "live";
   const property = points[0]?.sample.property ?? "TEMP";
-  const selected = window ? visible(points, window) : points;
+  const from = window?.from,
+    to = window?.to;
   const series = useMemo(
-    () => (bars ? temperatureSeries(selected, interval, true) : selected),
-    [bars, selected, interval],
+    () => (from !== undefined && to !== undefined ? visible(points, { from, to }) : points),
+    [points, from, to],
+  );
+  const columns = useMemo(
+    () =>
+      bars && from !== undefined && to !== undefined
+        ? temperatureBars(series, { from, to }, "grid")
+        : [],
+    [bars, series, from, to],
   );
   const n = series.length;
   const scale = useMemo(() => scalePolicy(property, unit), [property, unit]);
@@ -280,6 +254,7 @@ export function TilePlot({
   ]);
   const dots = useMemo(() => {
     const isolated: number[] = [];
+    if (bars) return isolated;
     const starts = new Set(breaks.map((g) => g.right));
     let first = -1,
       last = -1;
@@ -291,38 +266,23 @@ export function TilePlot({
       }
       last = i;
     }
-    if (last >= 0 && (!bars || first === last)) isolated.push(last);
+    if (last >= 0) isolated.push(last);
     return isolated;
   }, [series, n, breaks, param, bars]);
   const bounds = useChartScale(scope, range, scale, manual);
   if (!bounds || !range) return null;
   const { low, high } = bounds;
   const y = (v: number) => (100 * (high - v)) / (high - low);
-  const width =
-    bars && series.some((p) => p.historical)
-      ? Math.min(
-          100 / Math.max(32, n),
-          n > 1 && duration
-            ? (100 * (series[n - 1]!.timestamp - series[0]!.timestamp)) / (duration * (n - 1))
-            : Infinity,
-        )
-      : duration && bars
-        ? (100 * interval) / duration
-        : 100 / (bars ? n : Math.max(n - 1, 1));
+  const width = 100 / (bars ? presentation.temperature.grid : Math.max(n - 1, 1));
   const x = (i: number) =>
-    window
-      ? timePercent(series[i]!.timestamp, window)
-      : bars
-        ? (i + 0.5) * width
-        : n === 1
-          ? 50
-          : i * width;
+    window ? timePercent(series[i]!.timestamp, window) : n === 1 ? 50 : i * width;
+  const base = y(Math.max(low, Math.min(0, high)));
   const labels = tickIndices(n);
   if (labels.length === 3 && (x(labels[1]!) - x(0) < 38 || x(n - 1) - x(labels[1]!) < 38))
     labels.splice(1, 1);
   if (labels.length === 2 && x(n - 1) - x(0) < 32) labels.shift();
   const fill = "url(#gradient-" + param + ")";
-  const layer = window && n >= 64;
+  const layer = !bars && window && n >= 64;
 
   return (
     <div className="tile-plot" data-low={low} data-high={high}>
@@ -343,18 +303,36 @@ export function TilePlot({
             <stop offset="1" stopColor="var(--ink)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <g transform={window && !layer ? "translate(" + x(0) + " 0)" : undefined}>
-          <Geometry
-            gaps={breaks}
-            series={series}
-            param={param}
-            low={low}
-            high={high}
-            period={window ? duration || 1 : 0}
-            width={bars || !window ? width : 0}
-            fill={fill}
-          />
-        </g>
+        {bars ? (
+          columns.map(({ index, value }) => {
+            const top = y(value);
+            const height = Math.max(0.8, Math.abs(base - top));
+            return (
+              <rect
+                key={index}
+                x={duration ? (index + 0.1) * width : 50 - width * 0.4}
+                width={width * 0.8}
+                y={Math.min(100 - height, Math.min(top, base))}
+                height={height}
+                fill={fill}
+                rx=".3"
+              />
+            );
+          })
+        ) : (
+          <g transform={window && !layer ? "translate(" + x(0) + " 0)" : undefined}>
+            <Geometry
+              gaps={breaks}
+              series={series}
+              param={param}
+              low={low}
+              high={high}
+              period={window ? duration || 1 : 0}
+              width={!window ? width : 0}
+              fill={fill}
+            />
+          </g>
+        )}
       </svg>
       {dots.map((i) => (
         <i key={i} style={{ left: x(i) + "%", top: y(series[i]!.values[param] as number) + "%" }} />

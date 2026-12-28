@@ -1,6 +1,6 @@
 # Reconstruction plan and review checkpoint
 
-**A0 approved with amendments. Authorized through A6.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. See [A5 presentation](a5-presentation.md) and [A6 evidence](../performance/a6-comparison.md). Extended soak and target-host qualification remain separate.
+**A0 approved with amendments. Completed through A6 and [Phase 7.13](presentation.md).** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. See [A5 presentation](a5-presentation.md) and [A6 evidence](../performance/a6-comparison.md). Extended soak and target-host qualification remain separate.
 
 ## Compare and decide
 
@@ -11,7 +11,7 @@
 | Live processing | Batch releases on arrival, every numeric key averaged, repeated dictionary filtering | Explicit fields, shared wires, contributor lists, raw/display windows, scan on flush | **Retain** validation and field definitions. **Replace** arrival-dependent publication, dual eager windows and repeated scans with bounded replay, demand and timed release. |
 | History | Global and tab requests, reprocessing and divergent mode flags | Whole-board backfill, per-range sharing, lazy expiry and resets across modes | **Simplify** to one demand owner, distinct coverage and single reusable cache. Keep transport and cancellation. Narrow GETs only with coverage proof. |
 | Numerical presentation | Unit reprocessing, carry, dotted placeholder series and expansion-only bounds | All-stream unit rebuild, cached vectors, indexed SVG, TEMP bucket tails | **Replace** index positioning and synthetic numerical carry. **Retain** approved precision, grouping and toolbar behavior. Restrict changes to dependent displays. |
-| Optics | Latest metric tails and 180 s floors, asynchronous UV | Same floor and latest-point slots, no full plots | **Add** attributable per-channel hold state subject to Q20. Do not create M20 plots here. |
+| Optics | Latest metric tails and 180 s floors, asynchronous UV | Same floor and latest-point slots, no full plots | **Add** attributable per-channel hold state according to D50. Do not create M20 plots here. |
 | React and charts | Context and mutable refs, chart-library behaviors | External store, memoized tiles, local SVG | **Keep** recognizable Telemetry, GridView, CompactView, settings and hierarchy features. **Simplify** subscriptions and isolate chart adapters. No engine replacement without measurement. |
 
 ## Independent implementation checkpoints

@@ -1,5 +1,7 @@
 # Phase 7.12 reconstruction comparison
 
+> Historical checkpoint. [Phase 7.13](../architecture/presentation.md) supersedes the earlier TEMP rendering, gap styles, optical age clock and pending Q19–Q21 decisions.
+
 See [7.7](runtime-baseline.md), [A2](a2-comparison.md), [A4](a4-comparison.md) and [A5 geometry and tuning](../architecture/a5-presentation.md). Local Windows host, Node 24.11.0 benchmarks and Chrome 159.0.8154.113 with intercepted traffic. Results are single short runs. Host scheduling, JIT, GC and instrumentation vary. No extended soak or target qualification.
 
 ## Comparable workloads

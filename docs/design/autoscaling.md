@@ -1,6 +1,6 @@
 # Autoscaling review
 
-> These observations describe the earlier implementations. [A5](../architecture/a5-presentation.md) supplies the current rules and pending visual choices. Existing tiles remain automatic. The shared scale API also accepts finite, ordered manual limits.
+> These observations describe the earlier implementations. [D50](../architecture/presentation.md) gives the approved scale rules. Existing tiles remain automatic. The shared scale API also accepts finite, ordered manual limits.
 
 Owner confirms false zero bounds after enlarging history and stale extrema after shortening it. The following static mechanisms can affect the symptoms. No runtime causality or replacement algorithm is claimed. See [gap handling](gap-handling.md) and [unit table](units.md).
 

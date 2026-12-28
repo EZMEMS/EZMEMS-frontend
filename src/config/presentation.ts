@@ -17,8 +17,14 @@ export const unitSteps = {
   AU: 0.01,
 };
 export type Mode = "live" | "history";
+export type TemperatureAggregation = "average" | "latest" | "minimum" | "maximum";
+export interface TemperaturePolicy {
+  grid: number;
+  full: number;
+  aggregation: TemperatureAggregation;
+}
 export interface GapPolicy {
-  style: "empty" | "solid" | "dashed";
+  style: "empty" | "solid" | "dotted";
   detectMs: number;
   maxBridgeMs: number;
 }
@@ -30,24 +36,24 @@ export interface ScalePolicy {
   hysteresis: number;
   transitionMs: number;
 }
-type Band = GapPolicy & { throughMs: number };
+type Overrides = Partial<Record<Property, Partial<GapPolicy>>>;
+type Band = GapPolicy & { throughMs: number; overrides?: Overrides; detectionFraction?: number };
 export interface Presentation {
-  gaps: Record<
-    Mode,
-    { bands: readonly Band[]; overrides: Partial<Record<Property, Partial<GapPolicy>>> }
-  >;
+  temperature: TemperaturePolicy;
+  gaps: Record<Mode, { bands: readonly Band[]; overrides: Overrides }>;
   scale: ScalePolicy;
   scales: Partial<Record<Property, Partial<ScalePolicy>>>;
   steps: Record<string, number>;
 }
-// Provisional system tuning pending review. All durations are milliseconds.
+// Gap thresholds remain provisional. All durations are milliseconds.
 // The last historical band covers arbitrary user-selected date ranges.
 export const presentation: Presentation = {
+  temperature: { grid: 30, full: 90, aggregation: "average" },
   gaps: {
     live: {
       bands: periods.map((seconds) => ({
         throughMs: seconds * 1000,
-        style: "solid",
+        style: "dotted",
         detectMs: Math.max(2000, seconds * 10),
         maxBridgeMs: Math.min(seconds * 1000, 90000),
       })),
@@ -55,9 +61,15 @@ export const presentation: Presentation = {
     },
     history: {
       bands: [
-        { throughMs: 60000, style: "dashed", detectMs: 2000, maxBridgeMs: 15000 },
-        { throughMs: 1800000, style: "dashed", detectMs: 15000, maxBridgeMs: 90000 },
-        { throughMs: Infinity, style: "dashed", detectMs: 90000, maxBridgeMs: 180000 },
+        { throughMs: 60000, style: "dotted", detectMs: 2000, maxBridgeMs: 15000 },
+        { throughMs: 1800000, style: "dotted", detectMs: 15000, maxBridgeMs: 90000 },
+        {
+          throughMs: Infinity,
+          detectionFraction: 0.005,
+          style: "dotted",
+          detectMs: 90000,
+          maxBridgeMs: 180000,
+        },
       ],
       overrides: {},
     },
@@ -82,10 +94,16 @@ export function gapPolicy(
   const { bands, overrides } = settings.gaps[mode];
   const band = bands.find((b) => period <= b.throughMs) ?? bands.at(-1)!;
   const override = overrides[property];
-  if (!override && period <= 1800000) return band;
-  // Avoid breaking ordinary ~1000-point historical reductions over long spans.
-  const detectMs = mode === "history" ? Math.max(band.detectMs, period / 200) : band.detectMs;
-  return { ...band, detectMs, maxBridgeMs: Math.max(band.maxBridgeMs, detectMs), ...override };
+  const specific = band.overrides?.[property];
+  if (!override && !specific && !band.detectionFraction) return band;
+  const detectMs = Math.max(band.detectMs, period * (band.detectionFraction ?? 0));
+  return {
+    ...band,
+    detectMs,
+    maxBridgeMs: Math.max(band.maxBridgeMs, detectMs),
+    ...override,
+    ...specific,
+  };
 }
 export function scalePolicy(
   property: Property,

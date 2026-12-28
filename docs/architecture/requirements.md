@@ -32,9 +32,9 @@ The live envelope is 64 **messages** per second with potentially several metrics
 | ID | Owner decision | Remaining detail |
 |---|---|---|
 | Q18 | Keep the last valid hierarchy on invalid refresh. Put unassigned stations last. Block ambiguous writes. | Membership aliases and root write encoding. |
-| Q19 | Configure live and history separately by period, with metric overrides as needed. Support solid, dashed or empty gaps, detection time and maximum bridge duration. Missing never becomes zero. | Thresholds and bridge geometry. |
-| Q20 | Hold each wavelength independently for a configurable 180 s initially. Keep original observation times and blank expired values. | Age clock and stale indication. |
-| Q21 | Expand automatic bounds immediately, delay contraction, reset on period or source change and preserve manual scaling. | Delay, trace membership and minimum spans. |
+| Q19 | [D50](presentation.md) configures continuous, dotted and empty gaps by duration for live and history with metric overrides. | Numerical thresholds provisional. |
+| Q20 | Last valid UT64 per wavelength. At 180 s on the display timeline the channel disappears. | Duration configurable. |
+| Q21 | Manual bounds win. Expand immediately, delay contraction by 2 s, use 5% hysteresis and a 200 ms transition. | Future auxiliary traces and span exceptions. |
 | Q22 | Defer alert unit corrections. | Backend evidence for EC and flow. |
 | Q23 | Defer labels, markers and Board alerts to their respective phases. | Loading and endpoint dispositions. |
 | Q24 | Plan for SoftParams dependencies. Defer the formula engine. | Input definitions and alignment. |
