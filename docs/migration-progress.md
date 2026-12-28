@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 7.11 • A3
+
+Verified clean phase7-reconstruction at 51192d2 matching origin. Implemented [historical reconciliation, cache ownership and measurements](architecture/a3-history.md) under D43–D45. Updated AGENTS risk-based validation. Preserved A2 live source safeguards and the original request fields. Changed Board history continuity including backfill, per-metric reuse, idle release and partial time geometry.
+
+Node 26.15.1 TypeScript, lint, Prettier and 64/64 focused tests passed. Default NTU intercepted Chrome passed 2/2 including offline history and live return. The first tiles run expected a redundant sixth request. Updated the assertion to the exact five Board reads after confirming the pH subset cache hit. Node 24.11.0 historical measurements include 2501 rows per metric, shared reads and idle expiry. Shared brands and exhaustive validation deferred. No live backend, hardware or soak. A4 next on this branch. Endpoint inclusion, aggregate support, selection-to-socket gaps and Q20 remain open.
+
 ## Phase 7.10 • A2 checkpoint and pause
 
 Remained on phase7-reconstruction from the verified clean 85712f1 checkpoint. **865eab9** defines the build policy and time queue. Completed [A2 retention and replay](architecture/a2-retention.md) and recorded the [Phase 7.7 comparison](performance/a2-comparison.md).

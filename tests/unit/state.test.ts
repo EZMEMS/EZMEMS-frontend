@@ -326,3 +326,21 @@ it("keeps the original observations when the PC clock regresses", () => {
   expect(points()).toHaveLength(2);
   expect(store.diagnostics().pcRegressions).toBe(1);
 });
+
+it("replaces incompatible reductions, retains valid live ties and falls back on invalid ones", () => {
+  const { live, history, points, dispatch, temp } = setup();
+  live(99500, { TEMP: 0 });
+  live(99600, { TEMP: null });
+  dispatch({ type: "flush" });
+  history({
+    TEMP: [
+      { UT64: 99400, TEMP: 1 },
+      { UT64: 99500, TEMP: 2 },
+      { UT64: 99600, TEMP: 3 },
+    ],
+  });
+  expect(points().map((p) => p.values.TEMP)).toEqual([1, 0, 3]);
+  history({ TEMP: [{ UT64: 99300, TEMP: 4 }] });
+  expect(points().map((p) => p.timestamp)).toEqual([99300, 99500, 99600]);
+  expect(temp().raw).toHaveLength(2);
+});

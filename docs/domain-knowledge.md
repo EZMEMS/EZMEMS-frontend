@@ -1,5 +1,9 @@
 # EZMEMS domain knowledge
 
+## Historical telemetry • confirmed Phase 7.11
+
+[D43–D45](decisions.md) settle H1–H5 and supersede earlier uncertainty about range clocks, size, sensor continuity and metric batching. Filter on UT64 in epoch milliseconds, preserve receipt ts separately and keep all valid backend-reduced points. A Board can have a sequence of physical Sensors in the same historical result. Live frames remain scoped to the current source.
+
 Phase 7.10 owner decision D41 settles the [live timeline](architecture/a2-retention.md). Continuous uses synchronized PC epoch minus delay and advances in silence. Freeze uses the latest valid measurement. UT64 and ts remain independent. An observed clock regression alone cannot prove replacement or justify a reset.
 
 Updated 2026-12-24. Use the [glossary and hierarchy mapping](design/domain-glossary.md), [source trace](telemetry-audit.md) and [open questions](pending-questions.md). The statements below separate domain facts from observations about one frontend revision.

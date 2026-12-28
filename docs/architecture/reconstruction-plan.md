@@ -1,6 +1,6 @@
 # Reconstruction plan and review checkpoint
 
-**A0 approved with amendments. Authorized through A2.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. A3–A6 remain proposals.
+**A0 approved with amendments. Authorized through A4.** This comparison follows the [requirements](requirements.md) and [choice of A](alternatives.md). Reference means 074105b, destination means 69d628f through M16. Evidence comes from [legacy](../performance/legacy-pipeline.md), [destination](../performance/current-pipeline.md), [API review](../design/api-review.md) and [runtime gaps](../performance/requirements-gaps.md). Preserve public behavior unless an owner decision supersedes it. A5 and A6 remain proposals.
 
 ## Compare and decide
 
@@ -48,4 +48,4 @@ Run npm run check and npm run test:e2e on foundation changes, plus relevant vari
 
 ## Owner review outcome
 
-[A0 and Q18–Q27](requirements.md#decision-register-for-review) supersede the original recommendation on retention, historical processing and display budgets. Before dependent A3–A4 work confirm historical boundaries and coverage semantics and review the measured resource costs. No new backend capabilities assumed.
+[A0 and Q18–Q27](requirements.md#decision-register-for-review) supersede the original recommendation on retention, historical processing and display budgets. D43–D45 and [A3](a3-history.md) govern historical semantics and coverage. Exact endpoint inclusion remains open. No new backend capabilities assumed.

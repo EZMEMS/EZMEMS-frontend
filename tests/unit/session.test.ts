@@ -69,6 +69,7 @@ it("restores only the latest choices during initial open, independent recovery a
   await tick(200);
   live[2]!.open();
   connectivity[2]!.open();
+  expect(session.getConnections().recovery).toBe(1);
   expect(live[2]!.sent).toEqual(['{"boardId":"004"}']);
   expect(connectivity[2]!.sent).toEqual(["[]"]);
   session.setMembers([]);
@@ -393,13 +394,13 @@ it("rotates the live source on confirmed sensor replacement and rejects earlier 
   session.dispatch({
     type: "history",
     generation: session.getTelemetry().generation,
-    results: { TEMP: [msg, { ...msg, SENSOR_ID: 20, TEMP: 3 }] },
+    results: { TEMP: [msg, { ...msg, UT64: 4901, SENSOR_ID: 20, TEMP: 3 }] },
   });
-  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([3]);
+  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([7, 3]);
   live[1]!.receive({ ...msg, SENSOR_ID: 20, UT64: 8100, TEMP: 0 });
   await tick(100);
   expect(session.read(board, "TEMP").pending).toBe(0);
-  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([3]);
+  expect(session.readPoints("0001", "TEMP").map((p) => p.values.TEMP)).toEqual([7, 3]);
   await tick(2900);
   expect(session.readPoints("0001", "TEMP").at(-1)?.values.TEMP).toBe(0);
   session.dispose();

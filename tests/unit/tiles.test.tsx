@@ -93,3 +93,27 @@ it("positions live samples by device time and moves an unchanged curve through s
   expect(line.getAttribute("d")).toBe(d);
   expect(line.parentElement?.getAttribute("transform")).toBe("translate(5 0)");
 });
+
+it.each([1, 2, 50])(
+  "plots all %i backend temperatures at device time inside a partial domain",
+  (n) => {
+    const points = Array.from({ length: n }, (_, i) => ({
+      ...fixture().data.TEMP![0]!,
+      timestamp: 250 + i,
+      values: { TEMP: i },
+    }));
+    const { container } = render(
+      <TilePlot
+        points={points}
+        param="TEMP"
+        unit="°C"
+        interval={100}
+        window={{ from: 0, to: 1000 }}
+      />,
+    );
+    const bars = container.querySelectorAll("rect");
+    expect(bars).toHaveLength(n);
+    expect(Number(bars[n - 1]!.getAttribute("x"))).toBeLessThan(30);
+    if (n === 1) expect(container.querySelector("i")?.style.left).toBe("25%");
+  },
+);

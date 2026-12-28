@@ -40,7 +40,7 @@ export function liveSamples(wire: unknown, selection?: Board): Sample[] {
   }
   return result;
 }
-export function historyStreams(results: unknown, context: Board, accept?: (wire: Wire) => boolean) {
+export function historyStreams(results: unknown, context: Board) {
   const streams = new Map<Property, Timed[]>();
   if (!record(results) || !boardId(context.boardId)) return streams;
   for (const property of allTelemetry) {
@@ -49,7 +49,6 @@ export function historyStreams(results: unknown, context: Board, accept?: (wire:
     const list: Timed[] = [];
     for (const wire of rows) {
       if (!record(wire) || ("BOARD_ID" in wire && wire.BOARD_ID !== context.boardId)) continue;
-      if (accept && !accept(wire)) continue;
       const row = sample(wire, property, context.boardId);
       if (timed(row)) list.push(row);
     }

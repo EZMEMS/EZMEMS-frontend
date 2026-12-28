@@ -1,6 +1,6 @@
 # Migration plan
 
-> Phase 7.10 extends the reconstruction through A2. Follow the [reconstruction sequence](architecture/reconstruction-plan.md) before resuming later migration milestones. See the [checkpoint](migration-progress.md) for validation and open decisions.
+> Phase 7.11 authorizes the reconstruction through A4. Follow the [reconstruction sequence](architecture/reconstruction-plan.md) before resuming later migration milestones. See the [checkpoint](migration-progress.md) for validation and open decisions.
 
 ## Estimate and sequence
 

@@ -28,6 +28,7 @@ export function convertMeasure(value: unknown, unit?: Units[keyof Units]) {
 export interface Point {
   sample: Timed;
   timestamp: number;
+  historical?: true;
   values: Record<string, unknown>;
   spectrum?: { channel: Channel; value: number | null; placeholder?: number }[];
 }
@@ -78,7 +79,9 @@ export function formatHistory(rows: readonly Timed[], units: Units, rules: GapRu
     const row = rows[i]!;
     if (row.boardId !== rows[0]!.boardId || row.property !== property)
       throw new RangeError("Expected one telemetry stream");
-    points.push(formatTelemetry(row, units));
+    const point = formatTelemetry(row, units);
+    point.historical = true;
+    points.push(point);
   }
   return bridgeGaps(points, rules);
 }

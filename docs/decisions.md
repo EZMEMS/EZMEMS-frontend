@@ -1,5 +1,11 @@
 # Decision record
 
+## Phase 7.11 • Owner decisions H1–H5
+
+- D43 H1 and H2. GET /api/telemetry/get filters UT64 device measurement time using Unix millisecond tsFrom and tsUntil. Keep receipt ts independent. Endpoint inclusion is unverified. Limit applies per metric. Request about 1000, expect variable results often up to about 2000 and display every valid observation even beyond that.
+- D44 H3 and H4. The backend owns historical averaging, reduction, normalization and applicable filling regardless of size. Preserve sparse results, gaps, zeros, original times and the selected domain. Board history includes prior Sensors even during backfill. Keep live source checks. No replacement markers here.
+- D45 H5. Combined reads are equivalent to individual metrics for identical query semantics. Share identical work within an authorized session. Do not equate independently reduced intervals or infer coverage from first and last times. See [A3](architecture/a3-history.md).
+
 ## Phase 7.10 • A2
 
 - D41 Q27 resolved. Build-wide continuous mode defaults to the PC Unix epoch in ms minus 3000 ms, including silence. Subtract the selected period for the left edge. Buffer newer observations. Freeze mode follows the latest valid device measurement and stops during silence. Keep original UT64 (deviceTime) and ts (receivedAt) independently. No latency correction or device synchronization. PC and hardware are assumed synchronized. Handle regression as anomalous without erasing evidence. Q13 historical range semantics remain open.

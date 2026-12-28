@@ -14,10 +14,15 @@ const steps: Record<string, number> = {
   NTU: 0.1,
   AU: 0.01,
 };
-export function temperatureSeries(points: Point[], interval: number) {
+export function temperatureSeries(points: Point[], interval: number, preserveHistory = false) {
   const result: Point[] = [];
   let previous = -Infinity;
   for (const point of points) {
+    if (preserveHistory && point.historical) {
+      result.push(point);
+      previous = -Infinity;
+      continue;
+    }
     const bucket = Math.floor(point.timestamp / interval);
     if (bucket === previous) result[result.length - 1] = point;
     else result.push(point);
@@ -138,7 +143,7 @@ export function TilePlot({
   window?: { from: number; to: number } | null;
 }) {
   const bars = param === "TEMP";
-  const series = bars ? temperatureSeries(points, interval) : points;
+  const series = bars ? temperatureSeries(points, interval, true) : points;
   const n = series.length;
   let low = Infinity,
     high = -Infinity;
@@ -151,12 +156,14 @@ export function TilePlot({
   }
   if (low === Infinity) return null;
   low = bars ? (low < 0.5 ? low - 1 : 0.5) : low - (steps[unit] ?? 1);
-  if (bars && high > 0) high++;
+  if (bars) high = Math.max(high, 0) + 1;
   const y = (v: number) => (100 * (high - v)) / (high - low);
   const width =
-    window && bars
-      ? (100 * interval) / (window.to - window.from)
-      : 100 / (bars ? n : Math.max(n - 1, 1));
+    bars && series.some((p) => p.historical)
+      ? 100 / Math.max(32, n)
+      : window && bars
+        ? (100 * interval) / (window.to - window.from)
+        : 100 / (bars ? n : Math.max(n - 1, 1));
   const x = (i: number) =>
     window
       ? (100 * (series[i]!.timestamp - window.from)) / (window.to - window.from)
@@ -184,9 +191,9 @@ export function TilePlot({
               <rect
                 key={p.timestamp}
                 x={x(i) - width * 0.4}
-                y={y(v)}
+                y={Math.min(y(v), y(Math.max(0, low)))}
                 width={width * 0.8}
-                height={Math.max(0, y(Math.max(0, low)) - y(v))}
+                height={Math.abs(y(Math.max(0, low)) - y(v)) || 0.5}
                 fill={fill}
                 rx=".3"
               />
@@ -205,7 +212,7 @@ export function TilePlot({
           </g>
         )}
       </svg>
-      {!bars && Number.isFinite(latest) && (
+      {(!bars || n === 1) && Number.isFinite(latest) && (
         <i style={{ left: x(n - 1) + "%", top: y(latest) + "%" }} />
       )}
       {bars &&

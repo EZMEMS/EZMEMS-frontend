@@ -103,6 +103,12 @@ it("isolates live renders and guards rapid period changes, live merge and static
     replies[1]!(answer(12));
   });
   expect(chart.data.TEMP?.at(-1)?.values.TEMP).toBe(15);
+  expect(session!.coverage("TEMP").historical).toMatchObject({
+    status: "returned",
+    first: base + 2000000,
+    last: base + 2000000,
+  });
+  expect(session!.coverage("PRS").historical?.status).toBe("unknown");
   expect(chart.data.TEMP?.length).toBeGreaterThan(1);
   act(() => store.update({ isStatic: true }));
   await waitFor(() => expect(replies).toHaveLength(4));
@@ -115,4 +121,14 @@ it("isolates live renders and guards rapid period changes, live merge and static
     replies[3]!(answer(50));
   });
   expect(chart.data.TEMP?.at(-1)?.values.TEMP).toBe(25);
+  const count = live.length;
+  act(() => live.at(-1)!.disconnect());
+  await waitFor(() => expect(live.length).toBeGreaterThan(count), { timeout: 10000 });
+  act(() => live.at(-1)!.open());
+  await waitFor(() => expect(replies).toHaveLength(6));
+  await act(async () => replies[5]!(Response.json({ results: { TEMP: [] } })));
+  expect(session!.coverage("TEMP").historical?.status).toBe("empty");
+  expect(chart.isNoData).toBe(true);
+  act(() => store.selectUnit("TEMP", "°F"));
+  expect(fetcher).toHaveBeenCalledTimes(6);
 });

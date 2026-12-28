@@ -1,10 +1,11 @@
 import { config } from "../config";
 import type { TelemetryConfig } from "../config/types";
 import type { Rules } from "./averaging";
-import { formatHistory, type Point } from "./formatTelemetry";
+import type { Coverage, Streams } from "../svc/chartHistory";
+import { formatTelemetry, formatHistory, type Point } from "./formatTelemetry";
 import { LiveStream } from "./liveStream";
 import { liveWindow, TimeQueue } from "./liveWindow";
-import type { Units } from "./registry";
+import { paramByProperty, type Units } from "./registry";
 import type { Property } from "./telemetryProperties";
 import {
   historyStreams,
@@ -13,7 +14,6 @@ import {
   timed,
   type Board,
   type Timed,
-  type Wire,
 } from "./telemetryRows";
 
 interface State {
@@ -32,6 +32,15 @@ export type Action =
   | { type: "period"; periodMs: number }
   | { type: "units"; units: Units }
   | { type: "reset" | "refresh" | "flush" | "tick" | "replay" }
+  | {
+      type: "backfill";
+      generation: number;
+      periodMs: number;
+      streams: Streams;
+      status: ReadonlyMap<Property, Coverage>;
+      from: number;
+      to: number;
+    }
   | { type: "history"; generation: number; results: unknown }
   | { type: "live"; generation: number; wire: unknown };
 
@@ -42,6 +51,12 @@ type Stream = {
   historyEnd: number;
   points?: Point[] | undefined;
 };
+function valid(p: Point) {
+  const id = p.sample.property;
+  if (p.spectrum) return p.spectrum.some((c) => c.value !== null);
+  if (id === "ACC") return Object.values(p.values).some(Number.isFinite);
+  return Number.isFinite(p.values[paramByProperty[id]]);
+}
 function validatePeriod(period: number) {
   if (!Number.isFinite(period) || period <= 0) throw new RangeError("Invalid telemetry period");
   return period;
@@ -81,12 +96,21 @@ export function createTelemetryStore(options: {
   periodMs: number;
   preferences: { readonly rules: Rules };
   policy?: TelemetryConfig;
-  acceptsLiveSource?: (wire: Wire) => boolean;
   now?: () => number;
 }) {
   const clock = options.now ?? Date.now;
   const { liveTimeline, opticalPersistenceMs } = options.policy ?? config;
   const streams = new Map<Property, Stream>();
+  const reductions = new Map<
+    Property,
+    {
+      from: number;
+      to: number;
+      status: Coverage;
+      first?: number | undefined;
+      last?: number | undefined;
+    }
+  >();
   let latest: number | null = null;
   let lastClock = clock();
   let issues = diagnostics();
@@ -108,6 +132,7 @@ export function createTelemetryStore(options: {
   }
   function reset() {
     streams.clear();
+    reductions.clear();
     latest = null;
     lastClock = clock();
     issues = diagnostics();
@@ -214,19 +239,16 @@ export function createTelemetryStore(options: {
     if (changed) state = { ...state, window, updatedTS: latest };
   }
 
-  function merge(results: Wire, selection: Board) {
+  function merge(results: Streams) {
     if (state.mode === "static") streams.clear();
     let high = state.mode === "static" ? null : state.latestHistoryTS;
-    const accept = state.mode === "live" ? options.acceptsLiveSource : undefined;
-    for (const [property, rows] of historyStreams(results, selection, accept)) {
+    const ceiling = state.mode === "live" ? clock() + state.periodMs : Infinity;
+    // Replace each reduction as a unit. Interleaving two limits or ranges could
+    // present multiple aggregates over the same measurements.
+    for (const [property, rows] of results) {
       const s = getStream(property);
-      const byTime = new Map<number, Timed>();
-      const ceiling = state.mode === "live" ? clock() + state.periodMs : Infinity;
-      for (const r of rows) if (r.deviceTime <= ceiling) byTime.set(r.deviceTime, r);
-      if (!byTime.size) continue;
-      for (const p of s.history.slice()) byTime.set(p.timestamp, p.sample);
-      const sorted = [...byTime.values()].sort((a, b) => b.deviceTime - a.deviceTime);
-      high = Math.max(high ?? sorted[0]!.deviceTime, sorted[0]!.deviceTime);
+      const sorted = rows.filter((r) => r.deviceTime <= ceiling);
+      if (sorted.length) high = Math.max(high ?? sorted[0]!.deviceTime, sorted[0]!.deviceTime);
       s.history = new TimeQueue<Point>((p) => p.timestamp);
       for (const p of formatHistory(sorted, state.units, options.preferences.rules[property]))
         s.history.push(p);
@@ -294,7 +316,27 @@ export function createTelemetryStore(options: {
         break;
       case "history":
         if (action.generation === state.generation && state.selection && record(action.results))
-          merge(action.results, state.selection);
+          merge(historyStreams(action.results, state.selection));
+        break;
+      case "backfill":
+        if (
+          action.generation !== state.generation ||
+          state.mode !== "live" ||
+          state.periodMs !== action.periodMs ||
+          !state.selection
+        )
+          break;
+        for (const [p, status] of action.status) {
+          const rows = action.streams.get(p);
+          reductions.set(p, {
+            from: action.from,
+            to: action.to,
+            status,
+            first: rows?.at(-1)?.deviceTime,
+            last: rows?.[0]?.deviceTime,
+          });
+        }
+        merge(action.streams);
         break;
       case "live":
         if (state.mode === "live" && state.selection && action.generation === state.generation)
@@ -327,18 +369,24 @@ export function createTelemetryStore(options: {
           continue;
         }
         const i = live.raw.lowerBound(point.timestamp);
-        if (i >= live.released || live.raw.at(i).deviceTime !== point.timestamp) points.push(point);
+        if (
+          i >= live.released ||
+          live.raw.at(i).deviceTime !== point.timestamp ||
+          !valid(formatTelemetry(live.raw.at(i), state.units))
+        )
+          points.push(point);
       }
     }
-    for (let i = live.display.first; i < live.display.end; i++) {
-      const point = live.display.at(i).point;
+    function append(point: Point) {
       historyUntil(point.timestamp);
+      if (h < historyEnd && history.at(h).timestamp === point.timestamp) {
+        const old = history.at(h++);
+        if (!valid(point) && valid(old)) point = old;
+      }
       points.push(point);
     }
-    if (live.tail) {
-      historyUntil(live.tail.point.timestamp);
-      points.push(live.tail.point);
-    }
+    for (let i = live.display.first; i < live.display.end; i++) append(live.display.at(i).point);
+    if (live.tail) append(live.tail.point);
     historyUntil(Infinity);
     return (s.points = points);
   }
@@ -360,6 +408,7 @@ export function createTelemetryStore(options: {
         generation: state.generation,
         first,
         last,
+        historical: reductions.get(property),
         window: w,
         missingPrefix:
           w && (first === null || first > w.from)

@@ -1,11 +1,10 @@
 import { defaults } from "../averaging";
 import { useEffect, useMemo, useState } from "react";
-import { useSocketSession, useTelemetryState } from "../../components/WSMgr";
-import { useAuth } from "../../context/AuthContext";
+import { useConnections, useSocketSession, useTelemetryState } from "../../components/WSMgr";
 import { useSetting } from "../../context/SettingsContext";
 import { config } from "../../config";
 import { ApiError } from "../../svc/general";
-import { requestRows, type ChartHistory, type Streams } from "../../svc/chartHistory";
+import { type ChartHistory, type Streams } from "../../svc/chartHistory";
 import { allTelemetry, type Property } from "../telemetryProperties";
 import { formatHistory, type Point } from "../formatTelemetry";
 import type { Timed } from "../telemetryRows";
@@ -40,7 +39,7 @@ function timeFormat(from: number, to: number) {
 
 export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
   const session = useSocketSession();
-  const auth = useAuth();
+  const recovery = useConnections()?.recovery;
   const state = useTelemetryState();
   const isStatic = useSetting("isStatic");
   const period = useSetting("period");
@@ -64,8 +63,16 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
         to: end,
       };
     if (!session || generation === undefined || !windowSeconds) return null;
-    return { kind: "live" as const, session, generation, boardId, period: windowSeconds, auth };
-  }, [session, generation, boardId, windowSeconds, auth, cache, selected, start, end]);
+    return {
+      kind: "live" as const,
+      session,
+      generation,
+      boardId,
+      period: windowSeconds,
+      cache,
+      recovery,
+    };
+  }, [session, generation, boardId, windowSeconds, recovery, cache, selected, start, end]);
   const [completed, setCompleted] = useState<{ owner: typeof active; result: Result }>();
   useEffect(() => {
     if (!active) return;
@@ -92,30 +99,35 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
       };
     }
     const { session, generation } = active;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const tsUntil = session.getTelemetry().window?.to ?? Date.now();
-    queueMicrotask(() => {
-      if (signal.aborted) return;
-      void requestRows(
-        active.auth,
-        {
-          boardId,
-          tsFrom: tsUntil - active.period * 1000,
-          tsUntil,
-          limit,
-          propNames: allTelemetry,
-        },
-        signal,
-      ).then((results) => {
-        if (!current) return;
-        session.dispatch({ type: "history", generation, results });
-        done({});
-      }, fail);
+    const coverage = session.coverage(allTelemetry[0]!);
+    if (coverage.boardId !== boardId || coverage.generation !== generation) return;
+    const to = coverage.window?.to ?? Date.now();
+    const from = coverage.window?.from ?? to - active.period * 1000;
+    // After interruption include the delayed tail. Publication still gates it by UT64.
+    const until = active.recovery && config.liveTimeline.mode === "continuous" ? Date.now() : to;
+    const lease = active.cache.acquire({
+      boardId,
+      tsFrom: from,
+      tsUntil: until,
+      limit,
+      propNames: allTelemetry,
     });
+    void lease.promise.then((streams) => {
+      if (!current) return;
+      session.dispatch({
+        type: "backfill",
+        generation,
+        periodMs: active.period * 1000,
+        streams,
+        status: lease.status,
+        from,
+        to: until,
+      });
+      done({});
+    }, fail);
     return () => {
       current = false;
-      controller.abort();
+      lease.release();
     };
   }, [active]);
   const result = completed?.owner === active ? completed?.result : undefined;
@@ -138,7 +150,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory) {
   const isNoData = properties.every((p) => !data[p]?.length);
   return {
     units,
-    window: isStatic ? null : (state?.window ?? null),
+    window: isStatic ? { from, to } : (state?.window ?? null),
     periodMs: period * 1000,
     buckets: rules.TEMP.tileBuckets ?? defaults.TEMP.tileBuckets!,
     data,

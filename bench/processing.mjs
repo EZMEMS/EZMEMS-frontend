@@ -221,6 +221,57 @@ if (memory) {
   await read(epoch - 1800008);
   Date.now = clock;
   log("after", calls, globalThis.entries.size);
+  cache.clear();
+} else if (process.argv[2] === "history") {
+  const { createChartHistory } = await import("../src/svc/chartHistory.ts");
+  const auth = { getAccessTokenSilently: async () => "" };
+  const names = ["TEMP", "EC", "PH"];
+  const query = { boardId, propNames: names, limit: 1000, tsFrom: epoch - 1800000, tsUntil: epoch };
+  for (const n of [1, 1000, 2501]) {
+    const body = JSON.stringify({ results: history(names, n, undefined, undefined, true) });
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      return new Response(body);
+    };
+    const cache = createChartHistory(auth);
+    const cold = [],
+      warm = [];
+    for (let i = -3; i < 30; i++) {
+      cache.clear();
+      const start = now();
+      const a = cache.acquire({ ...query, propNames: ["TEMP"] }),
+        b = cache.acquire(query);
+      const [, streams] = await Promise.all([a.promise, b.promise]);
+      a.release();
+      b.release();
+      for (const [p, rows] of streams)
+        if (formatHistory(rows, {}, defaults[p]).length !== n) throw Error("lost rows");
+      if (i >= 0) cold.push(now() - start);
+      const hit = now();
+      const lease = cache.acquire({ ...query, propNames: ["EC"] });
+      if ((await lease.promise).get("EC") !== streams.get("EC")) throw Error("miss");
+      lease.release();
+      if (i >= 0) warm.push(now() - hit);
+    }
+    log(
+      "history",
+      n,
+      "cold ms",
+      stats(cold),
+      "subset ms",
+      stats(warm),
+      "calls",
+      calls,
+      "of 99 reads",
+    );
+    cache.clear();
+  }
+  const idle = createChartHistory(auth, { ttlMs: 25 });
+  await idle.acquire(query).promise;
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  log("idle entries", idle.size);
+  idle.clear();
 } else {
   const wire = frame(16, 64),
     json = JSON.stringify(wire);

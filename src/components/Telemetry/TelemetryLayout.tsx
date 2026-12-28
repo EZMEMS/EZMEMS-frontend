@@ -1,6 +1,6 @@
 import { CompactView } from "./CompactView";
 import { GridView } from "./GridView";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { HierarchyPanel } from "../HierarchyTree/HierarchyTree";
 import { useHierarchy } from "../HierarchyTree/useHierarchy";
 import { useConnections, useSocketSession } from "../WSMgr";
@@ -99,6 +99,7 @@ export function TelemetryLayout() {
   const connections = useConnections();
   const auth = useAuth();
   const cache = useMemo(() => createChartHistory(auth), [auth, session]);
+  useEffect(() => () => cache.clear(), [cache]);
   const store = useSettingsStore();
   const [tab, changeTab] = useState(tabs[0]!);
   const info = selected ? boards?.get(selected) : undefined;

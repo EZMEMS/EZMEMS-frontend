@@ -14,6 +14,7 @@ import {
 export interface Connections {
   connectivity: ChannelState;
   live: ChannelState;
+  recovery: number;
   requestedBoard: string | null;
   // The protocol has no acknowledgment. This records a successful local send.
   sentBoardId: string | null;
@@ -48,7 +49,6 @@ export function createSocketSession(
   const telemetry = createTelemetryStore({
     periodMs: config.api.initialPeriodMs,
     preferences,
-    acceptsLiveSource,
   });
   const listeners = new Set<() => void>();
   const highlights = new Map<string, number>();
@@ -69,7 +69,9 @@ export function createSocketSession(
     notify();
   }
   const alertListeners = new Set<AlertListener>();
+  let recovering = false;
   let connections: Connections = {
+    recovery: 0,
     live: { phase: "stopped" },
     connectivity: { phase: "stopped" },
     requestedBoard: null,
@@ -181,6 +183,7 @@ export function createSocketSession(
         telemetry.dispatch({ type: "reset" });
         schedulePublication();
         // Invalidate in-flight frames, even for devices that omit SENSOR_ID.
+        recovering = false;
         live.stop();
         live.start(navigator.onLine);
       }
@@ -233,7 +236,12 @@ export function createSocketSession(
   function subscribeBoard() {
     const id = connections.requestedBoard;
     if (id && id !== connections.sentBoardId && live.send({ boardId: id })) {
-      connections = { ...connections, sentBoardId: id };
+      connections = {
+        ...connections,
+        sentBoardId: id,
+        recovery: connections.recovery + Number(recovering),
+      };
+      recovering = false;
     }
   }
   const live = createSocketChannel({
@@ -242,7 +250,10 @@ export function createSocketSession(
     retry,
     channel: "live",
     onState(state) {
-      if (connections.sentBoardId !== null) telemetry.dispatch({ type: "flush" });
+      if (connections.sentBoardId !== null) {
+        recovering = true;
+        telemetry.dispatch({ type: "flush" });
+      }
       connections = { ...connections, live: state, sentBoardId: null };
       if (state.phase === "open") subscribeBoard();
       notify();
@@ -262,6 +273,7 @@ export function createSocketSession(
   });
   function selectBoard(id: string | null) {
     if (disposed || connections.requestedBoard === id || (id !== null && !boardId(id))) return;
+    recovering = false;
     const wasSubscribed = connections.sentBoardId !== null;
     cancelCommands();
     connections = { ...connections, requestedBoard: id, sentBoardId: null };

@@ -171,6 +171,7 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
   await button("Realtime Static").click();
   await button("Compact view").click();
   await expect(tile("PH").locator(".measure")).toBeEmpty();
-  expect(queries).toHaveLength(6);
+  // The individual PH read is covered by the prior static grid response.
+  expect(queries).toEqual([board, board, board, other, other]);
   expect(unexpected).toEqual([]);
 });
