@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { expect, test } from "@playwright/test";
 
 test("default settings, cancel, theme and origin-local persistence", async ({ page, baseURL }) => {
@@ -13,7 +14,17 @@ test("default settings, cancel, theme and origin-local persistence", async ({ pa
   });
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
+    if (
+      url.origin === baseURL &&
+      url.pathname === "/api/admin/getSensorGroupHierarchyById" &&
+      route.request().method() === "POST"
+    )
+      return route.fulfill({
+        json: { data: { assetHierarchy: [{ id: 1, name: "Plant", parentPlaceId: null }] } },
+      });
     if (url.origin === baseURL && route.request().method() === "GET") {
+      if (url.pathname === "/api/admin/getMyBoards")
+        return route.fulfill({ json: { data: { boards: [] } } });
       if (
         url.pathname === "/" ||
         url.pathname.startsWith("/assets/") ||
@@ -30,13 +41,11 @@ test("default settings, cancel, theme and origin-local persistence", async ({ pa
   });
   const variant = process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu";
   const capture = async (name: string) => {
-    await page.screenshot({
-      path:
-        "review/m13/" + variant + "-" + (process.env.APP_BRAND || "default") + "-" + name + ".png",
-    });
+    await captureScreen(page, name);
   };
   const open = () => page.getByRole("button", { name: "Settings", exact: true }).click();
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const button = (name: string) =>
+    page.getByRole("dialog").getByRole("button", { name, exact: true });
   const select = async (label: string, value: string) => {
     await button(label).click();
     await button(value).click();
@@ -77,7 +86,7 @@ test("default settings, cancel, theme and origin-local persistence", async ({ pa
   await button("Set as default").click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await button("Dark theme").click();
+  await page.getByRole("button", { name: "Dark theme" }).click();
   await open();
   await expect(button("Pressure")).toHaveText("Bar");
   await expect(button("Temperature")).toHaveText("Fahrenheit");

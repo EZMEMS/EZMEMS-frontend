@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute } from "@playwright/test";
 
 test("hierarchy, filters, offline selection and live recovery", async ({ page, baseURL }) => {
@@ -69,13 +70,9 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
     unexpected.push("request");
     return route.abort();
   });
-  const variant = process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu";
-  const directory = "review/phase13/hierarchy-" + Date.now() + "/";
+
   const capture = async (name: string) => {
-    await page.screenshot({
-      path: directory + variant + "-" + (process.env.APP_BRAND || "default") + "-" + name + ".png",
-      clip: { x: 0, y: 0, width: 480, height: 1080 },
-    });
+    await captureScreen(page, name);
   };
   await page.goto("/#/telemetry");
   await expect(page.locator(".board")).toHaveCount(4);

@@ -1,11 +1,5 @@
+import { captureScreen } from "./review";
 import { test, expect } from "@playwright/test";
-const folder =
-  "review/phase13/" +
-  (process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu") +
-  "-" +
-  (process.env.APP_BRAND || "default") +
-  "-" +
-  Date.now();
 
 test("manage offline Stations, reconcile a partial deletion and retain history", async ({
   page,
@@ -124,7 +118,7 @@ test("manage offline Stations, reconcile a partial deletion and retain history",
   await row("00000123").locator(".dm-item").click();
   await expect(page.locator(".dm-details")).toContainText("12,345");
   await expect(page.locator(".dm-details")).toContainText("02/03/2025");
-  await page.screenshot({ path: folder + "/details.png" });
+  await captureScreen(page, "details");
   await row("00000123").dragTo(row("Plant"));
   await button("Cancel").click();
   expect(writes).toEqual([]);
@@ -150,7 +144,7 @@ test("manage offline Stations, reconcile a partial deletion and retain history",
   await button("Dark theme").click();
   await row("Plant").getByText("Delete").click();
   await expect(page.getByRole("dialog")).toContainText("2 Stations");
-  await page.screenshot({ path: folder + "/delete.png" });
+  await captureScreen(page, "delete");
   fail = true;
   await confirm();
   await expect(page.getByText(/Could not confirm/)).toBeVisible();
@@ -164,7 +158,7 @@ test("manage offline Stations, reconcile a partial deletion and retain history",
   await expect(pool.locator(".dm-row")).toHaveCount(4);
   await expect(row("Tank")).toHaveCount(0);
   await expect(page.locator(".dm-details")).not.toContainText("Tank");
-  await page.screenshot({ path: folder + "/unassigned.png" });
+  await captureScreen(page, "unassigned");
   await page.getByRole("link", { name: "Telemetry" }).click();
   await expect(page.locator(".device-hierarchy")).toContainText(rootName);
   await expect(page.locator(".device-hierarchy")).toContainText("East");

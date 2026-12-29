@@ -1,11 +1,9 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute, type Route } from "@playwright/test";
 
 test("telemetry layout, offline history, filters and live return", async ({ page, baseURL }) => {
   const variant = process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu";
-  const capture = (state: string) =>
-    page.screenshot({
-      path: ["review/m14/" + variant, process.env.APP_BRAND || "default", state + ".png"].join("-"),
-    });
+  const capture = (state: string) => captureScreen(page, state);
   const unexpected: string[] = [];
   page.on("pageerror", () => unexpected.push("application"));
   let connectivity: WebSocketRoute | undefined;

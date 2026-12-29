@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute } from "@playwright/test";
 import { tileFixture, start } from "../tileFixture";
 const abs = process.env.APP_VARIANT === "Absorbance";
@@ -67,9 +68,7 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
   const tile = (p: string) => page.locator('[data-param="' + p + '"]');
   const capture = async (state: string, folder = "m15") => {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({
-      path: "review/" + folder + "/" + [abs ? "abs" : "ntu", brand, state].join("-") + ".png",
-    });
+    await captureScreen(page, (folder === "m16" ? "compact-" : "grid-") + state);
   };
   await page.clock.setFixedTime(start + 33000);
   await page.addInitScript(
@@ -121,7 +120,7 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
       const theme = dark !== alternate ? "dark" : "light";
       await page.evaluate(() => document.fonts.ready);
       await tile("TEMP").screenshot({
-        path: "review/phase7-13/" + (abs ? "abs" : "ntu") + "-" + density + "-" + theme + ".png",
+        path: test.info().outputPath(density + "-" + theme + ".png"),
         animations: "disabled",
       });
       await tile("TEMP").locator("h3").click();

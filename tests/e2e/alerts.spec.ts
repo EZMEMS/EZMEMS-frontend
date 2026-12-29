@@ -1,9 +1,9 @@
+import { captureScreen } from "./review";
 import { expect, test, type WebSocketRoute, type Route } from "@playwright/test";
 test("Board thresholds, stale selection, copy and global notifications", async ({
   page,
   baseURL,
 }) => {
-  const folder = "review/phase14/" + (process.env.APP_VARIANT ? "abs" : "ntu") + "-" + Date.now();
   const errors: string[] = [];
   const boards = ["00000123", "00000456", "00000789"];
   const saves: Record<string, unknown>[] = [];
@@ -25,7 +25,10 @@ test("Board thresholds, stale selection, copy and global notifications", async (
       valueType,
       id: i * 2 + j,
       name: ["Temperature", "Pressure", "Flow", "EC", "pH"][i] ?? prop,
-      units: [["°C", "mBar", "L/min", "mS/cm", "pH"][i] ?? "AU"],
+      units: [
+        ["°C", "mBar", "L/min", "mS/cm", "pH"][i] ??
+          (["T90", "T90IR", "T90VS", "TDBK"].includes(prop) ? "NTU" : "AU"),
+      ],
       value: j ? 10 : 0,
       psid: 91,
     })),
@@ -84,7 +87,12 @@ test("Board thresholds, stale selection, copy and global notifications", async (
   await flow.fill("-0.125");
   await page.getByLabel("Enable EC max").check();
   await page.getByLabel("EC max", { exact: true }).fill("0");
-  await page.screenshot({ path: folder + "/edit.png" });
+  await captureScreen(page, "edit");
+  if (process.env.VISUAL_RUN) {
+    await click("Dark theme");
+    await captureScreen(page, "edit");
+    await click("Dark theme");
+  }
   await click("Save");
   await expect(flow).toBeDisabled();
   expect(saves[0]).toMatchObject({
@@ -102,7 +110,7 @@ test("Board thresholds, stale selection, copy and global notifications", async (
   await click("Alarm sets");
   const modal = page.getByRole("dialog");
   await modal.getByRole("checkbox", { name: boards[1]! }).check();
-  await page.screenshot({ path: folder + "/copy.png" });
+  await captureScreen(page, "copy");
   await click("Apply settings");
   await expect(modal).toHaveCount(0);
   expect(saves).toHaveLength(2);
@@ -141,7 +149,7 @@ test("Board thresholds, stale selection, copy and global notifications", async (
   send(0, 4000);
   await expect(page.getByRole("alert")).toContainText(boards[0]!);
   await click("Dark theme");
-  await page.screenshot({ path: folder + "/notification.png" });
+  await captureScreen(page, "notification");
   await page.getByRole("link", { name: "Telemetry" }).click();
   await expect(page.getByRole("alert")).toContainText("0 L/min");
   await click("Acknowledge");

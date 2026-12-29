@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute } from "@playwright/test";
 import { start, tileFixture } from "../tileFixture";
 const abs = process.env.APP_VARIANT === "Absorbance";
@@ -103,10 +104,7 @@ test("optical readings, static selection, offline history and reconnection", asy
   const select = (id: string) => page.locator(".board").getByText(id, { exact: true }).click();
   const capture = async (name: string) => {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({
-      path: "review/" + (abs ? "m20/abs-" : "m19/ntu-") + name + ".png",
-      animations: "disabled",
-    });
+    await captureScreen(page, name);
   };
   await page.clock.setFixedTime(start + 33000);
   await page.addInitScript(
@@ -255,6 +253,14 @@ test("optical readings, static selection, offline history and reconnection", asy
     await expect(plot).toHaveAttribute("data-high", "2");
     await button("Dark theme").click();
     await page.setViewportSize({ width: 1366, height: 768 });
+    const separation = await page
+      .locator(".spectra .spectrum-axis")
+      .evaluate(
+        (axis) =>
+          axis.querySelector(".band-value")!.getBoundingClientRect().left -
+          axis.querySelector(":scope > span")!.getBoundingClientRect().right,
+      );
+    expect(separation).toBeGreaterThan(0);
     await capture("ruler-dark");
     expect(queries).toHaveLength(n);
     await button("Turbidity Spectrum").click();

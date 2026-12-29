@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 15 • M28 capture pass • 2026-12-30
+
+From phase14 6baaf17. Fresh intercepted Chrome screenshots and geometry checks in review/phase15/desktop-1798583802569. NTU 15/17 first run. Scoped Settings controls to the dialog after M27 default navigation, and waited for singleton detail (23 °C) before checking conversion instead of sampling preview during refinement. Both and the updated alert fixture passed on retry. ABS/Renolit 17/17. Original runtime comparison pending. Next verify styling fixes, finish local index and push.
+
 ## Phase 14 • M29 • 2026-12-30
 
 phase14 from main plus verified Phase 13. c3afd0d and this checkpoint implement D72, Board thresholds, Alarm sets, global notifications and Grid expiry. Updated a second profile expectation and narrowed the telemetry policy type after initial fixture failures. Strict types, changed lint/format and 64 focused tests passed. Intercepted Chrome passed alerts on NTU/default and ABS/Renolit plus ABS shell. Production builds passed with existing 3D warning. Local review/phase14/ntu-1798583664920 and abs-1798583695734. B05/B09 and dormant history remain unverified. No live or hardware. Next create phase15 and run M28.

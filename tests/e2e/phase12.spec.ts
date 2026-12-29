@@ -1,7 +1,7 @@
+import { captureScreen } from "./review";
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { start, tileFixture } from "../tileFixture";
-const folder =
-  "review/phase12/" + (process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu") + "-" + Date.now();
+
 const ids = ["00000123", "00000456"];
 async function fixture(
   page: Page,
@@ -57,7 +57,7 @@ async function fixture(
   return {
     errors,
     button: (name: string) => page.getByRole("button", { name, exact: true }),
-    capture: (name: string) => page.screenshot({ path: folder + "/" + name + ".png" }),
+    capture: (name: string) => captureScreen(page, name),
   };
 }
 test("exports originals, stops transfer and retries explicitly", async ({ page, baseURL }) => {

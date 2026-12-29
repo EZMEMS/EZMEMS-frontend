@@ -4,6 +4,9 @@ const baseURL = "http://127.0.0.1:49202";
 export default defineConfig({
   testDir: "./tests/e2e",
   reporter: "list",
+  outputDir: "test-results/" + Date.now(),
+  workers: 1,
+  timeout: process.env.VISUAL_RUN ? 120000 : 60000,
   use: {
     baseURL,
     channel: "chrome",

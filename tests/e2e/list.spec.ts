@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute } from "@playwright/test";
 import { start, tileFixture } from "../tileFixture";
 
@@ -79,10 +80,7 @@ test("List keeps each sensor clock across legend edits, recovery, zoom and offli
   const plot = page.locator(".list-plot");
   const capture = async (name: string) => {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({
-      path: "review/m17/" + variant + "-" + name + ".png",
-      animations: "disabled",
-    });
+    await captureScreen(page, name);
   };
   await page.goto("/#/telemetry");
   await expect.poll(() => !!conn && !!live).toBe(true);

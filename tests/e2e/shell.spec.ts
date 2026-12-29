@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { expect, test } from "@playwright/test";
 
 test("production shell uses the selected build and keeps routing independent of branding", async ({
@@ -137,8 +138,6 @@ test("production shell uses the selected build and keeps routing independent of 
   await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("href", "#/telemetry");
   await logo.click();
   await expect(page.locator(".telemetry-header")).toBeVisible();
-  await page.screenshot({
-    path: "review/phase13/routes-" + variant + "-" + brand + "-" + Date.now() + "/telemetry.png",
-  });
+  await captureScreen(page, "telemetry");
   expect(unexpected).toEqual([]);
 });

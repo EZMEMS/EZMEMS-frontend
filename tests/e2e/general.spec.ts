@@ -1,6 +1,7 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute } from "@playwright/test";
 import { tileFixture, start } from "../tileFixture";
-const variant = process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu";
+
 test("General diagnostics and live model follow only the selected sensor", async ({
   page,
   baseURL,
@@ -59,8 +60,7 @@ test("General diagnostics and live model follow only the selected sensor", async
     page.locator(".board").getByText(value, { exact: true }).click();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const panel = page.locator(".general");
-  const capture = (name: string) =>
-    page.screenshot({ path: "review/phase11/" + variant + "-" + name + ".png" });
+  const capture = (name: string) => captureScreen(page, name);
   report(true);
   await select(id);
   await expect(panel).toContainText("01.02.03.0A");
@@ -86,11 +86,17 @@ test("General diagnostics and live model follow only the selected sensor", async
   await expect(canvas).toBeVisible({ timeout: 12000 });
   const first = await canvas.screenshot();
   await capture("general");
+  if (process.env.VISUAL_RUN) {
+    await button("Dark theme").click();
+    await capture("general");
+    await button("Dark theme").click();
+  }
   send(1);
   await expect(panel).toContainText("X1.00 g");
   await expect.poll(async () => first.equals(await canvas.screenshot())).toBe(false);
   await button("Show connectivity statuses").click();
   await expect(page.getByRole("dialog")).toContainText("2023");
+  await capture("connectivity");
   await button("Close connectivity status").click();
   await button("Dark theme").click();
   for (let i = 0; i < 2; i++) {
