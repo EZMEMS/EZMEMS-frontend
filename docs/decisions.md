@@ -1,5 +1,12 @@
 # Decision record
 
+## Phase 11 • Owner decisions
+
+- D58 Prioritize working features and preserved behavior. Keep D38. Reuse sound components directly where appropriate. Run strict TypeScript, relevant lint, focused calculations, transitions and command tests, affected variants and relevant builds. Capture representative screenshots where useful. Keep decisions and checkpoints concise. Avoid repeated full suites, brand matrices, profiling and technical reviews during routine implementation. Profile significant regressions or architecture changes. Never relax UX, business behavior, measurement or clock integrity, hardware safeguards, resource cleanup, build isolation, repository boundaries or incremental Git checkpoints. Maintain [deferred validation](deferred-validation.md) through stabilization and release.
+- D59 Supersede D27 retention. Backend combines ingestion cache and database and owns historical reduction, averaging and normalization. Frontend converts and formats. Share pending requests only and reuse the loaded dataset. Disable HTTP history caching. Refine a completed sparse brush once, default below 100 actual observations.
+- D60 Q28 uses statistics from the displayed sample, visible traces by default, last valid manual bounds during invalid edits and automatic fallback until valid. Preserve TEMP contributor times and separate actual latest readings.
+- D61 Q01 and Q30 supersede D57 spacing. Build selects UX, hardware schema supplies available fields, APIs and channel mappings stay unchanged. Keep scalar List, categorical equal spacing including UV, separate original cyclic times, explicit configurable 180 s persistence and no baseline UI until reference data exists. No T90 UV invention or mixed UX. Q04 remains deferred.
+
 ## Phase 10
 
 - D56 Use the build-selected optical view and shared SVG for [M19](architecture/m19.md). Preserve per-wavelength panels with one explicit historical selection. The assignment adds brush interaction to the active reference behavior.

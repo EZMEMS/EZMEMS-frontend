@@ -1,6 +1,8 @@
+import { useRefinement } from "../../utils/hooks/useRefinement";
+import { useManualBounds } from "../../utils/hooks/useManualBounds";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { LineTrace, TimeLabels } from "./ChartMarks";
-import { presentation, type Mode } from "../../config/presentation";
+import { autoscaleFields, presentation, type Mode } from "../../config/presentation";
 import { useSetting, useSettingsStore } from "../../context/SettingsContext";
 import {
   automatic,
@@ -12,14 +14,7 @@ import {
 import type { Point } from "../../utils/formatTelemetry";
 import { useChartScale } from "../../utils/hooks/useChartScale";
 import type { Basic } from "../../utils/registry";
-import {
-  closest,
-  localLabel,
-  manualBounds,
-  singleScale,
-  traces,
-  yPercent,
-} from "../../utils/singleChart";
+import { closest, localLabel, singleScale, traces, yPercent } from "../../utils/singleChart";
 import { temperatureBars, type TemperatureBar } from "../../utils/temperatureBars";
 import { TelemetryFilters } from "./TelemetryFilters";
 import type { Property } from "../../utils/telemetryProperties";
@@ -40,6 +35,7 @@ export function SingleView({ chart, boardId, id, title, children }: Props) {
   const unit = chart.units[id];
   const custom = useSetting("custom")[id];
   const range = useSetting("ranges")[id]?.[unit];
+  const manualBoundsValue = useManualBounds(id + "/" + unit, custom, range);
   const [tooltip, setTooltip] = useState(true);
   const [selection, setSelection] = useState<{ source: Domain; zoom: Domain } | null>(null);
   const historical = chart.window?.mode === "history";
@@ -61,10 +57,14 @@ export function SingleView({ chart, boardId, id, title, children }: Props) {
     [points, from, to],
   );
   const { zoom, onZoom } = interaction;
-  const series = useMemo(() => (zoom ? visible(all, zoom) : all), [all, zoom]);
+  const { selected, finish } = useRefinement(chart, zoom);
+  const series = useMemo(
+    () => (zoom ? visible(selected[metric] ?? empty, zoom) : all),
+    [selected, metric, all, zoom],
+  );
   const domain = zoom ?? chart.window;
   const mode = chart.window?.mode;
-  const manual = custom ? manualBounds(range) : undefined;
+  const manual = manualBoundsValue;
   return (
     <>
       <TelemetryFilters boardId={boardId} id={id} interaction={interaction} />
@@ -90,7 +90,13 @@ export function SingleView({ chart, boardId, id, title, children }: Props) {
                 dates={chart.timeFormat.startsWith("DD")}
               />
               {mode === "history" && (
-                <TimeBrush points={all} domain={chart.window} zoom={zoom} onZoom={onZoom} />
+                <TimeBrush
+                  finish={finish}
+                  points={all}
+                  domain={chart.window}
+                  zoom={zoom}
+                  onZoom={onZoom}
+                />
               )}
               {zoom && (
                 <button
@@ -150,7 +156,9 @@ export function SingleChart({
         series,
         metric,
         policy,
-        lines.map((l) => l.field),
+        lines
+          .map((l) => l.field)
+          .filter((field) => autoscaleFields[metric]?.includes(field) ?? true),
       ),
     [series, lines, policy, metric],
   );

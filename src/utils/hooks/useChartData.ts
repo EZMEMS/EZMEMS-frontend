@@ -4,7 +4,7 @@ import {
   type Optical,
   type ChannelReading,
 } from "../opticalPresentation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useRef, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useConnections, useSocketSession } from "../../components/WSMgr";
 import { useSetting } from "../../context/SettingsContext";
 import { config } from "../../config";
@@ -134,8 +134,15 @@ export function useChartData(
       recovery,
     };
   }, [session, generation, boardId, windowSeconds, recovery, cache, selected, start, end]);
+  // Keep one working set across tab changes, including explicitly empty streams.
+  const loaded = useRef<{
+    owner: Extract<NonNullable<typeof active>, { kind: "static" }>;
+    streams: Streams;
+    complete: Set<Property>;
+  } | null>(null);
   const [completed, setCompleted] = useState<{ owner: typeof active; result: Result }>();
   useEffect(() => {
+    if (active?.kind !== "static") loaded.current = null;
     if (!active) return;
     let current = true;
     const done = (result: Result) => {
@@ -146,14 +153,40 @@ export function useChartData(
     const limit = config.api.queryLimit;
     if (active.kind === "static") {
       const { properties, from, to } = active;
+      const last = loaded.current;
+      const previous =
+        last &&
+        last.owner.cache === active.cache &&
+        last.owner.boardId === boardId &&
+        last.owner.from === from &&
+        last.owner.to === to
+          ? last
+          : null;
+      const needed = properties.filter((p) => !previous?.complete.has(p));
+      if (!needed.length && previous) {
+        done({ streams: previous.streams });
+        return;
+      }
       const lease = active.cache.acquire({
         boardId,
         tsFrom: from,
         tsUntil: to,
         limit,
-        propNames: properties,
+        propNames: needed,
       });
-      void lease.promise.then((streams) => done({ streams }), fail);
+      void lease.promise.then((fresh) => {
+        if (!current) return;
+        const streams = new Map(previous?.streams),
+          complete = new Set(previous?.complete);
+        for (const p of needed) {
+          const rows = fresh.get(p);
+          if (rows) streams.set(p, rows);
+          else streams.delete(p);
+          if (rows && lease.status.get(p) !== "incomplete") complete.add(p);
+        }
+        loaded.current = { owner: active, streams, complete };
+        done({ streams });
+      }, fail);
       return () => {
         current = false;
         lease.release();
@@ -240,6 +273,7 @@ export function useChartData(
     !Object.values(channels).some((list) => list.length);
   return {
     units,
+    ...(active?.kind === "static" ? { history: active } : {}),
     ...(available ? { available } : {}),
     window: isStatic
       ? { from, to, mode: "history" as const }

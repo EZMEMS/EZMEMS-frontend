@@ -42,6 +42,7 @@ export async function fetchResponse(
 ): Promise<Response> {
   const headers = new Headers({ authorization: `Bearer ${token}` });
   const options: RequestInit = { method, headers, signal: signal ?? null };
+  if (method === "GET" && path.startsWith(config.api.history + "?")) options.cache = "no-store";
   if (jsonHeader) headers.set("Content-Type", "application/json");
   if (method === "POST") {
     headers.set("Content-Type", "application/json");

@@ -1,5 +1,9 @@
 # Architecture and telemetry
 
+## Phase 11 • Current behavior
+
+D59–61 supersede historical cache and proportional spacing notes. ChartHistory shares pending work. useChartData retains one working dataset scoped to session, board, requested range and fixed query limit, extending complete metrics across tabs including empty arrays. Never derive coverage from sample endpoints. The brush retains its parent dataset. At completion useRefinement counts finite originals in the UT64 interval before presentation. The densest visible series governs combined charts. Retain one active detail result, reproject units locally and keep explicit reload. Configure historyZoomMinimum and autoscaleFields in presentation.ts. The spectrum ruler selects time only. SpectrumPlot and its readings input remain separate for future comparison.
+
 > [Phase 7.13](architecture/presentation.md) takes precedence over the milestone descriptions below. See [A3 history](architecture/a3-history.md), [A4 demand](architecture/a4-demand.md), [A5 presentation](architecture/a5-presentation.md) and [A6 comparison](performance/a6-comparison.md). Historical queries filter UT64. Live source checks do not restrict Board history. TEMP uses display-only aggregation across both modes. Rendering no longer reads or writes synthetic scalar or spectral carry fields.
 
 > [A2 live retention and replay](architecture/a2-retention.md) supersedes the earlier sample lifetime, history merge and live batch descriptions. See [A2 measurements](performance/a2-comparison.md) for costs and limitations.

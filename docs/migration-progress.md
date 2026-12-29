@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 11.1 • 2026-12-29
+
+phase11 from verified d7a1faf, reference 074105bd. D58–61 applied to history, zoom, individual scaling and spectrum. Initial types and tests caught ACC indexing, fixture clock/order and brush callback omissions. Corrected and passed TypeScript, lint, 32 focused tests, NTU and ABS production builds and 6 intercepted Chrome workflows. No live or hardware checks. See [deferred work](deferred-validation.md). Next M21.
+
 ## Phase 10 • Integrated checkpoint and pause
 
 2026-12-29. M17 validated and published on phase9 at 9872b31. Phase10 starts there and includes M19 e028e3f and M20 b9797c0. [Integrated review](architecture/phase10-review.md) covers the cumulative Phase 8–10 changes, confirmed fixes, open questions and measurement limits. TypeScript, lint, formatting, 203/203 tests per variant, all four production builds and 18/18 planned Chrome workflows passed. See [List and overnight evidence](performance/m17.md) and [optical benchmarks](performance/phase10.md). Original visual comparisons, hardware and live backend checks remain outstanding. No new soak or merge. Both local logs remain ignored.

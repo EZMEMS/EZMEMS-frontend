@@ -1,3 +1,4 @@
+import { useRefinement } from "../../utils/hooks/useRefinement";
 import { useMemo, useState } from "react";
 import { timePercent, type Bounds, type Domain } from "../../utils/chartPresentation";
 import { useChartScale } from "../../utils/hooks/useChartScale";
@@ -114,6 +115,7 @@ interface PlotProps {
 }
 export function ListPlot({ chart, window, tooltip, manual, zoom, onZoom, reload }: PlotProps) {
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const { selected, finish } = useRefinement(chart, zoom);
   const domain = zoom ?? window;
   const historical = window.mode === "history";
   // Live vectors are already clipped by A2. A history response may extend
@@ -126,8 +128,8 @@ export function ListPlot({ chart, window, tooltip, manual, zoom, onZoom, reload 
   );
   const times = useMemo(() => (historical ? brushTimes(full) : []), [historical, full]);
   const series = useMemo(
-    () => (zoom ? listSeries(chart.data, chart.units, zoom) : full),
-    [zoom, full, chart.data, chart.units],
+    () => (zoom ? listSeries(selected, chart.units, zoom) : full),
+    [zoom, full, selected, chart.units],
   );
   const axes = useMemo(() => listAxes(series), [series]);
   const cursor = pointer
@@ -222,7 +224,9 @@ export function ListPlot({ chart, window, tooltip, manual, zoom, onZoom, reload 
           </div>
         )}
       </div>
-      {historical && <TimeBrush points={times} domain={window} zoom={zoom} onZoom={onZoom} />}
+      {historical && (
+        <TimeBrush finish={finish} points={times} domain={window} zoom={zoom} onZoom={onZoom} />
+      )}
       {zoom && (
         <button className="reload-selection" onClick={reload}>
           <span aria-hidden="true">⟳</span>Reload selection

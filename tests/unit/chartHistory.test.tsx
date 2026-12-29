@@ -65,7 +65,7 @@ const row = { UT64: 10, ts: 198, TEMP: 20, PRS: 123 };
 const results = { TEMP: [row], PRS: [row] };
 const response = () => Response.json({ results });
 
-it("shares exact work until the final release, reuses covered properties, expires and evicts", async () => {
+it("shares exact work until the final release, never retains a completed response", async () => {
   const cache = createChartHistory(onPrem);
   const fetcher = vi.mocked(fetch).mockImplementation(async () => response());
   const first = cache.acquire(query),
@@ -81,7 +81,8 @@ it("shares exact work until the final release, reuses covered properties, expire
     "/api/telemetry/get?propNames=TEMP%2CPRS&boardId=0001&tsFrom=100&tsUntil=200&limit=1000&download=false",
   );
   expect(fetcher.mock.calls[0]![1]?.method).toBe("GET");
-  expect(await cache.acquire({ ...query, propNames: ["TEMP"] }).promise).toBe(streams);
+  expect(await cache.acquire({ ...query, propNames: ["TEMP"] }).promise).not.toBe(streams);
+  expect(fetcher.mock.calls[0]![1]?.cache).toBe("no-store");
   for (const patch of [
     { limit: 5 },
     { boardId: "1" },
@@ -91,16 +92,7 @@ it("shares exact work until the final release, reuses covered properties, expire
   ]) {
     expect(await cache.acquire({ ...query, ...patch }).promise).not.toBe(streams);
   }
-  expect(fetcher).toHaveBeenCalledTimes(6);
-  const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 31000);
-  try {
-    const newer = await cache.acquire(query).promise;
-    expect(newer).not.toBe(streams);
-    for (let i = 0; i < 8; i++) await cache.acquire({ ...query, boardId: String(i) }).promise;
-    expect(await cache.acquire(query).promise).not.toBe(newer);
-  } finally {
-    now.mockRestore();
-  }
+  expect(fetcher).toHaveBeenCalledTimes(7);
 });
 
 it("does not reuse missing, malformed, mismatched or failed responses", async () => {
@@ -209,31 +201,14 @@ it("batches compatible readers, shares in-flight subsets and only asks for missi
   expect((await c.promise).size).toBe(2);
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]![1]?.signal?.aborted).toBe(false);
-  fetcher.mockResolvedValueOnce(Response.json({ results: { EC: [] } }));
+  fetcher.mockResolvedValueOnce(Response.json({ results: { EC: [], TEMP: [row] } }));
   const d = cache.acquire({ ...query, propNames: ["TEMP", "EC", "PH"] });
   expect((await d.promise).size).toBe(2);
   expect(Object.fromEntries(d.status)).toEqual({ TEMP: "returned", EC: "empty", PH: "unknown" });
-  expect(String(fetcher.mock.calls[1]![0])).toContain("propNames=EC%2CPH");
+  expect(String(fetcher.mock.calls[1]![0])).toContain("propNames=TEMP%2CEC%2CPH");
   await cache.acquire({ ...query, propNames: ["EC"] }).promise;
-  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(fetcher).toHaveBeenCalledTimes(3);
   cache.clear();
-});
-it("expires idle entries and detaches its timer on owner disposal", async () => {
-  vi.useFakeTimers();
-  try {
-    const cache = createChartHistory(onPrem);
-    vi.mocked(fetch).mockImplementation(async () => response());
-    await cache.acquire(query).promise;
-    await vi.advanceTimersByTimeAsync(29999);
-    expect(cache.size).toBe(1);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(cache.size).toBe(0);
-    await cache.acquire(query).promise;
-    cache.clear();
-    expect(vi.getTimerCount()).toBe(0);
-  } finally {
-    vi.useRealTimers();
-  }
 });
 it.each([0, 1, 2, 17, 2501])(
   "preserves %i historical observations and isolates incomplete peers",
@@ -249,8 +224,8 @@ it.each([0, 1, 2, 17, 2501])(
     expect(rows).toHaveLength(n);
     if (n) expect(rows[0]!.wire.TEMP).toBe((n - 1) / 7);
     expect(lease.status.get("PRS")).toBe("incomplete");
-    expect((await cache.acquire(query).promise).get("TEMP")).toBe(rows);
-    expect(String(fetcher.mock.calls[1]![0])).toContain("propNames=PRS&");
+    expect((await cache.acquire(query).promise).get("TEMP")).not.toBe(rows);
+    expect(String(fetcher.mock.calls[1]![0])).toContain("propNames=TEMP%2CPRS&");
     cache.clear();
   },
 );

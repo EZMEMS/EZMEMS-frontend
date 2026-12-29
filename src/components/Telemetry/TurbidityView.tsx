@@ -1,9 +1,10 @@
+import { useRefinement } from "../../utils/hooks/useRefinement";
+import { useManualBounds } from "../../utils/hooks/useManualBounds";
 import { useMemo, useState } from "react";
 import { useSetting, useSettingsStore } from "../../context/SettingsContext";
 import { visible, type Domain } from "../../utils/chartPresentation";
 import { brushTimes } from "../../utils/listChart";
 import { propertyByParam } from "../../utils/registry";
-import { manualBounds } from "../../utils/singleChart";
 import { DeviceControls } from "../WSMgr";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
 import { graphs, OffsetIcon, type OpticalProps } from "./Tile";
@@ -22,6 +23,7 @@ export default function TurbidityView({ chart, boardId, id, children }: OpticalP
   const unit = units[id];
   const custom = useSetting("custom")[id];
   const range = useSetting("ranges")[id]?.[unit];
+  const manualBoundsValue = useManualBounds(id + "/" + unit, custom, range);
   const [selection, select] = useState<{ source: Domain; zoom: Domain } | null>(null);
   const [hidden, hide] = useState<Record<string, boolean>>({});
   const from = window?.mode === "history" ? window.from : null;
@@ -41,6 +43,7 @@ export default function TurbidityView({ chart, boardId, id, children }: OpticalP
     [id, data, from, to],
   );
   const times = useMemo(() => (from === null ? [] : brushTimes(panels)), [panels, from]);
+  const { selected, finish } = useRefinement(chart, zoom);
   const domain = zoom ?? window;
   return (
     <>
@@ -76,10 +79,10 @@ export default function TurbidityView({ chart, boardId, id, children }: OpticalP
                       field={param}
                       wavelength={subtitle ?? ""}
                       unit={unit}
-                      series={zoom ? visible(points, zoom) : points}
+                      series={zoom ? visible(selected[metric] ?? points, zoom) : points}
                       window={window}
                       domain={domain}
-                      manual={custom ? manualBounds(range) : undefined}
+                      manual={manualBoundsValue}
                       tooltip={!hidden[param]}
                       zoomed={!!zoom}
                       dates={timeFormat.startsWith("DD")}
@@ -89,7 +92,13 @@ export default function TurbidityView({ chart, boardId, id, children }: OpticalP
               );
             })}
             {times.length > 1 && (
-              <TimeBrush points={times} domain={window} zoom={zoom} onZoom={onZoom} />
+              <TimeBrush
+                finish={finish}
+                points={times}
+                domain={window}
+                zoom={zoom}
+                onZoom={onZoom}
+              />
             )}
             {zoom && (
               <button

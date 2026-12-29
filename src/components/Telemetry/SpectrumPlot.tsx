@@ -165,7 +165,6 @@ export function SpectrumPlot({ id, readings, choose, selected }: Props) {
       <div className="spectrum-key">
         <span>Measured</span>
         {values.some((v) => v.held) && <span>Retained</span>}
-        <span title="No baseline supplied">Baseline —</span>
       </div>
     </div>
   );

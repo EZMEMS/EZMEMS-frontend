@@ -2,7 +2,7 @@
 
 ## Phase 9 • M17 approvals
 
-The owner approved Q29 in full and Q01 for M17 on 2026-12-29. See [D53 and D54](decisions.md#phase-9--m17) and the [List contract](architecture/m17.md#approved-list-behavior). Q28 remains open for M18.
+The owner approved Q29 in full and Q01 for M17 on 2026-12-29. See [D53 and D54](decisions.md#phase-9--m17) and the [List contract](architecture/m17.md#approved-list-behavior). Q28 subsequently resolved under D60.
 
 ## Phase 7.13 presentation decisions
 
@@ -14,8 +14,8 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 
 | ID | Question | Affected tasks |
 |---|---|---|
-| Q01 | Resolved for M17 under D54. The reference requests UV with T90 and decodes only ABS. Recommend keeping request membership unchanged and displaying UV only for ABS until a verified T90 field and unit contract exists. [M20 evidence](architecture/m20.md). | M08, M20 |
-| Q30 | Confirm physical nm spacing and explicit UV ranges, separate raw timestamps for incomplete cyclic groups, and a visibly unavailable baseline until a source is specified. Recommend retaining [D57](architecture/m20.md) and the selected-period trace with independent holds. Confirm whether to clarify the legacy short-period “3 min” label. | M20, M28 |
+| Q01 | Resolved in Phase 11 under D60–61. | M17–M20 |
+| Q30 | Resolved in Phase 11 under D60–61. | M17–M20 |
 | Q02 | Resolved by D11. Use property defaults and recorded assumptions. | M09, M10 |
 | Q03 | Resolved by D12. Repair incomplete WebSocket handling. | M11 |
 | Q04 | Deferred until spectrum offset work is ready upstream. ABS excludes NTU-only commands under D13. | M20, M22 |
@@ -44,7 +44,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q22 | Confirm EC and flow definition, save and event units against telemetry. | M08, M29 |
 | Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |
 | Q24 | Which SoftParams, dependency timing and customer definitions need support? | M26, M27 |
-| Q28 | M18 review. Confirm same-observation statistics on zoom, inclusion of all three PRS/FLW auxiliary traces in auto bounds, automatic fallback during invalid manual edits and the TEMP aggregate hover with contributor times. [Reference differences](architecture/m18.md). | M18, M28 |
+| Q28 | Resolved in Phase 11 under D60–61. | M17–M20 |
 | Q25 | Verify resolution, boundaries and coverage, including the actual TEMP population field, count semantics and overlap between reduced rows. TEMP_COUNT support is unconfirmed. | M09, M10, M14 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

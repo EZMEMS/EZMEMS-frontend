@@ -1,3 +1,4 @@
+import { config } from "../../config";
 import type { Domain } from "../../utils/chartPresentation";
 import { memo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
@@ -256,7 +257,6 @@ export const TelemetryFilters = memo(function TelemetryFilters({
         {periods.map((p) => (
           <option key={p} value={p}>
             {p === 30 ? "30 sec" : p / 60 + " min"}
-            {spectrum && p < 180 ? " (3 min)" : ""}
           </option>
         ))}
       </select>
@@ -285,6 +285,9 @@ export const TelemetryFilters = memo(function TelemetryFilters({
             </div>
             <div>
               {control}
+              {spectrum && (
+                <small>Optical persistence {config.opticalPersistenceMs / 1000} s</small>
+              )}
               {interaction && (
                 <button
                   aria-label="Tooltip"
