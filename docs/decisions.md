@@ -1,5 +1,22 @@
 # Decision record
 
+## Phase 10
+
+- D56 Use the build-selected optical view and shared SVG for [M19](architecture/m19.md). Preserve per-wavelength panels with one explicit historical selection. The assignment adds brush interaction to the active reference behavior.
+- D57 [M20 spectrum](architecture/m20.md) uses measured numeric wavelength distances and explicit UV intervals. Retain the reference wire requests, display only verified sources, and apply D50 per wavelength at the live edge or historical ruler. Preserve evidence of original times and missing data. No synthetic baseline or T90 UV mapping. Q01 outside M17 and Q30 remain review items.
+
+## Phase 9 • M17
+
+- D55 Owner decision, 2026-12-29. Extended soaks are non-blocking. Preserve running processes, logs and active output. Isolate builds and avoid port and browser conflicts during concurrency. Record possible interference. Both [overnight workloads](performance/m17.md) completed before validation. The grid investigation is separate.
+
+- D52 Reuse M18 SVG and A4 per-property vectors in [List](architecture/m17.md). Keep every stream's timestamps, clocks and missing values independent. Only the historical brush needs a union of times. Each tab owns its scale even when another tab uses the same unit.
+- D53 **Q29 approved in full by the owner on 2026-12-29.** In M17, automatically save legend changes independently for NTU and ABS. Render TEMP as a line in List. At hover, show each metric's latest actual observation at or before the selected time and display its original UT64 timestamp. Limit both hover and latest readings to the visible interval. Never fill a gap with an inferred measurement. Clear zoom when the legend changes and calculate each axis group's bounds from finite visible values. D49 still governs Grid and SingleView. M18 Q28 remains separate.
+- D54 **Q01 approved for M17 by the owner on 2026-12-29.** Keep ABS, T90 and UV in both composite requests. Limit List traces and legend entries to scalar metrics available in the build. Preserve spectrum arrays without flattening them or choosing a wavelength. This approval leaves spectrum and T90 UV mapping outside M17 open. See [the List contract](architecture/m17.md#approved-list-behavior).
+
+## Phase 8 • M18
+
+- D51 Continue A5 SVG for the five SingleView tabs. Keep A2–A4 acquisition, projection and publication. Use a static observation brush with local selection and explicit historical reload. See the [renderer assessment and reference contract](architecture/m18.md). This decision is scoped to M18.
+
 ## Phase 7.13 • Approved presentation decisions
 
 - D49 Apply [domain-aligned TEMP presentation](architecture/presentation.md) to live and history for both variants. Use 30 grid slots and 90 full-chart slots with configurable average, latest, minimum or maximum. Average by default. Preserve every source observation, both clocks and the latest reading. This supersedes D47 and the legacy 32-slot preference.

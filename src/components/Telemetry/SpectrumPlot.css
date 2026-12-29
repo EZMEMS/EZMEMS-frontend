@@ -1,0 +1,142 @@
+.spectrum-space {
+  min-height: 0;
+  display: flex;
+}
+.spectrum-plot {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  color: var(--axis);
+  font-size: min(1.25rem, 1.22vh);
+  padding: 0 2.8rem 0 5.8rem;
+  font-variant-numeric: tabular-nums;
+  .spectrum-axis {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 3.8em 0 3.7em;
+    border: 1px solid var(--line);
+    background: linear-gradient(var(--line) 1px, transparent 1px) 0 0/100% 25%;
+  }
+  .spectrum-axis > strong,
+  .spectrum-axis > span {
+    position: absolute;
+    right: calc(100% + 0.65rem);
+    transform: translateY(-50%);
+    font-weight: 400;
+  }
+  .spectrum-axis > strong {
+    top: -2em;
+  }
+  .spectrum-axis > [role="status"] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  svg.spectrum-curve {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .spectrum-band {
+    position: absolute;
+    height: 100%;
+    width: 1px;
+    background: var(--line);
+  }
+  .band-name,
+  .band-value {
+    position: absolute;
+    white-space: nowrap;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--text-primary);
+    font-weight: 400;
+  }
+  .spectrum-band button {
+    display: block;
+    position: absolute;
+    left: 0;
+    transform: translate(-50%, -50%);
+    height: 1em;
+    width: 1em;
+    background: currentColor;
+    border: 1px solid var(--panel);
+    border-radius: 50%;
+    padding: 0;
+    color: inherit;
+  }
+  [data-held="true"] button {
+    background: var(--panel);
+    border: 2px solid;
+  }
+  button[aria-pressed="true"] {
+    outline: 1px solid;
+    outline-offset: 0.2rem;
+  }
+  .spectrum-band:has(button:is(:hover, :focus-visible)) {
+    z-index: 4;
+  }
+  .band-detail {
+    display: none;
+    position: absolute;
+    white-space: nowrap;
+    background: var(--panel);
+    color: var(--text-primary);
+    padding: 0.8rem;
+    border-radius: 0.6rem;
+    box-shadow: 0 0.2rem 1rem #0003;
+    line-height: 1.65;
+  }
+  button:is(:hover, :focus-visible) .band-detail {
+    display: block;
+  }
+  .spectrum-caption {
+    text-align: center;
+  }
+}
+[data-spectrum="T90"] .spectrum-axis > span {
+  right: calc(100% + 2.5rem);
+}
+[data-spectrum="T90"] .spectrum-axis > strong {
+  right: calc(100% + 2.5rem);
+}
+[data-spectrum="T90"].spectrum-plot {
+  padding-left: 7.8rem;
+}
+.compact-spectrum .band-value {
+  display: none;
+}
+.spectrum-key {
+  display: flex;
+  gap: 1.6rem;
+  justify-content: center;
+  font-size: 1.35rem;
+  margin-top: 0.65vh;
+  color: var(--muted);
+  span:before {
+    display: inline-block;
+    content: "";
+    width: 1.65rem;
+    height: 0.3rem;
+    background: linear-gradient(90deg, #7803fd, #02d8fb, #aedd02, #fa6b03, #d8034d);
+    margin: 0 0.6rem 0.35rem 0;
+  }
+  span:last-child:before {
+    background: var(--muted);
+    opacity: 0.45;
+  }
+  span:nth-child(2):not(:last-child):before {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 1px solid;
+    background: none;
+    margin-bottom: 0;
+  }
+}

@@ -1,11 +1,14 @@
-/* global localStorage, window, document, MutationObserver, PerformanceObserver, performance, requestAnimationFrame, URL */
+/* global KeyboardEvent, localStorage, window, document, MutationObserver, PerformanceObserver, performance, requestAnimationFrame, URL */
 import { chromium } from "@playwright/test";
 import console from "node:console";
 import process from "node:process";
 import { setTimeout as wait } from "node:timers/promises";
 import { boardId, frame, history, stats } from "./fixture.mjs";
+const list = process.argv[2] === "list";
+const spectrum = process.argv[2] === "spectrum";
 const profile = process.argv[2] === "profile";
 const soak = process.argv[2] === "soak";
+const charts = process.argv[2] === "charts" || (soak && process.argv[3] === "charts");
 const hours = Number(process.env.SOAK_HOURS ?? 4);
 if (!Number.isFinite(hours) || hours <= 0) throw Error("Invalid SOAK_HOURS");
 const browser = await chromium.launch({ channel: "chrome" });
@@ -62,10 +65,33 @@ try {
       const names = u.searchParams.get("propNames").split(",");
       const span = Number(u.searchParams.get("tsUntil")) - Number(u.searchParams.get("tsFrom"));
       const end = Number(u.searchParams.get("tsUntil"));
-      const n = partial ? 2000 : span === 30000 ? 60 : 1000;
+      const n = partial ? (charts || list ? 4000 : 2000) : span === 30000 ? 60 : 1000;
       const results = history(names, n, end - span, partial ? end - span + span / 6 : end);
       for (const rows of Object.values(results))
         for (const r of rows) r.BOARD_ID = u.searchParams.get("boardId");
+      // Stagger only the List historical fixture. Neither live bursts nor the
+      // existing benchmark and soak scenarios change their timestamp distribution.
+      if (spectrum && partial) {
+        for (const r of results.UV ?? []) {
+          r.UT64 += 5;
+          r.ts += 5;
+        }
+        for (const [i, r] of (results.ABS ?? []).entries()) r[415] = Math.sin(i / 25);
+      }
+      if (list && partial) {
+        for (const [offset, rows] of Object.values(results).entries())
+          for (const r of rows) {
+            r.UT64 += offset;
+            r.ts += offset;
+          }
+      }
+      if (charts)
+        for (const p of ["PRS", "FLW"])
+          for (const r of results[p] ?? []) {
+            r[p + "_MAX"] = r[p] + 1;
+            r[p + "_MIN"] = r[p] - 1;
+            r[p + "_UNFILTERED"] = r[p] + 0.3;
+          }
       console.log("query", ++queries, names.length, n);
       return route.fulfill({ json: { results } });
     }
@@ -88,7 +114,8 @@ try {
       onCommitFiberUnmount: () => {},
     };
     new MutationObserver((records) => {
-      for (const r of records) if (r.target.closest(".tile-plot")) b.paths++;
+      for (const r of records)
+        if (r.target.closest(".tile-plot,.single-geometry,.list-layer")) b.paths++;
     }).observe(document, { attributes: true, attributeFilter: ["d"], subtree: true });
     new PerformanceObserver((list) =>
       b.long.push(...list.getEntries().map((e) => e.duration)),
@@ -125,17 +152,17 @@ try {
   const sample = () =>
     page.evaluate(() => {
       const b = window.b;
-      const paths = [...document.querySelectorAll(".tile-plot path")].map((p) =>
-        p.getAttribute("d"),
-      );
+      const paths = [
+        ...document.querySelectorAll(".tile-plot path,.single-geometry path,.list-layer path"),
+      ].map((p) => p.getAttribute("d"));
       const result = {
         frames: b.frames,
         react: b.react,
         paths: b.paths,
         commits: b.commits,
         long: b.long,
-        points: paths.map((d) => d.match(/[MC]/g)?.length ?? 0),
-        bars: document.querySelectorAll(".tile-plot rect").length,
+        points: paths.map((d) => d.match(/[MCL]/g)?.length ?? 0),
+        bars: document.querySelectorAll(".tile-plot rect,.single-geometry rect").length,
       };
       Object.assign(b, { frames: [], paths: 0, commits: 0, long: [], react: [] });
       return result;
@@ -204,6 +231,143 @@ try {
   } else if (profile) {
     await run("full", 32, 6);
     await run("burst", 64, 6, true);
+  } else if (process.argv[2] === "ntu") {
+    await button("Turbidity Direct");
+    const plot = page.locator(".turbidity .single-hit").first();
+    for (const seconds of [1800, 30, 60, 300, 600, 1200]) {
+      await combo("Period", String(seconds));
+      await plot.hover();
+      await run("Direct " + seconds, 64, seconds === 1800 ? 6 : 2, true);
+    }
+    partial = true;
+    await button("Realtime Static");
+    const end = page.getByRole("slider", { name: "Selection end" });
+    await end.waitFor();
+    const dense = await sample();
+    if (dense.points.length !== 3 || dense.points.some((n) => n !== 2000))
+      throw Error("Missing direct history");
+    await plot.hover();
+    const moved = await sample();
+    if (moved.paths) throw Error("Hover rewrote paths");
+    await end.press("ArrowLeft");
+    const zoom = await sample();
+    console.log("Direct history", dense.points, "hover edits", moved.paths, "zoom", zoom.points);
+    if (zoom.points.some((n) => n !== 1999) || errors) throw Error("Direct selection or traffic");
+  } else if (spectrum) {
+    await button("Absorbance Spectrum");
+    const plot = page.locator(".channel-plot");
+    await button("415");
+    for (const seconds of [1800, 30, 60, 300, 600, 1200]) {
+      await combo("Period", String(seconds));
+      await plot.hover();
+      await run("ABS " + seconds, 64, seconds === 1800 ? 6 : 2, true);
+    }
+    partial = true;
+    await button("Realtime Static");
+    const ruler = page.getByRole("slider", { name: "Timestamp" });
+    await ruler.waitFor();
+    await button("415");
+    const dense = await sample();
+    if (dense.points[0] !== 2000 || (await ruler.getAttribute("aria-valuemax")) !== "3999")
+      throw Error("Lost spectrum rows");
+    const elapsed = await page.evaluate(async () => {
+      const slider = document.querySelector(".timestamp-ruler");
+      const timings = [];
+      for (let i = 0; i < 35; i++) {
+        const start = performance.now();
+        slider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (i >= 5) timings.push(performance.now() - start);
+      }
+      return timings;
+    });
+    const moved = await sample();
+    console.log(
+      "spectrum history",
+      dense.points,
+      "ruler",
+      stats(elapsed),
+      "paths",
+      moved.paths,
+      "long",
+      moved.long,
+    );
+    if (moved.paths || (await ruler.getAttribute("aria-valuenow")) !== "3964")
+      throw Error("Ruler movement changed geometry or lost selection");
+    for (let i = 1; i <= 4; i++) {
+      for (const view of [
+        "Turbidity Spectrum",
+        "Grid view",
+        "Compact view",
+        "List view",
+        "Absorbance Spectrum",
+      ])
+        await button(view);
+      await ruler.waitFor();
+      await button("415");
+      await cdp.send("HeapProfiler.collectGarbage");
+      const m = await metrics();
+      console.log("spectrum cycle", i, m.JSHeapUsedSize, m.Nodes, m.JSEventListeners, queries);
+    }
+    if (errors) throw Error("Unexpected spectrum traffic or app error");
+  } else if (list) {
+    await button("List view");
+    const plot = page.locator(".list-overlay");
+    await plot.hover();
+    await run("List defaults", 64, 6, true);
+    await button("View legend");
+    const toggles = page.locator(".list-legend [aria-pressed]");
+    const expected = await toggles.count();
+    if (![5, 11].includes(expected)) throw Error("Unexpected List registry");
+    for (const toggle of await toggles.all()) {
+      if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
+    }
+    await button("Close legend");
+    await plot.hover();
+    await run("List all", 64, 6, true);
+    partial = true;
+    await button("Realtime Static");
+    await page.getByRole("slider", { name: "Selection end" }).waitFor();
+    const { measureList } = await import("./list.mjs");
+    await measureList({ page, cdp, metrics, button, sample, expected });
+    if (errors) throw Error("Unexpected traffic or app error");
+  } else if (charts) {
+    const plot = page.locator(".single-plot");
+    const inspect = async (name) => {
+      await button(name);
+      await plot.waitFor();
+      await plot.hover({ position: { x: 240, y: 90 } });
+      await page.getByRole("tooltip").waitFor();
+    };
+    if (soak) {
+      const stop = Date.now() + hours * 3600000;
+      const names = ["Pressure", "Temperature", "Flow", "EC", "pH"];
+      for (let i = 0; Date.now() < stop; i++) {
+        const name = names[i % names.length];
+        await inspect(name);
+        await run("soak " + name, 64, 30);
+        if (i % names.length === 0) {
+          await button("Realtime Static");
+          const handle = page.getByRole("slider", { name: "Selection end" });
+          await handle.press("ArrowLeft");
+          await page.locator(".reload-selection").waitFor();
+          await handle.press("Escape");
+          await button("Realtime Static");
+        }
+      }
+    } else {
+      await inspect("Pressure");
+      await run("pressure burst", 64, 6, true);
+      await inspect("Temperature");
+      await run("temperature burst", 64, 6, true);
+      partial = true;
+      await button("Pressure");
+      await button("Realtime Static");
+      await plot.waitFor();
+      const { measureCharts } = await import("./charts.mjs");
+      await measureCharts({ page, cdp, metrics, button, sample });
+      if (errors) throw Error("Unexpected traffic or app error");
+    }
   } else if (soak) {
     const stop = Date.now() + hours * 3600000;
     while (Date.now() < stop) await run("soak", 64, 30);

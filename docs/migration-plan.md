@@ -1,5 +1,11 @@
 # Migration plan
 
+> Phase 10 implements [M19 NTU](architecture/m19.md) and [M20 spectrum](architecture/m20.md) under D56–D57. See the [integrated review](architecture/phase10-review.md) and [reassessment](#reassessment-after-m20).
+>
+> Phase 9 validated [M17 combined List](architecture/m17.md) under D53–D55. See [overnight evidence and List performance](performance/m17.md).
+>
+> Phase 8 implements [M18 SingleView](architecture/m18.md). See [validation and soak commands](performance/m18.md).
+>
 > Phase 7.13 applies the [approved presentation rules](architecture/presentation.md) after A6. Follow the [reconstruction sequence](architecture/reconstruction-plan.md) before resuming later migration milestones. See the [checkpoint](migration-progress.md) for validation and open decisions.
 
 ## Estimate and sequence
@@ -71,6 +77,18 @@ See [progress](migration-progress.md) for completion and partial scope. Dependen
 | M31 | M03, M07 | Package Docker/Nginx. Both builds serve root, hashes, assets and HTTP/WS proxies against stubs |
 | M32 | M30, M31 | Review parity and release readiness. Profile replay and memory, fix only proven bottlenecks, retest production bundles, report gaps and manual hardware status |
 
+## Reassessment after M20
+
+Twelve milestone IDs remain, M21–M32. Carry the partial M06 export and cancellation checks into M23. Keep Q04 deferred pending verified spectrum offset requirements.
+
+On 2026-12-29 the validated M17, M19 and M20 commits landed at 12:29, 12:42 and 12:57 local time. The two optical increments took about 29 elapsed minutes together using an existing chart foundation. This single session includes tool and review time and excludes the prior M17 implementation. It gives little evidence about complex editing, commands or release work.
+
+Allow roughly **12–20 focused Codex checkpoints, 6–15 active hours** for remaining implementation and local mocked checks, assuming 30–45 minutes per checkpoint and reuse of the existing infrastructure. Low confidence. Re-estimate after M21 and the first command or mutation workflow. The earlier independent engineer estimate for these rows totals 31–51 person-days. Neither estimate includes owner turnaround, upstream dependencies, original captures, live integration or hardware waits.
+
+1. M21 next. Verify GeneralView, connectivity and model orientation and disposal. Then M22 needs controller eligibility and offset decisions. M23 needs Q09 export semantics.
+2. M24–M27 depend on mocked mutation contracts, recording and marker behavior, device hierarchy and route disposition. Resolve destructive operation expectations separately.
+3. M28 needs matched reference captures. M29 needs alert contracts. M30–M32 integrate the matrix, package Docker/Nginx and check release readiness. Schedule grid diagnosis independently.
+
 ## Reassessment after M13
 
 Measured scope runs through M13 with 107 tests per product and 12 Chrome executions per build matrix. M06 export and cancellation acceptance remains partial. No reliable person-hour velocity or original runtime comparison exists. The inventory counts 18,204 telemetry and 10,169 management source lines before migration. Remaining tasks have more interaction and visual risk than the completed shell.
@@ -81,7 +99,7 @@ Estimate for one experienced engineer including validation, excluding waiting fo
 |---|---:|---|
 | M14 alone | 4–6 | Mock history, range boundaries, cancellation, board switching and offline return. Confirm query clock under Q13 |
 | M15 + M16 | 4–6 | Share tile fixtures and compare grid and compact screenshots |
-| M18 then M17 | 8–13 | Reuse scalar interactions, verify zoom, joins, domains and legend. Resolve array channels under Q01 |
+| M18 then M17 | 8–13 | Verify independent timestamps, visible zoom readings, grouped scales and per-variant legend persistence. Keep List scalar-only under D54 |
 | M19 then M20 | 6–10 | Separate product checkpoints for grouped NTU traces and asynchronous spectra, UV, normalization and ruler. Q01, Q04, Q11 and Q13 |
 | M21–M27 | 20–33 | Controller semantics, 3D, command safety, exports, recording mutations, hierarchy editing and direct routes |
 | M28–M32 | 11–18 | Visual matrix, alerts, replay profiling, proxy packaging and release verification |

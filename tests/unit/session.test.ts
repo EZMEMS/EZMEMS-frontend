@@ -430,6 +430,9 @@ it("projects only requested metrics, shares snapshots and isolates settings and 
     });
   await tick(100);
   expect(temp).toHaveBeenCalledTimes(1);
+  expect(session.hasPoints("0001", "PH")).toBe(true);
+  expect(session.hasPoints("0001", "EC")).toBe(false);
+  expect(session.hasPoints("0002", "PH")).toBe(false);
   expect(project.mock.instances.map((s) => s instanceof LiveStream && s.property)).toEqual([
     "TEMP",
   ]);

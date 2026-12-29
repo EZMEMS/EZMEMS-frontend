@@ -15,6 +15,11 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
+        "@optical-view": resolve(
+          import.meta.dirname,
+          "src/components/Telemetry",
+          profile.variant === "ntu" ? "TurbidityView.tsx" : "SpectrumView.tsx",
+        ),
         "@selected-brand": resolve(import.meta.dirname, "src/config/brands", profile.brand + ".ts"),
         "@selected-variant": resolve(
           import.meta.dirname,

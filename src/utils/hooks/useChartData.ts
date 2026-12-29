@@ -1,4 +1,9 @@
-import { opticalReadings, type Optical, type ChannelReading } from "../opticalPresentation";
+import {
+  opticalReadings,
+  spectrumSources,
+  type Optical,
+  type ChannelReading,
+} from "../opticalPresentation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useConnections, useSocketSession } from "../../components/WSMgr";
 import { useSetting } from "../../context/SettingsContext";
@@ -70,7 +75,13 @@ function useMetrics(boardId: string, properties: readonly Property[]) {
   return useSyncExternalStore(source.subscribe, source.snapshot);
 }
 
-export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, visible = true) {
+export function useChartData(
+  boardId: string,
+  tab: Tab,
+  cache: ChartHistory,
+  visible = true,
+  listMetrics: readonly Property[] = none,
+) {
   const session = useSocketSession();
   const connections = useConnections();
 
@@ -82,11 +93,19 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
   const generation = useSyncExternalStore(subscribe, () =>
     isStatic ? undefined : session?.getTelemetry().generation,
   );
-  const moving = visible && !isStatic && tab.id === "grid";
+  const moving = visible && !isStatic && tab.id !== "compact";
   const liveWindow = useSyncExternalStore(moving ? subscribe : idle, () =>
     moving ? session?.getTelemetry().window : null,
   );
-  const properties = !visible ? none : tile(tab.id) ? tileMetrics : tab.properties;
+  const properties = !visible
+    ? none
+    : tile(tab.id)
+      ? tileMetrics
+      : tab.id === "list"
+        ? listMetrics
+        : tab.id === "ABS" || tab.id === "T90"
+          ? spectrumSources[tab.id]
+          : tab.properties;
   const live = useMetrics(boardId, isStatic ? none : properties);
   // A live backfill belongs to the board and period, independent of the visible tab.
   const selected = isStatic ? (tile(tab.id) ? tabs[0]!.properties : tab.properties) : null;
@@ -183,12 +202,28 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
     }
     return points;
   }, [live, properties, streams, isStatic, units]);
+  // Availability follows released data even when a metric has no presentation subscriber.
+  // Static reads keep the composite query intact across legend edits.
+  const available = useMemo(() => {
+    if (tab.id !== "list") return;
+    const result = new Set<Property>();
+    if (visible)
+      for (const p of tab.properties) {
+        if (
+          isStatic
+            ? streams?.get(p)?.some((r) => r.deviceTime >= from && r.deviceTime <= to)
+            : session?.hasPoints(boardId, p)
+        )
+          result.add(p);
+      }
+    return result;
+  }, [tab, visible, isStatic, streams, from, to, session, boardId, liveWindow]);
   const optical = properties.includes("ABS") || properties.includes("T90");
   const clock = useSyncExternalStore(optical && !isStatic ? subscribe : idle, () =>
     optical && !isStatic ? session?.getTelemetry().opticalClock : undefined,
   );
   const channels: Partial<Record<Optical, ChannelReading[]>> = {};
-  if (optical)
+  if (optical && (!isStatic || tile(tab.id)))
     for (const p of ["ABS", "T90", "UV"] as const) {
       if (!properties.includes(p)) continue;
       channels[p] = opticalReadings(
@@ -205,6 +240,7 @@ export function useChartData(boardId: string, tab: Tab, cache: ChartHistory, vis
     !Object.values(channels).some((list) => list.length);
   return {
     units,
+    ...(available ? { available } : {}),
     window: isStatic
       ? { from, to, mode: "history" as const }
       : liveWindow

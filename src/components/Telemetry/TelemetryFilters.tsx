@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { Domain } from "../../utils/chartPresentation";
+import { memo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useSetting, useSettingsStore } from "../../context/SettingsContext";
 import { units } from "../../utils/registry";
@@ -7,7 +8,7 @@ import useTelemetryDownloader from "../../utils/hooks/useTelemetryDownloader";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
 import { DeviceControls } from "../WSMgr";
 
-function Switch({
+export function Switch({
   off,
   on,
   active,
@@ -30,8 +31,21 @@ function localTime(value: number) {
   const date = new Date(value);
   return new Date(value - date.getTimezoneOffset() * 60000).toISOString().slice(0, 23);
 }
-function Dates({ boardId }: { boardId: string }) {
+type Interaction = {
+  zoom: Domain | null;
+  onZoom: (dates: Domain | null) => void;
+  tooltip: boolean;
+  setTooltip: (show: boolean) => void;
+};
+function Dates({
+  boardId,
+  interaction,
+}: {
+  boardId: string;
+  interaction: Interaction | undefined;
+}) {
   const dates = useSetting("dates");
+  const preview = interaction?.zoom ?? dates;
   const store = useSettingsStore();
   const auth = useAuth();
   const download = useTelemetryDownloader();
@@ -54,12 +68,21 @@ function Dates({ boardId }: { boardId: string }) {
   return (
     <>
       {(["from", "to"] as const).map((side) => {
-        const local = localTime(dates[side]);
+        const local = localTime(preview[side]);
         const label = side === "from" ? "From" : "To";
         return (
           <div key={side} className="date-control">
             {label}
-            <button aria-label={label} onClick={() => setEditing(editing === side ? null : side)}>
+            <button
+              aria-label={label}
+              onClick={() => {
+                if (interaction?.zoom) {
+                  store.update({ dates: preview });
+                  interaction.onZoom(null);
+                }
+                setEditing(editing === side ? null : side);
+              }}
+            >
               {local.slice(0, 10).split("-").reverse().join("/")} {local.slice(11, 19)}
               <TelemetryIcon name="calendar" />
             </button>
@@ -74,7 +97,7 @@ function Dates({ boardId }: { boardId: string }) {
                 max={side === "from" ? localTime(dates.to) : undefined}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") {
-                    event.currentTarget.value = local;
+                    event.currentTarget.value = "";
                     event.currentTarget.blur();
                   }
                   if (event.key === "Enter") event.currentTarget.blur();
@@ -85,6 +108,7 @@ function Dates({ boardId }: { boardId: string }) {
                     const value = new Date(input.value).getTime();
                     if (
                       Number.isFinite(value) &&
+                      value !== dates[side] &&
                       (side === "from" ? value <= dates.to : value >= dates.from)
                     )
                       store.update({ dates: { ...dates, [side]: value } });
@@ -100,7 +124,10 @@ function Dates({ boardId }: { boardId: string }) {
         aria-label="To now"
         onClick={() => {
           const to = Date.now();
-          if (to >= dates.from) store.update({ dates: { ...dates, to } });
+          if (to >= dates.from) {
+            interaction?.onZoom(null);
+            store.update({ dates: { ...dates, to } });
+          }
         }}
       >
         ⏱️
@@ -187,22 +214,38 @@ function MeasurementFilters({ id, boardId }: { id: Measurement; boardId: string 
     </>
   );
 }
-export function TelemetryFilters({ id, boardId }: { id: Measurement | "list"; boardId: string }) {
+export const TelemetryFilters = memo(function TelemetryFilters({
+  id,
+  boardId,
+  interaction,
+  openLegend,
+  clearZoom,
+}: {
+  id: Measurement | "list";
+  boardId: string;
+  interaction?: Interaction;
+  openLegend?: () => void;
+  clearZoom?: () => void;
+}) {
   const store = useSettingsStore();
   const isStatic = useSetting("isStatic");
   const period = useSetting("period");
-  const [tooltip, setTooltip] = useState(true);
+
   const spectrum = id === "ABS" || id === "T90";
   const mode = (
     <Switch
       off="Realtime"
       on="Static"
       active={isStatic}
-      toggle={() => store.update({ isStatic: !isStatic })}
+      toggle={() => {
+        interaction?.onZoom(null);
+        clearZoom?.();
+        store.update({ isStatic: !isStatic });
+      }}
     />
   );
   const control = isStatic ? (
-    <Dates key={boardId} boardId={boardId} />
+    <Dates key={boardId} boardId={boardId} interaction={interaction} />
   ) : (
     <label>
       Period
@@ -225,7 +268,7 @@ export function TelemetryFilters({ id, boardId }: { id: Measurement | "list"; bo
         <>
           {mode}
           {control}
-          <button className="legend" disabled>
+          <button className="legend" onClick={openLegend} aria-haspopup="dialog">
             View legend
           </button>
         </>
@@ -242,11 +285,11 @@ export function TelemetryFilters({ id, boardId }: { id: Measurement | "list"; bo
             </div>
             <div>
               {control}
-              {!spectrum && !id.startsWith("turb") && (
+              {interaction && (
                 <button
                   aria-label="Tooltip"
-                  aria-pressed={tooltip}
-                  onClick={() => setTooltip(!tooltip)}
+                  aria-pressed={interaction.tooltip}
+                  onClick={() => interaction.setTooltip(!interaction.tooltip)}
                 >
                   <TelemetryIcon name="eye" />
                 </button>
@@ -257,4 +300,4 @@ export function TelemetryFilters({ id, boardId }: { id: Measurement | "list"; bo
       )}
     </div>
   );
-}
+});

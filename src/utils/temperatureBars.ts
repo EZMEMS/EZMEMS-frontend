@@ -5,6 +5,8 @@ import type { Point } from "./formatTelemetry";
 export interface TemperatureBar {
   index: number;
   value: number;
+  firstTime: number;
+  lastTime: number;
 }
 
 // Points are already in ascending UT64 order and expressed in the selected unit.
@@ -33,11 +35,12 @@ export function temperatureBars(
       : Math.floor(count / 2);
     const samples = point.sampleCount ?? 1;
     if (!bar || index !== bar.index) {
-      bar = { index, value };
+      bar = { index, value, firstTime: time, lastTime: time };
       bars.push(bar);
       weight = samples;
       continue;
     }
+    bar.lastTime = time;
     switch (policy.aggregation) {
       case "average":
         weight += samples;

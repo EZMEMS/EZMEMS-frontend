@@ -10,6 +10,20 @@ import {
 } from "../../src/utils/registry";
 import { allTelemetry, isTelemetryProperty } from "../../src/utils/telemetryProperties";
 import dictionary from "../../docs/averaging-defaults.json";
+it("routes dedicated NTU traces by property, wavelength, angle and measurement unit", () => {
+  expect(
+    ntu.telemetry.graphs
+      .slice(5)
+      .map((g) => [propertyByParam[g.param], g.tab, g.subtitle, initialUnits[g.param]]),
+  ).toEqual([
+    ["T90IR", "turb90", "880 NM", "NTU"],
+    ["T90VS", "turb90", "465 NM", "NTU"],
+    ["TDBK", "turb180", "880 NM", "NTU"],
+    ["TDIR", "turbD", "880 NM", "AU"],
+    ["TDVS", "turbD", "465 NM", "AU"],
+    ["TDUV", "turbD", "280 NM", "AU"],
+  ]);
+});
 it("retains full wire vocabulary and separates orientation", () => {
   expect(allTelemetry).toEqual(Object.keys(dictionary.properties));
   expect(new Set(properties)).toEqual(new Set(allTelemetry));

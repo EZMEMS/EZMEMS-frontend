@@ -74,7 +74,10 @@ export const maxDecimals = {
   "mg/L": 1,
 } as const;
 
-type Basic = "TEMP" | "PRS" | "FLW" | "EC" | "pH";
+export type Basic = "TEMP" | "PRS" | "FLW" | "EC" | "pH";
+export function isBasic(id: TabId): id is Basic {
+  return basic.some(([, tab]) => tab === id);
+}
 type Optical = "turb90" | "turb180" | "turbD" | "ABS" | "T90";
 export type TabId = Basic | Optical | "grid" | "compact" | "list";
 type Graph = readonly [Exclude<Parameter, "UV">, Basic | Optical, string, string?];
@@ -88,6 +91,7 @@ const basic = [
 export function registry(
   optics: readonly Graph[],
   opticalTabs: readonly (readonly [Optical, string])[],
+  listOptics: Partial<Record<Property, string>> = {},
 ) {
   const graphs = [...basic, ...optics].map(([param, tab, title, subtitle]: Graph) => ({
     param,
@@ -133,6 +137,14 @@ export function registry(
   }
   return {
     graphs,
+    listColors: {
+      TEMP: "#8a2be2",
+      PRS: "#ff41d5",
+      FLW: "#7765ff",
+      EC: "#c1ff12",
+      PH: "#1de4bd",
+      ...listOptics,
+    } as Partial<Record<Property, string>>,
     compact,
     tabs,
     legend,

@@ -1,0 +1,157 @@
+.measurement-view:has(.spectra) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  .telemetry-filters {
+    padding: 2.22vh 2.4rem;
+    background: var(--panel);
+    border-radius: 1.2rem;
+  }
+}
+.spectra {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 1.6rem;
+  article {
+    padding: 1.48vh 1.6rem;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: 1.2rem;
+    box-shadow: 0 0.4rem 1.6rem #00000008;
+    background: var(--panel);
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-inline: 1.6rem;
+    color: var(--ink);
+  }
+  header svg {
+    height: 4.5vh;
+    width: 9vh;
+  }
+  h3 {
+    font-weight: 400;
+    font-size: 2.2rem;
+  }
+  h4 {
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+  .channel-buttons {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 1vh 0 1.5vh;
+  }
+  .channel-buttons button {
+    flex-direction: column;
+    gap: 0;
+    border: 1px solid;
+    border-radius: 0.6rem;
+    font-size: 1.6rem;
+    height: 4.1vh;
+    line-height: 1;
+    background: var(--switch);
+  }
+  .channel-buttons button:is(:hover, :focus-visible) {
+    box-shadow: 0 0 0 1px currentColor;
+  }
+  .channel-buttons button[aria-pressed="true"] {
+    color: white;
+    text-shadow:
+      0 0 0.25rem #000,
+      0 0 0.4rem #000;
+  }
+  .channel-buttons small {
+    font-size: 1.1rem;
+  }
+  .spectrum-plot {
+    margin-top: 2vh;
+  }
+  .channel-plot {
+    flex: 1;
+    position: relative;
+    margin: 4.3vh 1.5rem 4vh 5.8rem;
+    user-select: none;
+    touch-action: none;
+    font-size: 1.3rem;
+    background: linear-gradient(transparent, color-mix(in srgb, currentColor 9%, transparent));
+    border-inline: 1px solid var(--line);
+  }
+  .channel-plot > b {
+    position: absolute;
+    right: calc(100% + 0.8rem);
+    bottom: calc(100% + 1.25rem);
+    font-weight: 400;
+    color: var(--axis);
+  }
+  .channel-plot button.timestamp-ruler {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 2rem;
+    transform: translateX(-50%);
+    cursor: ew-resize;
+    z-index: 1;
+  }
+  .timestamp-ruler:before {
+    content: "";
+    width: 1.5px;
+    height: 100%;
+    background: currentColor;
+  }
+  .timestamp-ruler:after {
+    content: "";
+    position: absolute;
+    top: -1.6rem;
+    width: 1.45rem;
+    height: 1.6rem;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+  }
+  .channel-plot i {
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 2px solid var(--panel);
+    border-radius: 50%;
+    background: currentColor;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .channel-plot i[data-held="true"] {
+    border-color: currentColor;
+    background: var(--panel);
+  }
+  .channel-card {
+    position: absolute;
+    right: 2rem;
+    top: 2vh;
+    background: var(--panel);
+    color: var(--text-primary);
+    pointer-events: none;
+    z-index: 2;
+    line-height: 1.5;
+    padding: 1vh 1rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.4rem 1.6rem #0002;
+    white-space: nowrap;
+    width: max-content;
+  }
+  .channel-card strong {
+    display: block;
+    font-size: 2.2rem;
+  }
+  .channel-card.hover {
+    right: auto;
+    z-index: 3;
+  }
+  .channel-plot + .spectrum-key span:first-child:before {
+    background: currentColor;
+  }
+}

@@ -31,10 +31,10 @@ it.each([
   ]);
   const before = structuredClone(p);
   expect(temperatureBars(p, domain, "grid", { ...presentation.temperature, aggregation })).toEqual([
-    { index: 0, value },
-    { index: 1, value: -3 },
-    { index: 2, value: 0 },
-    { index: 29, value: -5 },
+    { index: 0, value, firstTime: 13, lastTime: 112 },
+    { index: 1, value: -3, firstTime: 113, lastTime: 113 },
+    { index: 2, value: 0, firstTime: 213, lastTime: 213 },
+    { index: 29, value: -5, firstTime: 3013, lastTime: 3013 },
   ]);
   expect(p).toEqual(before);
 });
@@ -50,10 +50,10 @@ it("uses one vote for unweighted observations, rejects invalid counts and leaves
       domain,
       "grid",
     ),
-  ).toEqual([{ index: 0, value: 1 }]);
+  ).toEqual([{ index: 0, value: 1, firstTime: 13, lastTime: 15 }]);
   expect(temperatureBars([], domain, "grid")).toEqual([]);
   expect(temperatureBars(series([[0, 0]]), { from: 0, to: 0 }, "grid")).toEqual([
-    { index: 15, value: 0 },
+    { index: 15, value: 0, firstTime: 0, lastTime: 0 },
   ]);
 });
 it.each(periods)(

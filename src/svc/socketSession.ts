@@ -424,6 +424,7 @@ export function createSocketSession(
     getTelemetry: () => telemetry.state,
     read: telemetry.read,
     coverage: telemetry.coverage,
+    hasPoints: telemetry.hasPoints,
     diagnostics: telemetry.diagnostics,
     wavelength: telemetry.wavelength,
     readPoints(id: string, p: Property) {

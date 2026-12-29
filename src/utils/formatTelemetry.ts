@@ -32,6 +32,7 @@ export interface Point {
   sampleCount?: number;
   missing?: boolean;
   values: Record<string, unknown>;
+  opticalSources?: readonly Timed[];
   spectrum?: { channel: Channel; value: number | null }[];
 }
 export function formatTelemetry(

@@ -17,6 +17,23 @@ export const unitSteps = {
   AU: 0.01,
 };
 export type Mode = "live" | "history";
+// Scalar chart margins in display units. Temperature margins are differences.
+export const singleMargins: Record<string, number> = {
+  "°C": 2,
+  "°F": 3.6,
+  mBar: 50,
+  Bar: 0.05,
+  PSI: 0.72519,
+  "L/min": 0.05,
+  "mL/min": 50,
+  gpm: 0.0132086025,
+  "mS/cm": 0.05,
+  "S/cm": 0.00005,
+  "µS/cm": 50,
+  pH: 0.5,
+  NTU: 50,
+  AU: 0.1,
+};
 export type TemperatureAggregation = "average" | "latest" | "minimum" | "maximum";
 export interface TemperaturePolicy {
   grid: number;

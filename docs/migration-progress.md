@@ -1,5 +1,61 @@
 # Migration checkpoint
 
+## Phase 10 • Integrated checkpoint and pause
+
+2026-12-29. M17 validated and published on phase9 at 9872b31. Phase10 starts there and includes M19 e028e3f and M20 b9797c0. [Integrated review](architecture/phase10-review.md) covers the cumulative Phase 8–10 changes, confirmed fixes, open questions and measurement limits. TypeScript, lint, formatting, 203/203 tests per variant, all four production builds and 18/18 planned Chrome workflows passed. See [List and overnight evidence](performance/m17.md) and [optical benchmarks](performance/phase10.md). Original visual comparisons, hardware and live backend checks remain outstanding. No new soak or merge. Both local logs remain ignored.
+
+Pause on phase10. Recommended next assignment after review is M21 only, starting with GeneralView, status and connectivity evidence and 3D lifecycle requirements. See [remaining work](migration-plan.md#reassessment-after-m20). No M21 work started.
+
+## Phase 10 • M20
+
+2026-12-29. M19 published as e028e3f after explicit owner reconfirmation resolved the initial automatic review rejection. [M20](architecture/m20.md) implemented under D57. ABS and T90 spectrum and channel plots, grid and compact snapshots, independent optical expiry and historical selection. No offsets or assumed T90 UV mapping. Q01 beyond M17, Q04, Q10, Q13 and Q30 remain open.
+
+Focused spectrum and telemetry tests passed 27/27. Fixed strict indexed-access checks on test fixtures. ABS optical and tile workflows passed including partial cycles, expiry, selected time, offline return and reconnect. Screenshot review identified crowded time labels and a selected point obscured by the card. Reduced tick count on the narrower plot, increased axis space and moved the selected card opposite the ruler. TypeScript, lint, formatting and both affected Chrome workflows passed on repeat. [M20 performance](performance/phase10.md) covers six periods and four navigation cycles. Five local captures in review/m20. Next finalize the integrated matrix record, combined review and remaining estimate.
+
+## Phase 10 • M19
+
+Created phase10 from validated phase9 9872b31. [M19 NTU charts](architecture/m19.md) implemented. Initial Chrome optical and tiles workflows exposed missing optical window publication. Included visible dedicated tabs and both passed on rerun. Adjusted hover positioning on short panels after screenshot inspection. TypeScript, lint, formatting, 28 focused tests and optical plus SingleView Chrome passed across the checkpoint. NTU captures in review/m19. [Six-period measurements](performance/phase10.md) informed geometry reuse. No backend, hardware or new soak. Next M20 and integrated matrix.
+
+## Phase 9 • M17 validated
+
+2026-12-29. Resumed 17c7c1d. Both owner soaks finished. D55 and [results](performance/m17.md) supersede the pauses below. Grid recovery confirmed, cause unverified, later investigation required. Logs preserved. No new soak, hardware or live backend. No merge.
+
+TypeScript, lint and formatting passed. 196/196 tests per variant. Chrome List, Single and telemetry workflows passed 3/3 per production variant. Initial NTU List failed when Escape normalized a datetime string and replaced an unchanged date object, discarding zoom. Clear the cancelled input and compare epochs on blur. Added millisecond precision for fractional-second cursor times and a pointer brush regression. Static checks and both List workflows passed again. Six ignored review/m17 captures, including light live and legend and dark zoom. Inspected representative views. Short List benchmarks passed both variants. Dense brush latency remains a risk. Next create phase10 directly here and implement M19 then M20.
+
+## Phase 9 • M17 owner approvals and pause
+
+2026-12-29, phase9 after 919c4a7. The owner approved Q29 in full and Q01 for M17. [D53 and D54](decisions.md#phase-9--m17) settle the previously provisional List behavior. Legend changes persist per variant. TEMP is a line. Hover uses the latest actual observation at or before the selected time and shows its original timestamp. Zoom confines readings to visible observations. Legend edits clear the zoom and each axis group uses finite visible extrema. Both composite requests retain ABS, T90 and UV while List presents only scalar measurements.
+
+Documentation only. Q28 and non-List Q01 remain open. The chart soak is still running. Preserve dist, both logs and all running processes. No builds, installations, benchmarks, browser tests or intensive validation. [M17 validation](architecture/m17.md#validation-after-the-soak) remains paused until the owner confirms completion.
+
+## Phase 9 • M17 validation preparation and pause
+
+2026-12-29, phase9 after source checkpoint 0a8ebdb. **M17 implementation checkpoint, validation pending.** Prepared unit, component, session, history and intercepted Chrome coverage and a short List workload. [Post-soak steps and review points](architecture/m17.md#validation-after-the-soak). Matched the custom selector color to its axis. Q01 and Q29 were pending at this checkpoint and subsequently approved for M17. No change to M18 Q28.
+
+- Node 26.15.1 lightweight direct assertions passed for NTU and ABS. Checked scalar routing, persistence filtering, both clocks, real zero, missing readings, sparse partial windows, nearest time, identity, grouped extrema and saving one range. The initial in-memory Node loader lacked a JSON import attribute. Fixed that check harness and reran successfully. Targeted TypeScript syntax parsing, benchmark script syntax checks, formatting and diff checks passed. No type correctness or browser result inferred.
+- Owner confirmation of M18 soak completion is still pending. Left dist, both logs and running processes alone. No builds, installations, full typecheck, lint, Vitest, browser tests, screenshots, benchmark runs or new soaks. No hardware or live backend work. Resume validation only after confirmation. No merge.
+
+## Phase 9 • M17 source checkpoint
+
+2026-12-29. Created phase9 directly from verified phase8 ee0195f. No merges. [Combined List](architecture/m17.md) implemented for review under D52. Includes per-stream timing, demand filtering, legend, readings, scale controls and static selection. Q01 and Q29 were provisional at this checkpoint. M18 choices unchanged. No M19 or M20.
+
+Focused direct Node assertions passed on sparse, zero and temporal behavior and both registries. Targeted formatting corrected an EOF whitespace warning. Diff check clean. Prepare regressions next. Owner reports the four-hour M18 soak running. Preserve dist and logs. Defer builds, installations, browser work, benchmarks and heavy validation until explicit completion confirmation. No hardware or live backend.
+
+## Phase 8 • M18 validation and pause
+
+2026-12-28, phase8 after f118497. **M18 implemented and tested** for the five basic tabs. See [D51 and reference differences](architecture/m18.md), [measurements and separate soak commands](performance/m18.md) and Q28. No M17, M19 or M20 work. No merge of phase8.
+
+- Node 26.15.1 NTU `npm.cmd run check` passed TypeScript, lint, Prettier and 188/188 tests. ABS Vitest 188/188 with two workers and 60000 ms test timeout. NTU `npm.cmd run test:e2e` and ABS production build plus Playwright passed 6/6 each in Chrome 159.0.8154.113 with one worker and 120000 ms test timeout. Both used default branding. Reused A6 evidence for unchanged branding. Final SingleView coverage includes averaging replay, gated recovery, board changes under zoom, offline history, empty and missing responses, manual bounds and clipping, static unit changes without refetch, pointer and keyboard selection, instant and partial windows and date-picker reload.
+- Eight ignored captures in review/m18. Each product has pressure-live and temperature-hover-dark at 1920×1080 plus pressure-zoom-dark and offline-singleton at 1366×768. Visually inspected representative captures. Original runtime comparisons await Q10. Q17 Frq, Q25 populations, Q13 boundaries and conflicts and Q28 remain open.
+- Matched short browser run, interactive benchmark and four accelerated Node retention turnovers passed. Both interactive bursts reached 17.1 ms p95 RAF spacing. Four 4000-point traces preserved temporal width, hover rewrote zero paths, static returns held 652 nodes and 232 listeners. Host variability, warmup delay and grid long task documented. No production qualification claim.
+- Both extended soaks deferred and unexecuted. No live backend, reference execution or hardware tests. Next review Q28 and overnight results. M17 is a later assignment.
+
+## Phase 8 • M18 review
+
+2026-12-28. Clean destination, synchronized phase7-reconstruction ff12b36 and main 1ad8249. PR #6 already merged and pushed. Verified first parent 4347c7f is an ancestor of ff12b36, which is a parent of main with identical tree. Created phase8 from main. Reference rewrite-reference 074105b unchanged. Reviewed the active SingleView and recorded [D51](architecture/m18.md). Initial sandbox network and Git index operations failed, scoped retries succeeded. Implementation and validation pending. Soaks deferred, no hardware or backend.
+
+M18 implementation checkpoint. Five SingleView tabs, moving display edge, static brush, reload and date preview, pressure and flow auxiliaries, gap paths, both cards, scale integration and full TEMP. Added unit and Chrome coverage. Node 26.15.1 typecheck and 58 focused tests passed. NTU default intercepted Chrome telemetry and tile workflows passed, followed by the new SingleView test. Replaced unsupported SVGRect.toJSON in the test and corrected its 84-slot assumption to 90 after verifying the gated recovery tail. Q28 records review choices. Next benchmark, ABS, wider verification and soak preparation. No soak or hardware.
+
 ## Phase 7.13 • Owner presentation decisions and pause
 
 Verified clean phase7-reconstruction at d220935 against the destination remote. Completed [D49–D50](decisions.md) for both variants. See [TEMP weighting, Q19 thresholds, Q20 expiry and Q21 stabilization](architecture/presentation.md) and the [A6 controls and branch review](performance/phase7-13.md). Grid and full defaults are 30 and 90 slots respectively. No full-chart consumer was built.
