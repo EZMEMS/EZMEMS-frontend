@@ -5,6 +5,9 @@
 !index.html
 !vite.config.ts
 !nginx.conf
+!docs/
+docs/**
+!docs/averaging-defaults.json
 !cfg/
 !cfg/**
 !public/
