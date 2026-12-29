@@ -1,5 +1,10 @@
 # Architecture and telemetry
 
+## Phase 12 • M23
+
+D65 keeps download=true, full allTelemetry and config.api.exportLimit independent of display processing. Use Content-Disposition UTF-8 then ordinary basename, explicit media type, finally reference local range .xlsx for the UI or .csv.gz for the bare adapter. These extensions are conventions only. No captured headers verify actual format. Use original blob bytes and report determinate progress only for a known unencoded length. Stop aborts client fetch and blocks late saves. Recording ZIP retains a separate recordingId POST.
+
+
 ## M22 • Device commands
 
 CommandProvider owns one operation at a time. SocketSession revokes the target signal even if the same ID returns. The adapter checks the captured Board and Sensor before and after authorization and before each scheduled request. Device readouts use the latest selected live sample per property independently of the chart. D23 remains the controller policy under Q05/Q15.

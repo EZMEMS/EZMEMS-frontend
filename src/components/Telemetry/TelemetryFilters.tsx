@@ -1,7 +1,7 @@
+import { DownloadStatus } from "./DownloadStatus";
 import { config } from "../../config";
 import type { Domain } from "../../utils/chartPresentation";
 import { memo, useState } from "react";
-import { useAuth } from "../../context/AuthContext";
 import { useSetting, useSettingsStore } from "../../context/SettingsContext";
 import { units } from "../../utils/registry";
 import { changeBound, periods, steps, type Measurement, type Unit } from "../../utils/settings";
@@ -49,23 +49,12 @@ function Dates({
   const dates = useSetting("dates");
   const preview = interaction?.zoom ?? dates;
   const store = useSettingsStore();
-  const auth = useAuth();
+
   const download = useTelemetryDownloader();
-  const [failed, setFailed] = useState(false);
+
   const [editing, setEditing] = useState<"from" | "to" | null>(null);
-  async function saveFile() {
-    try {
-      setFailed(false);
-      const accessToken = await auth.getAccessTokenSilently();
-      await download.downloadTelemetry({
-        boardId,
-        accessToken,
-        tsFrom: dates.from,
-        tsUntil: dates.to,
-      });
-    } catch {
-      setFailed(true);
-    }
+  function saveFile() {
+    return download.downloadTelemetry({ boardId, tsFrom: preview.from, tsUntil: preview.to });
   }
   return (
     <>
@@ -144,10 +133,7 @@ function Dates({
       <button aria-label="Add recording" disabled>
         <TelemetryIcon name="recording" />
       </button>
-      {download.isDownloading && (
-        <button onClick={download.stopDownload}>{download.status ?? "Stop download"}</button>
-      )}
-      {failed && <span role="alert">Download failed</span>}
+      <DownloadStatus transfer={download} />
     </>
   );
 }

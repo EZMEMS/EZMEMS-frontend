@@ -296,3 +296,25 @@
 .telemetry-main .list-view:has(.general.collapsed) {
   padding-right: 10rem;
 }
+
+.telemetry-main .download-status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 1.6rem;
+  padding: 0.8rem 1rem;
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  progress {
+    width: 8rem;
+  }
+}
+.telemetry-filters .download-status {
+  position: fixed;
+  right: 2rem;
+  bottom: 2rem;
+  z-index: 5;
+}

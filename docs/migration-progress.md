@@ -1,5 +1,10 @@
 # Migration checkpoint
 
+## Phase 12.1 • M23 and M06 downloads
+
+After 6490397, integrated cancel during authorization and streaming, explicit retry, progress, completion and keyed device disposal. Fixed initial selector type and lint on test mock. Nine transport tests, TypeScript, focused lint, NTU build and intercepted Chrome export passed. ABS integration pending. No backup or live calls. Next M24.
+
+
 ## Phase 12 • 12.1 in progress
 
 phase12 from f6e9d14, verified Phase 11 ancestry, reference 074105bd. D65–67 recorded. M06/M23 shared binary transport implemented, 7 transport tests passed. Initial typecheck found an obsolete hook selector, removed. Recheck with UI cancellation and Chrome next. No live or hardware operations. All new review output goes in fresh paths below review/phase12.
