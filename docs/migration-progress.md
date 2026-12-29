@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 16 • M30 checkpoint • phase16
+
+769f7ef, f4e9666, 5b72503 and this checkpoint. Fixed revoked storage access during notifications, 7 focused tests and types passed. Kept cleanup separate. Four production builds passed. Chrome 12/12 default per variant plus both Renolit shell checks passed after cleanup. Three reconnects, both six-period sweeps, dense history, navigation and retention passed with intercepted traffic. See [measurements and rejected optimization](performance/m30.md). Persistent Grid cause unknown. psid occurs only at alert serialization. [Owner checks](manual-verification.md) pending. Next phase17 M31 repair missing dictionary in Docker context, verify packaging and prepare isolated proxy tests. No external actions.
+
 ## Phase 16 • M30 regression checkpoint • phase16
 
 Full check initially stopped at session test formatting. ABS passed 240/243 with two missing Settings providers and a stale startup request mock after the root redirect. Fixed fixtures, asserted the per-session startup paths and updated benchmark config and marker interception. Focused 13 passed, then npm run check and ABS 243/243 each passed. Grid, List, processing and four accelerated turnovers ran with production fixtures. Logs in review/phase16/run-1798584284337. Next verify both optical period sweeps, reconnects, production combinations, dense interactions and manual gates. No live operations.
