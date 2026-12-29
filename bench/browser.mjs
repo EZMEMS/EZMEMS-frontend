@@ -56,6 +56,7 @@ try {
     }
     const reply = (data) => route.fulfill({ json: { data } });
     if (p.endsWith("/getNewSessionUUID")) return reply({ sessionUUID: "fixture" });
+    if (p === "/api/markers/getMarkers" && route.request().method() === "POST") return reply([]);
     if (p.endsWith("/getSensorTypes")) return reply({});
     if (p.endsWith("/getSensorGroupHierarchyById"))
       return reply({ assetHierarchy: [{ id: 0, name: "Plant", parentPlaceId: null }] });
@@ -226,7 +227,7 @@ try {
     await button("Grid view");
     await temp.locator(".measure").waitFor();
     const { isolate } = await import("./isolate.mjs");
-    await page.screenshot({ path: "review/phase7-13/ntu-benchmark-grid.png" });
+    await page.screenshot({ path: "review/grid-" + Date.now() + "/benchmark.png" });
     await isolate(page, cdp, metrics);
   } else if (profile) {
     await run("full", 32, 6);

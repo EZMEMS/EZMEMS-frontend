@@ -1,3 +1,5 @@
+import { SettingsContext } from "../../src/context/SettingsContext";
+import { createSettings } from "../../src/utils/settings";
 import { CompactView } from "../../src/components/Telemetry/CompactView";
 import { render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
@@ -42,7 +44,12 @@ it.each([
 ])("$name updates one stream without rerendering unrelated readings", ({ View }) => {
   const chart = fixture();
   const changeTab = vi.fn();
-  const view = () => <View chart={{ ...chart }} boardId={boardId} changeTab={changeTab} />;
+  const settings = createSettings();
+  const view = () => (
+    <SettingsContext.Provider value={settings}>
+      <View chart={{ ...chart }} boardId={boardId} changeTab={changeTab} />
+    </SettingsContext.Provider>
+  );
   const spy = vi.spyOn(tiles, "Reading");
   const { rerender, container } = render(view());
   spy.mockClear();

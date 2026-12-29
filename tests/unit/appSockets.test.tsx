@@ -55,9 +55,26 @@ it("runs the real app with StrictMode and two authenticated sockets across unmou
   const visibility = vi.spyOn(document, "addEventListener");
   const clear = vi.spyOn(document, "removeEventListener");
   for (let i = 0; i < 2; i++) {
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(Response.json({ data: { sessionUUID: "test-" + i } }))
-      .mockResolvedValueOnce(Response.json({ data: {} }));
+    vi.mocked(fetch).mockImplementation(async (request) => {
+      const path = new URL(String(request), location.href).pathname;
+      const reply = (data: unknown) => Response.json({ data });
+      switch (path) {
+        case "/api/admin/getNewSessionUUID":
+          return reply({ sessionUUID: "test-" + i });
+        case "/api/admin/getSensorTypes":
+          return reply({});
+        case "/api/admin/getSensorGroupHierarchyById":
+          return reply({ assetHierarchy: [{ id: 1, name: "Plant", parentPlaceId: null }] });
+        case "/api/admin/getMyBoards":
+          return reply({ boards: [{ id: "001", parentId: 1 }] });
+        case "/api/markers/getMarkers":
+          return reply([]);
+        case "/api/telemetry/get":
+          return Response.json({ results: {} });
+        default:
+          throw Error("Unexpected bootstrap call");
+      }
+    });
     const ui = render(
       <StrictMode>
         <App />
@@ -112,7 +129,16 @@ it("runs the real app with StrictMode and two authenticated sockets across unmou
   for (const [type, handler] of visibility.mock.calls) {
     if (type === "visibilitychange") expect(clear).toHaveBeenCalledWith(type, handler);
   }
-  expect(fetch).toHaveBeenCalledTimes(4);
+  const calls = vi
+    .mocked(fetch)
+    .mock.calls.map(([url]) => new URL(String(url), location.href).pathname);
+  for (const operation of [
+    "getNewSessionUUID",
+    "getSensorTypes",
+    "getMyBoards",
+    "getSensorGroupHierarchyById",
+  ])
+    expect(calls.filter((p) => p === "/api/admin/" + operation)).toHaveLength(2);
 });
 it("suspends without auth or session and closes superseded session sockets", async () => {
   const { sockets, paths } = mockSockets();

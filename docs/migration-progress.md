@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 16 • M30 regression checkpoint • phase16
+
+Full check initially stopped at session test formatting. ABS passed 240/243 with two missing Settings providers and a stale startup request mock after the root redirect. Fixed fixtures, asserted the per-session startup paths and updated benchmark config and marker interception. Focused 13 passed, then npm run check and ABS 243/243 each passed. Grid, List, processing and four accelerated turnovers ran with production fixtures. Logs in review/phase16/run-1798584284337. Next verify both optical period sweeps, reconnects, production combinations, dense interactions and manual gates. No live operations.
+
 ## Phase 15 • M28 checkpoint • 2026-12-30
 
 3cf9210 and this checkpoint. Local [offline gallery](../review/phase15/desktop-1798583802569/index.html) contains 290 distinct synthetic views, NTU/default and ABS/Renolit, both themes, 1920×1080, 1366×768 and 1280×720. Verified index filtering and image decoding. Compared source JSX, 94px header scaling, Settings layout, tile styles and Thresholds against destination structure and representative screenshots. Restored optical label colors and disabled threshold contrast. Separated first ABS wavelength value from axis labels in detail and Grid. Initial index flagged Grid at all three sizes. Final index has zero automated bounds or spectrum flags. Strict types and affected lint/format passed. Alerts, General, optical and tile reruns passed.

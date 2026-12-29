@@ -512,19 +512,17 @@ it("updates per Board while snoozed, deduplicates across reconnect and accepts l
   session.selectBoard("0001");
   const api = session.notifications;
   const send = (when: number, BOARD_ID = "0002") =>
-    live
-      .at(-1)!
-      .receive({
-        alert: {
-          BOARD_ID,
-          prop: "PH",
-          valueType: "max",
-          alertType: 12,
-          when,
-          value: 7,
-          payload: { PH: 9 },
-        },
-      });
+    live.at(-1)!.receive({
+      alert: {
+        BOARD_ID,
+        prop: "PH",
+        valueType: "max",
+        alertType: 12,
+        when,
+        value: 7,
+        payload: { PH: 9 },
+      },
+    });
   send(1);
   send(2);
   send(3, "0001");
