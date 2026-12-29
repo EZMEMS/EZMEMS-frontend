@@ -107,6 +107,14 @@ test("List keeps each sensor clock across legend edits, recovery, zoom and offli
   const right = page.getByRole("slider", { name: "Selection end" });
   await expect(right).toBeVisible();
   const count = queries.length;
+  const track = (await page.locator(".time-brush").boundingBox())!;
+  await page.mouse.move(track.x + track.width, track.y + 7);
+  await page.mouse.down();
+  await page.mouse.move(track.x + (track.width * 25) / 60, track.y + 7, { steps: 4 });
+  await page.mouse.up();
+  await expect(plot).toHaveAttribute("data-to", String(start + 10000));
+  await right.press("Escape");
+  await expect(plot).toHaveAttribute("data-to", String(start + 45000));
   expect(queries.at(-1)!.get("propNames")).toContain("ABS,T90,UV");
   await button("View legend").click();
   await expect(legend.locator("li")).toHaveCount(variant === "ntu" ? 11 : 5);

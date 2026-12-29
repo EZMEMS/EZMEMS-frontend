@@ -142,7 +142,7 @@ export function ListPlot({ chart, window, tooltip, manual, zoom, onZoom, reload 
     if (latest === undefined || point.timestamp > latest) latest = point.timestamp;
   }
   const time = cursor ?? latest;
-  const precise = domain.to - domain.from < 8000;
+  const precise = domain.to - domain.from < 8000 || (time !== undefined && time % 1000 !== 0);
   const floating = pointer
     ? {
         left: pointer.x * 100 + "%",

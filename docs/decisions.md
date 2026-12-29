@@ -2,6 +2,8 @@
 
 ## Phase 9 • M17
 
+- D55 Owner decision, 2026-12-29. Extended soaks are non-blocking. Preserve running processes, logs and active output. Isolate builds and avoid port and browser conflicts during concurrency. Record possible interference. Both [overnight workloads](performance/m17.md) completed before validation. The grid investigation is separate.
+
 - D52 Reuse M18 SVG and A4 per-property vectors in [List](architecture/m17.md). Keep every stream's timestamps, clocks and missing values independent. Only the historical brush needs a union of times. Each tab owns its scale even when another tab uses the same unit.
 - D53 **Q29 approved in full by the owner on 2026-12-29.** In M17, automatically save legend changes independently for NTU and ABS. Render TEMP as a line in List. At hover, show each metric's latest actual observation at or before the selected time and display its original UT64 timestamp. Limit both hover and latest readings to the visible interval. Never fill a gap with an inferred measurement. Clear zoom when the legend changes and calculate each axis group's bounds from finite visible values. D49 still governs Grid and SingleView. M18 Q28 remains separate.
 - D54 **Q01 approved for M17 by the owner on 2026-12-29.** Keep ABS, T90 and UV in both composite requests. Limit List traces and legend entries to scalar metrics available in the build. Preserve spectrum arrays without flattening them or choosing a wavelength. This approval leaves spectrum and T90 UV mapping outside M17 open. See [the List contract](architecture/m17.md#approved-list-behavior).

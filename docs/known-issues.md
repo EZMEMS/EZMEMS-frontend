@@ -4,6 +4,7 @@ Static findings at [baseline](source-baseline.md). No runtime failures asserted.
 
 | ID | Evidence and possible impact | Next check |
 |---|---|---|
+| Grid soak | Severe transient frame degradation followed by recovery. Cause unknown. | [Investigate separately](performance/m17.md), non-blocking under D55. |
 | I01 | Legacy placeholder descriptions predate SpectrumTile and current 14/8 property lists. | Q01 compare actual tab and list behavior |
 | I02 | telemetryBuffer.js returns batches. processSensorData.js averages later. averageTelemetryRows.js includes timestamps and unrelated fields. | D11 use the property dictionary and retain raw clock pairs |
 | I03 | WSMgr.jsx reconnects connectivity without onmessage, retries only unclean 1006, no explicit session socket cleanup. Selected board effect lacks wsTelemetry dependency. | D12 implemented in M11. Deterministic dual-channel restart, late open, remount and resource tests passed. Deployed behavior remains unverified |

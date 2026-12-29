@@ -1,6 +1,6 @@
 # Migration plan
 
-> Phase 9 checkpoints [M17 combined List](architecture/m17.md) on phase9. The owner approved Q29 in full and Q01 for M17 under [D53 and D54](decisions.md#phase-9--m17). Full validation awaits confirmation of the active M18 soak's completion. M19 and M20 remain separate.
+> Phase 9 validated [M17 combined List](architecture/m17.md) under D53–D55. See [overnight evidence and List performance](performance/m17.md). M19 then M20 follow on phase10.
 >
 > Phase 8 implements [M18 SingleView](architecture/m18.md). See [validation and soak commands](performance/m18.md).
 >

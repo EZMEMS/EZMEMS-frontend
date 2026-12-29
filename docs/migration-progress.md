@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 9 • M17 validated
+
+2026-12-29. Resumed 17c7c1d. Both owner soaks finished. D55 and [results](performance/m17.md) supersede the pauses below. Grid recovery confirmed, cause unverified, later investigation required. Logs preserved. No new soak, hardware or live backend. No merge.
+
+TypeScript, lint and formatting passed. 196/196 tests per variant. Chrome List, Single and telemetry workflows passed 3/3 per production variant. Initial NTU List failed when Escape normalized a datetime string and replaced an unchanged date object, discarding zoom. Clear the cancelled input and compare epochs on blur. Added millisecond precision for fractional-second cursor times and a pointer brush regression. Static checks and both List workflows passed again. Six ignored review/m17 captures, including light live and legend and dark zoom. Inspected representative views. Short List benchmarks passed both variants. Dense brush latency remains a risk. Next create phase10 directly here and implement M19 then M20.
+
 ## Phase 9 • M17 owner approvals and pause
 
 2026-12-29, phase9 after 919c4a7. The owner approved Q29 in full and Q01 for M17. [D53 and D54](decisions.md#phase-9--m17) settle the previously provisional List behavior. Legend changes persist per variant. TEMP is a line. Hover uses the latest actual observation at or before the selected time and shows its original timestamp. Zoom confines readings to visible observations. Legend edits clear the zoom and each axis group uses finite visible extrema. Both composite requests retain ABS, T90 and UV while List presents only scalar measurements.

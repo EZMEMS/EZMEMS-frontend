@@ -97,7 +97,7 @@ function Dates({
                 max={side === "from" ? localTime(dates.to) : undefined}
                 onKeyDown={(event) => {
                   if (event.key === "Escape") {
-                    event.currentTarget.value = local;
+                    event.currentTarget.value = "";
                     event.currentTarget.blur();
                   }
                   if (event.key === "Enter") event.currentTarget.blur();
@@ -108,6 +108,7 @@ function Dates({
                     const value = new Date(input.value).getTime();
                     if (
                       Number.isFinite(value) &&
+                      value !== dates[side] &&
                       (side === "from" ? value <= dates.to : value >= dates.from)
                     )
                       store.update({ dates: { ...dates, [side]: value } });
