@@ -1,5 +1,10 @@
 # Migration checkpoint
 
+## Phase 11.2 • M21
+
+phase11 after 89e03f7, same reference. GeneralView, diagnostics and lazy model implemented under D62. npm registry denial resolved with scoped install. Corrected sensor dictionary typing and decorative SVG role after initial failures. TypeScript, lint, 20 session/hierarchy tests and both production Chrome model runs passed including tilt, navigation, removal and switching. Added reconnect check on ABS. Screenshots under review/phase11. Vite flags the 626 kB lazy renderer, defer optimization. No hardware or live calls. Next M22.
+
+
 ## Phase 11.1 • 2026-12-29
 
 phase11 from verified d7a1faf, reference 074105bd. D58–61 applied to history, zoom, individual scaling and spectrum. Initial types and tests caught ACC indexing, fixture clock/order and brush callback omissions. Corrected and passed TypeScript, lint, 32 focused tests, NTU and ABS production builds and 6 intercepted Chrome workflows. No live or hardware checks. See [deferred work](deferred-validation.md). Next M21.

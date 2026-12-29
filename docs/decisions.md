@@ -1,5 +1,10 @@
 # Decision record
 
+## M21
+
+- D62 Owner approved direct reuse. Keep reference GLB, ModelImage acceleration axes, Three.js camera, lighting and event-driven rendering. No orbit controls in active source. Follow GeneralView low four bits for the fluidic dictionary only, keeping Q05 open. Reuse existing hierarchy sensorTTL and indicators.
+
+
 ## Phase 11 • Owner decisions
 
 - D58 Prioritize working features and preserved behavior. Keep D38. Reuse sound components directly where appropriate. Run strict TypeScript, relevant lint, focused calculations, transitions and command tests, affected variants and relevant builds. Capture representative screenshots where useful. Keep decisions and checkpoints concise. Avoid repeated full suites, brand matrices, profiling and technical reviews during routine implementation. Profile significant regressions or architecture changes. Never relax UX, business behavior, measurement or clock integrity, hardware safeguards, resource cleanup, build isolation, repository boundaries or incremental Git checkpoints. Maintain [deferred validation](deferred-validation.md) through stabilization and release.

@@ -1,3 +1,4 @@
+import { GeneralView } from "./GeneralView";
 import { isBasic } from "../../utils/registry";
 import { ListView, useListPreferences } from "./ListView";
 import { SingleView } from "./SingleView";
@@ -197,6 +198,15 @@ export function TelemetryLayout() {
               history={history}
               changeTab={changeTab}
             />
+            {(tile(tab.id) || tab.id === "list") && (
+              <GeneralView
+                key={selected}
+                id={selected}
+                list={tab.id === "list"}
+                info={info}
+                connected={connected}
+              />
+            )}
           </section>
         )}
       </main>

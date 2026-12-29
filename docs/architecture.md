@@ -1,5 +1,10 @@
 # Architecture and telemetry
 
+## M21 • GeneralView
+
+Grid and Compact show General, List starts collapsed. Board ts and latest selected live UT64 are independent milliseconds, connectivity event fields use seconds per ConnectivityModal. No PC fallback or historical orientation. Clear the selected live snapshot on loss, replacement or switching. Only ACC changes drive model updates. Adapted reference MultisensorRenderer with three and @types/three 0.188.0 and original GLB blob cf190964. Dispose late loads, geometry, textures, materials and renderer. Markers and Recording remain later milestones.
+
+
 ## Phase 11 • Current behavior
 
 D59–61 supersede historical cache and proportional spacing notes. ChartHistory shares pending work. useChartData retains one working dataset scoped to session, board, requested range and fixed query limit, extending complete metrics across tabs including empty arrays. Never derive coverage from sample endpoints. The brush retains its parent dataset. At completion useRefinement counts finite originals in the UT64 interval before presentation. The densest visible series governs combined charts. Retain one active detail result, reproject units locally and keep explicit reload. Configure historyZoomMinimum and autoscaleFields in presentation.ts. The spectrum ruler selects time only. SpectrumPlot and its readings input remain separate for future comparison.
