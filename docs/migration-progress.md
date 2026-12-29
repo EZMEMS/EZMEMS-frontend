@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 12.2 • M24 in progress
+
+12.1 pushed as 27e0f48. Added authenticated catalog, label diffs and write reconciliation. Child rename uses owner-confirmed updateLabel with child ID and name pending payload verification. No count cap found. Next validate services and integrate label route and associations.
+
 ## Phase 12.1 • M23 and M06 downloads
 
 After 6490397, integrated cancel during authorization and streaming, explicit retry, progress, completion and keyed device disposal. Fixed initial selector type and lint on test mock. Nine transport tests, TypeScript, focused lint, NTU build and intercepted Chrome export passed. ABS integration pending. No backup or live calls. Next M24.
