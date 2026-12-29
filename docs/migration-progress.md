@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 12.3 • M25 recordings
+
+After e9a0223, added provider keyed by device, catalog on demand, start/stop, history creation, edit, association and removal dialogs, filters, device intervals, history viewing and ZIP. Three metadata tests passed. TypeScript and component lint passed. Initial Chrome selector timed out, fixed to use accessible combobox role. Intercepted NTU recording workflow passed including double submission, reload, partial stop, ZIP, edit, deletion and historical add. Next marker management and chart overlays. Confirm optional sub_label_id support on start/add and delete board scope with backend later.
+
 ## Phase 12.3 • M25 in progress
 
 12.2 pushed e86584e. Device interval helpers use explicit board bounds where present, fall back to recording bounds when absent, and treat null stop as active. Verify mixed server shapes in stabilization. Next integrate Recording panel, historical ranges, ZIP and marker overlays.

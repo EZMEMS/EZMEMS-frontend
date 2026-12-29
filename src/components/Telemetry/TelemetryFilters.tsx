@@ -1,3 +1,4 @@
+import { AddRecording } from "./Recordings";
 import { localTime } from "../../utils/intervals";
 import { DownloadStatus } from "./DownloadStatus";
 import { config } from "../../config";
@@ -127,9 +128,7 @@ function Dates({
       >
         <TelemetryIcon name="dl" />
       </button>
-      <button aria-label="Add recording" disabled>
-        <TelemetryIcon name="recording" />
-      </button>
+      <AddRecording dates={preview} disabled={!!editing} />
       <DownloadStatus transfer={download} />
     </>
   );

@@ -113,3 +113,49 @@
     white-space: nowrap;
   }
 }
+
+.detail-tabs {
+  display: flex;
+  justify-content: space-around;
+  button {
+    font-size: 1.8rem;
+    font-weight: bold;
+    padding: 0.8rem;
+    border-bottom: 2px solid transparent;
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--accent);
+  }
+}
+.metadata .entries {
+  display: grid;
+  gap: 1.2rem;
+  grid-template-columns: minmax(0, 1fr);
+  details {
+    border-top: 1px solid var(--line);
+    padding: 1.2rem 0.2rem;
+    overflow-wrap: anywhere;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+  }
+  details p {
+    margin: 0.8rem 0;
+  }
+  footer {
+    gap: 0.6rem;
+    justify-content: space-between;
+  }
+}
+.participants {
+  overflow: auto;
+  max-height: 27vh;
+  label,
+  details {
+    padding-left: 2rem;
+  }
+  summary {
+    cursor: pointer;
+  }
+}

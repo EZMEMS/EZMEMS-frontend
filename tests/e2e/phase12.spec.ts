@@ -143,3 +143,83 @@ test("labels keep recording IDs on failure, edit and deletion", async ({ page, b
   expect(writes).toEqual(["updateLabel", "updateLabel", "deleteLabel"]);
   expect(errors).toEqual([]);
 });
+test("recordings restore, stop individual intervals, download ZIP and add history", async ({
+  page,
+  baseURL,
+}) => {
+  const startedAt = new Date(start).toISOString(),
+    stoppedAt = new Date(start + 30000).toISOString();
+  const record = {
+    id: 7,
+    name: "Bundle",
+    startedAt,
+    boards: ids.map((boardId) => ({ boardId, startedAt, stoppedAt: null as string | null })),
+    label: { labelId: 1, sublabelId: 2 },
+  };
+  const writes: { path: string; body: Record<string, unknown> }[] = [];
+  let saved = false;
+  const { button, capture, errors } = await fixture(page, baseURL, (route, url) => {
+    const path = url.pathname.split("/").at(-1)!;
+    if (path === "getLabels")
+      return route.fulfill({
+        json: {
+          data: [{ id: 1, name: "Test", color: "green", subLabels: [{ id: 2, name: "Child" }] }],
+        },
+      });
+    if (path === "getRecordings") return route.fulfill({ json: { data: saved ? [record] : [] } });
+    if (!url.pathname.includes("/recordings/")) return;
+    const body = route.request().postDataJSON();
+    writes.push({ path, body });
+    if (path === "startRecording") saved = true;
+    if (path === "stopRecording")
+      for (const b of record.boards) if (body.boardIds.includes(b.boardId)) b.stoppedAt = stoppedAt;
+    if (path === "downloadRecording")
+      return route.fulfill({ body: Buffer.from([80, 75, 0]), contentType: "application/zip" });
+    if (path === "editRecording") record.name = body.name;
+    if (path === "deleteRecording") saved = false;
+    return route.fulfill({ json: { data: {} } });
+  });
+  async function panel() {
+    if (await page.locator(".general.collapsed").count()) await button("General").click();
+    await button("Recording").click();
+  }
+  await panel();
+  await page.getByRole("button", { name: /Start recording/ }).click();
+  await page.getByLabel("Recording name").fill("Bundle");
+  await page.getByRole("checkbox", { name: ids[1]! }).check();
+  await page.getByRole("combobox", { name: "Label", exact: true }).selectOption("1");
+  await page.getByRole("combobox", { name: "Sub-label", exact: true }).selectOption("2");
+  await button("Start").dblclick();
+  await expect(page.getByRole("button", { name: /Stop recording/ })).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({
+    path: "startRecording",
+    body: { boardIds: ids, label_id: 1, sub_label_id: 2, name: "Bundle" },
+  });
+  await page.reload();
+  await page.locator(".board").getByText(ids[0]!, { exact: true }).click();
+  await panel();
+  await page.getByRole("button", { name: /Stop recording/ }).click();
+  await button("Currently selected").click();
+  await expect(page.getByRole("button", { name: /Start recording/ })).toBeVisible();
+  expect(writes.at(-1)?.body).toEqual({ recordingId: 7, boardIds: [ids[0]] });
+  await page.getByText("Bundle", { exact: true }).click();
+  await capture("recordings");
+  const file = page.waitForEvent("download");
+  await button("Download").click();
+  expect((await file).suggestedFilename()).toBe("Bundle.zip");
+  expect(writes.at(-1)).toEqual({ path: "downloadRecording", body: { recordingId: 7 } });
+  await button("Edit").click();
+  await page.getByLabel("Recording name").fill("Changed");
+  await button("Save").click();
+  await expect(page.getByText("Changed", { exact: true })).toBeVisible();
+  await button("Remove").click();
+  await button("Confirm deletion").click();
+  await expect(page.getByText("No recordings")).toBeVisible();
+  await button("Temperature").click();
+  await button("Add recording").click();
+  await button("Save").click();
+  await expect.poll(() => writes.at(-1)?.path).toBe("addRecording");
+  expect(writes.at(-1)?.body).toMatchObject({ boardIds: [ids[0]], startedAt, stoppedAt });
+  expect(errors).toEqual([]);
+});
