@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 15 • M28 checkpoint • 2026-12-30
+
+3cf9210 and this checkpoint. Local [offline gallery](../review/phase15/desktop-1798583802569/index.html) contains 290 distinct synthetic views, NTU/default and ABS/Renolit, both themes, 1920×1080, 1366×768 and 1280×720. Verified index filtering and image decoding. Compared source JSX, 94px header scaling, Settings layout, tile styles and Thresholds against destination structure and representative screenshots. Restored optical label colors and disabled threshold contrast. Separated first ABS wavelength value from axis labels in detail and Grid. Initial index flagged Grid at all three sizes. Final index has zero automated bounds or spectrum flags. Strict types and affected lint/format passed. Alerts, General, optical and tile reruns passed.
+
+Original-runtime and controller parity remain open. Request matched Grid/Compact, dense List and zoomed spectrum, 3D, Settings and command dialogs, marker and alarm overlays, Device Manager and label forms at identical zoom and measurements. No backend or hardware. Next phase16 M30 comprehensive validation.
+
 ## Phase 15 • M28 capture pass • 2026-12-30
 
 From phase14 6baaf17. Fresh intercepted Chrome screenshots and geometry checks in review/phase15/desktop-1798583802569. NTU 15/17 first run. Scoped Settings controls to the dialog after M27 default navigation, and waited for singleton detail (23 °C) before checking conversion instead of sampling preview during refinement. Both and the updated alert fixture passed on retry. ABS/Renolit 17/17. Original runtime comparison pending. Next verify styling fixes, finish local index and push.

@@ -89,7 +89,25 @@
     grid-template-columns: minmax(0, 1fr) 5rem 14rem 8rem;
     align-items: center;
     gap: 1rem;
-    min-height: 4.6vh;
+    min-height: 3.704vh;
+    padding-block: 0.2vh;
+    > span:first-child {
+      font-size: 1.4rem;
+    }
+    > span[data-param^="TURB"] {
+      color: color-mix(in srgb, var(--ink) 74%, var(--text-primary));
+    }
+    > span:last-child,
+    &:has(input[role="switch"]:not(:checked)) input[type="number"] {
+      color: var(--dim);
+    }
+    input[type="number"] {
+      padding-block: 0.48vh;
+    }
+    input[type="number"]:invalid:not(:focus) {
+      outline: 1px solid #e92c2c;
+    }
+
     overflow-wrap: anywhere;
   }
   input[type="number"] {

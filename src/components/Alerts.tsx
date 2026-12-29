@@ -13,6 +13,8 @@ import {
 import { subtree } from "../svc/directory";
 import type { PlaceNode } from "../utils/hierarchy";
 import { config } from "../config";
+import { paramByProperty } from "../utils/registry";
+import { isTelemetryProperty } from "../utils/telemetryProperties";
 import { unitSteps } from "../config/presentation";
 import empty from "../../resources/images/telemetry/schema_notSelected.png";
 import "./Alerts.css";
@@ -221,7 +223,15 @@ function Editor({
                 const label = row.name + " " + type;
                 return (
                   <div className="alert-row" key={row.prop}>
-                    <span>{row.name}</span>
+                    <span
+                      data-param={
+                        isTelemetryProperty(row.prop) && row.prop !== "ACC"
+                          ? paramByProperty[row.prop]
+                          : undefined
+                      }
+                    >
+                      {row.name}
+                    </span>
                     <input
                       role="switch"
                       aria-label={"Enable " + label}
