@@ -88,7 +88,12 @@ export function averagingPreferences(host: Window = window, changed?: () => void
   }
   function refresh(event: StorageEvent) {
     if (event.key !== null && event.key !== storageKey) return;
-    if (event.storageArea && event.storageArea !== host.localStorage) return;
+    try {
+      if (event.storageArea && event.storageArea !== host.localStorage) return;
+    } catch {
+      // Access can be revoked after startup. Keep this tab's current rules.
+      return;
+    }
     update(parse(event.newValue));
   }
   host.addEventListener("storage", refresh);

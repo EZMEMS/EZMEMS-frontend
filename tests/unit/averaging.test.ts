@@ -44,6 +44,20 @@ it("validates sparse overrides and resets without persisting metadata", () => {
   expect(localStorage.getItem(storageKey)).toBeNull();
   prefs.dispose();
 });
+it("keeps in-memory edits when storage access is revoked before a notification", () => {
+  const prefs = averagingPreferences();
+  const storageArea = window.localStorage;
+  vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+    throw new DOMException("Unavailable", "SecurityError");
+  });
+  try {
+    prefs.set("TEMP", { bufferMs: 17 });
+    window.dispatchEvent(new StorageEvent("storage", { key: storageKey, storageArea }));
+    expect(prefs.rules.TEMP.bufferMs).toBe(17);
+  } finally {
+    prefs.dispose();
+  }
+});
 it("retains in-memory edits if storage fails", () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
     throw Error();
