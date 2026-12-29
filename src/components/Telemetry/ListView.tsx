@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSetting, useSettingsStore } from "../../context/SettingsContext";
 import type { Domain } from "../../utils/chartPresentation";
-import { axisOptions, listMetrics, readLegend, saveLegend } from "../../utils/listChart";
+import { axisColor, axisOptions, listMetrics, readLegend, saveLegend } from "../../utils/listChart";
 import { changeBound, steps, type Measurement, type Settings } from "../../utils/settings";
 import type { Property } from "../../utils/telemetryProperties";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
@@ -111,6 +111,7 @@ export function ListView({ chart, boardId, preferences, children }: Props) {
   const [failed, setFailed] = useState(false);
   const { axis, setAxis, custom, setCustom } = preferences;
   const unit = chart.units[axis];
+  const selectedAxis = axisOptions.find((m) => m.tab === axis)!;
   const defaults = useSetting("ranges");
   const ranges = useMemo(
     () => ({ ...store.getDefaults().ranges, ...draft }),
@@ -145,7 +146,7 @@ export function ListView({ chart, boardId, preferences, children }: Props) {
             {custom && (
               <>
                 <label>
-                  <i style={{ background: axisOptions.find((m) => m.tab === axis)?.color }} />
+                  <i style={{ background: axisColor(selectedAxis) }} />
                   <select
                     aria-label="Y axis"
                     value={axis}

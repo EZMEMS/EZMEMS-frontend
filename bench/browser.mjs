@@ -4,6 +4,7 @@ import console from "node:console";
 import process from "node:process";
 import { setTimeout as wait } from "node:timers/promises";
 import { boardId, frame, history, stats } from "./fixture.mjs";
+const list = process.argv[2] === "list";
 const profile = process.argv[2] === "profile";
 const soak = process.argv[2] === "soak";
 const charts = process.argv[2] === "charts" || (soak && process.argv[3] === "charts");
@@ -63,10 +64,19 @@ try {
       const names = u.searchParams.get("propNames").split(",");
       const span = Number(u.searchParams.get("tsUntil")) - Number(u.searchParams.get("tsFrom"));
       const end = Number(u.searchParams.get("tsUntil"));
-      const n = partial ? (charts ? 4000 : 2000) : span === 30000 ? 60 : 1000;
+      const n = partial ? (charts || list ? 4000 : 2000) : span === 30000 ? 60 : 1000;
       const results = history(names, n, end - span, partial ? end - span + span / 6 : end);
       for (const rows of Object.values(results))
         for (const r of rows) r.BOARD_ID = u.searchParams.get("boardId");
+      // Stagger only the List historical fixture. Neither live bursts nor the
+      // existing benchmark and soak scenarios change their timestamp distribution.
+      if (list && partial) {
+        for (const [offset, rows] of Object.values(results).entries())
+          for (const r of rows) {
+            r.UT64 += offset;
+            r.ts += offset;
+          }
+      }
       if (charts)
         for (const p of ["PRS", "FLW"])
           for (const r of results[p] ?? []) {
@@ -96,7 +106,8 @@ try {
       onCommitFiberUnmount: () => {},
     };
     new MutationObserver((records) => {
-      for (const r of records) if (r.target.closest(".tile-plot,.single-geometry")) b.paths++;
+      for (const r of records)
+        if (r.target.closest(".tile-plot,.single-geometry,.list-layer")) b.paths++;
     }).observe(document, { attributes: true, attributeFilter: ["d"], subtree: true });
     new PerformanceObserver((list) =>
       b.long.push(...list.getEntries().map((e) => e.duration)),
@@ -133,9 +144,9 @@ try {
   const sample = () =>
     page.evaluate(() => {
       const b = window.b;
-      const paths = [...document.querySelectorAll(".tile-plot path,.single-geometry path")].map(
-        (p) => p.getAttribute("d"),
-      );
+      const paths = [
+        ...document.querySelectorAll(".tile-plot path,.single-geometry path,.list-layer path"),
+      ].map((p) => p.getAttribute("d"));
       const result = {
         frames: b.frames,
         react: b.react,
@@ -212,6 +223,27 @@ try {
   } else if (profile) {
     await run("full", 32, 6);
     await run("burst", 64, 6, true);
+  } else if (list) {
+    await button("List view");
+    const plot = page.locator(".list-overlay");
+    await plot.hover();
+    await run("List defaults", 64, 6, true);
+    await button("View legend");
+    const toggles = page.locator(".list-legend [aria-pressed]");
+    const expected = await toggles.count();
+    if (![5, 11].includes(expected)) throw Error("Unexpected List registry");
+    for (const toggle of await toggles.all()) {
+      if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
+    }
+    await button("Close legend");
+    await plot.hover();
+    await run("List all", 64, 6, true);
+    partial = true;
+    await button("Realtime Static");
+    await page.getByRole("slider", { name: "Selection end" }).waitFor();
+    const { measureList } = await import("./list.mjs");
+    await measureList({ page, cdp, metrics, button, sample, expected });
+    if (errors) throw Error("Unexpected traffic or app error");
   } else if (charts) {
     const plot = page.locator(".single-plot");
     const inspect = async (name) => {

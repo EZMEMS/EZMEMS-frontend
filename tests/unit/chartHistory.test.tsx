@@ -8,6 +8,52 @@ import { createChartHistory, type ChartQuery } from "../../src/svc/chartHistory"
 import { createSettings } from "../../src/utils/settings";
 import { tabs, useChartData } from "../../src/utils/hooks/useChartData";
 
+it("reuses composite List history while projecting only selected scalar metrics", async () => {
+  localStorage.setItem("INIT_IS_STATIC", "true");
+  localStorage.setItem("INIT_DATES", JSON.stringify({ from: 0, to: 300000000 }));
+  const store = createSettings(),
+    cache = createChartHistory(onPrem);
+  const list = tabs.find((t) => t.id === "list")!;
+  const request = vi.mocked(fetch).mockImplementation(async () =>
+    Response.json({
+      results: {
+        TEMP: [{ UT64: 1, ts: 510, TEMP: 0 }],
+        EC: [{ UT64: 8, ts: 120, EC: 2 }],
+        PH: [{ UT64: 300000001, PH: 7 }],
+        ABS: [{ UT64: 3, 415: 1 }],
+        UV: [{ UT64: 4, "UV-A ABS": 0.1 }],
+      },
+    }),
+  );
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <AuthProvider>
+      <SettingsContext.Provider value={store}>{children}</SettingsContext.Provider>
+    </AuthProvider>
+  );
+  const ui = renderHook(
+    ({ enabled }: { enabled: ("TEMP" | "EC")[] }) => useChartData("01", list, cache, true, enabled),
+    { wrapper, initialProps: { enabled: ["TEMP"] as ("TEMP" | "EC")[] } },
+  );
+  await waitFor(() => expect(ui.result.current.data.TEMP).toHaveLength(1));
+  const old = ui.result.current.data.TEMP;
+  expect(ui.result.current.available?.has("EC")).toBe(true);
+  expect(ui.result.current.available?.has("PH")).toBe(false);
+  expect(Object.keys(ui.result.current.data)).toEqual(["TEMP"]);
+  expect(ui.result.current.channels).toEqual({});
+  expect(decodeURIComponent(String(request.mock.calls[0]![0]))).toContain("ABS,T90,UV");
+  ui.rerender({ enabled: [] });
+  expect(ui.result.current.isNoData).toBe(true);
+  expect(ui.result.current.available?.has("TEMP")).toBe(true);
+  ui.rerender({ enabled: ["TEMP", "EC"] });
+  expect(ui.result.current.data.TEMP).toBe(old);
+  expect(ui.result.current.data.EC?.[0]?.values.EC).toBe(2);
+  act(() => store.selectUnit("TEMP", "°F"));
+  expect(ui.result.current.data.TEMP?.[0]?.values.TEMP).toBe(32);
+  expect(request).toHaveBeenCalledTimes(1);
+  ui.unmount();
+  cache.clear();
+});
+
 const query: ChartQuery = {
   boardId: "0001",
   propNames: ["TEMP", "PRS"],

@@ -1,6 +1,8 @@
 # Migration plan
 
-> Phase 8 implements [M18 SingleView](architecture/m18.md). See [validation and soak commands](performance/m18.md). M17, M19 and M20 remain separate.
+> Phase 9 checkpoints [M17 combined List](architecture/m17.md) on phase9. Full validation awaits confirmation of the active M18 soak's completion. Review Q01 and Q29. M19 and M20 remain separate.
+>
+> Phase 8 implements [M18 SingleView](architecture/m18.md). See [validation and soak commands](performance/m18.md).
 >
 > Phase 7.13 applies the [approved presentation rules](architecture/presentation.md) after A6. Follow the [reconstruction sequence](architecture/reconstruction-plan.md) before resuming later migration milestones. See the [checkpoint](migration-progress.md) for validation and open decisions.
 

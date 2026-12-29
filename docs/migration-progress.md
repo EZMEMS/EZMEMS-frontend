@@ -1,5 +1,12 @@
 # Migration checkpoint
 
+## Phase 9 • M17 validation preparation and pause
+
+2026-12-29, phase9 after source checkpoint 0a8ebdb. **M17 implementation checkpoint, validation pending.** Prepared unit, component, session, history and intercepted Chrome coverage and a short List workload. [Post-soak steps and review points](architecture/m17.md#validation-after-the-soak). Matched the custom selector color to its axis. Q01 and Q29 await owner review. No change to M18 Q28.
+
+- Node 26.15.1 lightweight direct assertions passed for NTU and ABS. Checked scalar routing, persistence filtering, both clocks, real zero, missing readings, sparse partial windows, nearest time, identity, grouped extrema and saving one range. The initial in-memory Node loader lacked a JSON import attribute. Fixed that check harness and reran successfully. Targeted TypeScript syntax parsing, benchmark script syntax checks, formatting and diff checks passed. No type correctness or browser result inferred.
+- Owner confirmation of M18 soak completion is still pending. Left dist, both logs and running processes alone. No builds, installations, full typecheck, lint, Vitest, browser tests, screenshots, benchmark runs or new soaks. No hardware or live backend work. Resume validation only after confirmation. No merge.
+
 ## Phase 9 • M17 source checkpoint
 
 2026-12-29. Created phase9 directly from verified phase8 ee0195f. No merges. [Combined List](architecture/m17.md) implemented for review under D52. Includes per-stream timing, demand filtering, legend, readings, scale controls and static selection. Q01 and Q29 remain provisional. M18 choices unchanged. No M19 or M20.
