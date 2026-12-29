@@ -1,3 +1,5 @@
+import { MarkerProvider } from "./Markers";
+import { RecordingProvider } from "./Recordings";
 import { CommandProvider } from "./Commands";
 import { GeneralView } from "./GeneralView";
 import { isBasic } from "../../utils/registry";
@@ -187,29 +189,43 @@ export function TelemetryLayout() {
           {!selected ? (
             <Placeholder text="Select a Docking Station or Multisensor to get started." />
           ) : (
-            <section
-              className={
-                tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
-              }
+            <RecordingProvider
+              key={selected}
+              board={selected}
+              root={tree.root}
+              extra={tree.discovered.map((b) => b.id)}
+              view={(id, dates) => {
+                tree.select(id);
+                changeTab(tabs.find((t) => t.id === "list")!);
+                store.update({ isStatic: true, dates });
+              }}
             >
-              <ChartArea
-                boardId={selected}
-                tab={tab}
-                cache={cache}
-                offline={status !== "CONNECTED"}
-                history={history}
-                changeTab={changeTab}
-              />
-              {(tile(tab.id) || tab.id === "list") && (
-                <GeneralView
-                  key={selected}
-                  id={selected}
-                  list={tab.id === "list"}
-                  info={info}
-                  connected={connected}
-                />
-              )}
-            </section>
+              <MarkerProvider board={selected}>
+                <section
+                  className={
+                    tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
+                  }
+                >
+                  <ChartArea
+                    boardId={selected}
+                    tab={tab}
+                    cache={cache}
+                    offline={status !== "CONNECTED"}
+                    history={history}
+                    changeTab={changeTab}
+                  />
+                  {(tile(tab.id) || tab.id === "list") && (
+                    <GeneralView
+                      key={selected}
+                      id={selected}
+                      list={tab.id === "list"}
+                      info={info}
+                      connected={connected}
+                    />
+                  )}
+                </section>
+              </MarkerProvider>
+            </RecordingProvider>
           )}
         </CommandProvider>
       </main>

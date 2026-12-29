@@ -1,3 +1,4 @@
+import { markerTime } from "./markerTime";
 import { config } from "../config";
 import { finiteExtent, padExtent, visible, type Bounds, type Domain } from "./chartPresentation";
 import type { Point } from "./formatTelemetry";
@@ -75,10 +76,12 @@ export function brushTimes(
 
 // Resolve the pointer to an observed UT64. Each row keeps its own last
 // observation at or before that time, including an explicitly missing reading.
-export function cursorTime(series: readonly ListSeries[], target: number) {
+export function cursorTime(series: readonly ListSeries[], target: number, measuredOnly = false) {
   let time: number | undefined;
-  for (const { points } of series) {
-    const candidate = points[closest(points, target)]?.timestamp;
+  for (const { points, param } of series) {
+    const candidate = measuredOnly
+      ? markerTime(points, target, [param])
+      : points[closest(points, target)]?.timestamp;
     if (candidate === undefined) continue;
     if (
       time === undefined ||

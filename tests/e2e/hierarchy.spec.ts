@@ -32,6 +32,8 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
       if (path === "/api/telemetry/get" && req.method() === "GET")
         return route.fulfill({ json: { results: {} } });
       const respond = (data: unknown) => route.fulfill({ json: { data } });
+      if (path === "/api/markers/getMarkers" && route.request().method() === "POST")
+        return respond([]);
       if (path === "/api/admin/getNewSessionUUID") return respond({ sessionUUID: "fixture" });
       if (path === "/api/admin/getSensorTypes") return respond({});
       if (

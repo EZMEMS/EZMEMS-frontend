@@ -1,5 +1,48 @@
 # Migration checkpoint
 
+## Phase 12 • 12.3 checkpoint and pause
+
+M23 and remaining M06 download scope shipped on phase12 in 6490397 and 27e0f48. M24 in 458ecc9 and e86584e. M25 in e9a0223, dff5309, 2d2de75, 93e029c and this integration checkpoint. Corrected metadata validation, kept historical sublabel association in edit, and used .gz when only gzip compression is known. D65–D67 stand. No backup jobs or unrequested backend work.
+
+- TypeScript initially flagged the all-missing path after the sparse fix. Explicit undefined resolved it. TypeScript, changed-source ESLint and Prettier passed. 24 focused Vitest tests passed across transport, metadata, List and Single.
+- Default-brand production NTU and ABS builds passed with the existing chunk size warning. Intercepted Chrome passed all five Phase 12 scenarios on each build. Export, labels, recordings and marker captures are local under review/phase12/ntu-1798564396128/ and review/phase12/abs-1798564556431/. Earlier artifacts retained.
+- No live calls, hardware, soak, unrelated benchmarks or exhaustive visual regression. See [backend evidence](known-issues.md) and [stabilization checks](deferred-validation.md). Review the mixed-device interval and deletion assumptions before deployment. Elapsed time uses days for long intervals. Confirmation, palette and device tree controls require visual comparison with owner screenshots.
+- Ready for owner review on phase12. No merge. Pause before M26 device management, pending a new assignment.
+
+## Phase 12.3 • sparse and live checks
+
+After 2d2de75 the first sparse Chrome test snapped to a null reading. Now resolve the nearest finite visible trace, preserving earlier ties and independent List clocks. Intercepted NTU retry passed delayed device response, live period changes, historical return and cancelled sparse drag. Updated elapsed recording clocks and button spacing. Next final integration checks, limitations and push.
+
+## Phase 12.3 • M25 markers
+
+dff5309 pushed. Added marker panel and separate time-domain overlays in List and SingleChart (including turbidity). Owner marker label is the marker name and color on the verified API. TypeScript, scoped lint, three metadata tests and mocked NTU Chrome CRUD, drag, unit conversion, resize, brush zoom and List projection passed. Updated earlier route mocks for getMarkers, not replayed to protect existing artifacts. Next device-switch and sparse/live checks and both variants.
+
+## Phase 12.3 • M25 recordings
+
+After e9a0223, added provider keyed by device, catalog on demand, start/stop, history creation, edit, association and removal dialogs, filters, device intervals, history viewing and ZIP. Three metadata tests passed. TypeScript and component lint passed. Initial Chrome selector timed out, fixed to use accessible combobox role. Intercepted NTU recording workflow passed including double submission, reload, partial stop, ZIP, edit, deletion and historical add. Next marker management and chart overlays. Confirm optional sub_label_id support on start/add and delete board scope with backend later.
+
+## Phase 12.3 • M25 in progress
+
+12.2 pushed e86584e. Device interval helpers use explicit board bounds where present, fall back to recording bounds when absent, and treat null stop as active. Verify mixed server shapes in stabilization. Next integrate Recording panel, historical ranges, ZIP and marker overlays.
+
+## Phase 12.2 • M24
+
+After 458ecc9, implemented Label Management route, recording and sublabel usage, duplicate checks, confirmations, parent and child changes and failure reconciliation. Owner corrected sublabel rename body to {label_id, name}. No recording mutation on label removal. Initial unit file outside discovery moved to tests/unit. Initial Chrome retry exposed a stale draft after refresh, fixed by keying on returned label. TypeScript, scoped lint, 2 unit tests, NTU build and mocked labels Chrome retry passed. Server count limits and referential behavior unverified. M25 next.
+
+## Phase 12.2 • M24 in progress
+
+12.1 pushed as 27e0f48. Added authenticated catalog, label diffs and write reconciliation. Child rename uses owner-confirmed updateLabel with child ID and name pending payload verification. No count cap found. Next validate services and integrate label route and associations.
+
+## Phase 12.1 • M23 and M06 downloads
+
+After 6490397, integrated cancel during authorization and streaming, explicit retry, progress, completion and keyed device disposal. Fixed initial selector type and lint on test mock. Nine transport tests, TypeScript, focused lint, NTU build and intercepted Chrome export passed. ABS integration pending. No backup or live calls. Next M24.
+
+
+## Phase 12 • 12.1 in progress
+
+phase12 from f6e9d14, verified Phase 11 ancestry, reference 074105bd. D65–67 recorded. M06/M23 shared binary transport implemented, 7 transport tests passed. Initial typecheck found an obsolete hook selector, removed. Recheck with UI cancellation and Chrome next. No live or hardware operations. All new review output goes in fresh paths below review/phase12.
+
+
 ## Phase 11 • Integration checkpoint and pause
 
 2026-12-29, phase11 from d7a1faf, reference rewrite-reference 074105bd. 11.1 89e03f7, M21 193fd1e, M22 7578a65. Reuse loaded finer data for nested covered zooms and accept an empty or sparse exact response without looping. Corrected a readonly test fixture after type checking. Four zoom tests pass. Final strict TypeScript, ESLint, formatting, default NTU and ABS production builds, command and model Chrome checks passed. See individual checks below. No full matrix, live, hardware or merge. See [deferred validation](deferred-validation.md) and Q31 before field use.

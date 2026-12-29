@@ -1,3 +1,5 @@
+import { Markers } from "./Markers";
+import { Recordings } from "./Recordings";
 import { StationAction } from "./Commands";
 import { lazy, memo, Suspense, useRef, useState, useSyncExternalStore } from "react";
 import type { BoardInfo } from "../../svc/socketSession";
@@ -152,6 +154,7 @@ interface Props {
 export const GeneralView = memo(function GeneralView({ id, list, info, connected }: Props) {
   const { sensorTypes } = useUser();
   const [expanded, expand] = useState(false);
+  const [tab, change] = useState("General");
   const shown = !list || expanded;
   const station = info?.wire;
   const sensor = station?.SENSOR_ID;
@@ -170,7 +173,7 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
       {list && (
         <button
           className="toggle-panel"
-          aria-label="General"
+          aria-label={shown ? "Collapse details" : "General"}
           aria-expanded={shown}
           onClick={() => expand(!expanded)}
         >
@@ -179,47 +182,61 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
       )}
       {shown && (
         <div className="general-body">
-          <h2>General</h2>
-          <div className="device-info">
-            <header>
-              Docking Stations Info <Diagnostics wire={station} />
-            </header>
-            <p>
-              <span>Serial number: </span>
-              {id}
-            </p>
-            <p>
-              <span>Firmware version: </span>
-              {firmware(station?.FW_REV)}
-            </p>
-            <p>
-              <span>Hardware version: </span>
-              {hardware(station?.HW_REV)}
-            </p>
-            <p>
-              <span>Last time connected: </span>
-              {timestamp(info?.receivedAt)}
-            </p>
-            <p>
-              <span>Sample period: </span>
-              {epochMs(station?.ADC1_PERIOD) ? station.ADC1_PERIOD + " ms" : "—"}
-            </p>
-            <StationAction id={id} kind="identify" />
-          </div>
-          <div className="device-info">
-            <header>Multisensor Info</header>
-            <p>
-              <span>Fluidic connection: </span>
-              {record(type) && typeof type.name === "string" ? type.name : "—"}
-            </p>
-            <p>
-              <span>Sensor ID: </span>
-              {valid ? sensorName(sensor) : "No sensor found"}
-            </p>
-            <LastSensorTime id={id} />
-            <StationAction id={id} kind="prime" />
-          </div>
-          <Model id={id} active={online && !!inserted} />
+          <nav className="detail-tabs">
+            {["General", "Markers", "Recording"].map((t) => (
+              <button aria-pressed={tab === t} key={t} onClick={() => change(t)}>
+                {t}
+              </button>
+            ))}
+          </nav>
+          {tab === "Markers" ? (
+            <Markers />
+          ) : tab === "Recording" ? (
+            <Recordings />
+          ) : (
+            <>
+              <div className="device-info">
+                <header>
+                  Docking Stations Info <Diagnostics wire={station} />
+                </header>
+                <p>
+                  <span>Serial number: </span>
+                  {id}
+                </p>
+                <p>
+                  <span>Firmware version: </span>
+                  {firmware(station?.FW_REV)}
+                </p>
+                <p>
+                  <span>Hardware version: </span>
+                  {hardware(station?.HW_REV)}
+                </p>
+                <p>
+                  <span>Last time connected: </span>
+                  {timestamp(info?.receivedAt)}
+                </p>
+                <p>
+                  <span>Sample period: </span>
+                  {epochMs(station?.ADC1_PERIOD) ? station.ADC1_PERIOD + " ms" : "—"}
+                </p>
+                <StationAction id={id} kind="identify" />
+              </div>
+              <div className="device-info">
+                <header>Multisensor Info</header>
+                <p>
+                  <span>Fluidic connection: </span>
+                  {record(type) && typeof type.name === "string" ? type.name : "—"}
+                </p>
+                <p>
+                  <span>Sensor ID: </span>
+                  {valid ? sensorName(sensor) : "No sensor found"}
+                </p>
+                <LastSensorTime id={id} />
+                <StationAction id={id} kind="prime" />
+              </div>
+              <Model id={id} active={online && !!inserted} />
+            </>
+          )}
         </div>
       )}
     </aside>

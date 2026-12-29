@@ -1,3 +1,4 @@
+import { Labels } from "./components/Labels";
 import { TelemetryLayout } from "./components/Telemetry/TelemetryLayout";
 import { WSMgr } from "./components/WSMgr";
 import { HierarchyTree } from "./components/HierarchyTree/HierarchyTree";
@@ -24,8 +25,11 @@ export function App() {
                   {["alerts", "geolocation"].map((path) => (
                     <Route key={path} path={"/:brand?/" + path} element={<HierarchyTree />} />
                   ))}
+                  <Route path="/label-management" element={<Labels />} />
                   {navigation
-                    .filter(({ path }) => !["/telemetry", "/alerts"].includes(path))
+                    .filter(
+                      ({ path }) => !["/telemetry", "/alerts", "/label-management"].includes(path),
+                    )
                     .map(({ path }) => (
                       <Route key={path} path={path} element={null} />
                     ))}

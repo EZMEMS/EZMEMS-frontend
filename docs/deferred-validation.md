@@ -1,5 +1,13 @@
 # Deferred validation
 
+## Phase 12 • stabilization and manual checks
+
+- With owner-provided sanitized samples, compare response headers and actual formats, filenames and byte integrity at the configured limit. Check interruption on LAN. Backup jobs and test file writes remain out of scope.
+- Owner-run on disposable data only. Retain a copy of recording IDs and intervals, rename a used child, remove the label, and verify unchanged recordings and the server's detached association shape. Verify count constraints and partially completed changes before retrying anything.
+- With isolated devices, create a two-device recording, reload, stop one, compare both intervals, stop the rest, inspect the ZIP and verify deletion scope with disposable metadata. Check sublabel persistence on start and edit. Compare historical add and marker precision around local clock changes. Never run these mutations automatically.
+- Compare both themes, controller cases, label and recording dialogs, turbidity overlays, sparse data and crowded markers with owner captures. Review long-duration formatting (elapsed days instead of approximated months), high-volume lists and the existing bundle warning at stabilization. No hardware, soak, benchmark, legacy screenshot replacement or exhaustive matrix here.
+
+
 ## Phase 11 manual checks • owner-run only
 
 - Obtain sanitized controller snapshots and positive, negative and ambiguous command responses. Check firmware, low-bit fluidic dictionary, Sensor insertion, sensorTTL, reset time units and model orientation against each controller.

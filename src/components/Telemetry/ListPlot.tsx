@@ -1,3 +1,4 @@
+import { MarkerLayer } from "./Markers";
 import { useRefinement } from "../../utils/hooks/useRefinement";
 import { useMemo, useState } from "react";
 import { timePercent, type Bounds, type Domain } from "../../utils/chartPresentation";
@@ -190,6 +191,7 @@ export function ListPlot({ chart, window, tooltip, manual, zoom, onZoom, reload 
         onPointerLeave={() => setPointer(null)}
         onPointerCancel={() => setPointer(null)}
       >
+        <MarkerLayer domain={domain} snap={(time) => cursorTime(series, time, true)} />
         <TimeLabels domain={domain} dates={chart.timeFormat.startsWith("DD")} />
         {!axes.some((a) => a.target) && (
           <div className="single-empty" role="status">

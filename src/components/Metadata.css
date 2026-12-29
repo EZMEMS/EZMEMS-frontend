@@ -1,0 +1,172 @@
+.metadata {
+  font-size: max(1.6rem, 13px);
+  color: var(--text-primary);
+  fieldset {
+    padding: 0;
+    min-width: 0;
+  }
+  :is(input, textarea, select, button) {
+    font: inherit;
+    color: inherit;
+    background: var(--bg-primary);
+    border: 1px solid #8885;
+    padding: 0.65rem 1rem;
+    border-radius: 0.8rem;
+    min-width: 0;
+  }
+  :is(input:not([type="checkbox"]), textarea, select) {
+    width: 100%;
+  }
+  button:hover:enabled,
+  button[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  button:disabled {
+    opacity: 0.5;
+  }
+  button.primary,
+  button.primary:hover {
+    background: var(--accent);
+    color: white;
+  }
+  button.danger,
+  [role="alert"] {
+    color: #e55454;
+  }
+  footer,
+  .palette {
+    display: flex;
+    gap: 1.2rem;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .palette {
+    justify-content: start;
+    padding: 0.6rem;
+  }
+  .palette button {
+    border-radius: 50%;
+    width: 3rem;
+    height: 3rem;
+  }
+  .palette button[aria-pressed="true"] {
+    outline: 2px solid;
+    outline-offset: 3px;
+  }
+  label {
+    display: block;
+  }
+}
+.metadata.modal {
+  margin: auto;
+  padding: 3rem;
+  border-radius: 2rem;
+  min-width: min(48rem, 95vw);
+  max-width: 95vw;
+  max-height: 90vh;
+  background: var(--bg-header);
+  &::backdrop {
+    background: #0007;
+  }
+  > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.25em;
+    font-weight: bold;
+  }
+  > * + *,
+  fieldset > * + * {
+    margin-top: 1.6rem;
+  }
+}
+.labels-page {
+  padding: 4vh 8vw;
+  overflow: auto;
+}
+.labels-panels {
+  margin: 4vh auto;
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 3rem;
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.8rem;
+    padding: 3rem;
+    background: var(--bg-header);
+    border-radius: 2rem;
+    min-width: 0;
+    align-self: start;
+  }
+  section:first-child button {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  span {
+    font-size: 1.4em;
+  }
+  small {
+    float: right;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+}
+
+.detail-tabs {
+  display: flex;
+  justify-content: space-around;
+  button {
+    font-size: 1.8rem;
+    font-weight: bold;
+    padding: 0.8rem;
+    border-bottom: 2px solid transparent;
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--accent);
+  }
+}
+.metadata .entries {
+  display: grid;
+  gap: 1.2rem;
+  grid-template-columns: minmax(0, 1fr);
+  details {
+    border-top: 1px solid var(--line);
+    padding: 1.2rem 0.2rem;
+    overflow-wrap: anywhere;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+  }
+  details p {
+    margin: 0.8rem 0;
+  }
+  footer {
+    gap: 0.6rem;
+    justify-content: space-between;
+  }
+}
+.participants {
+  overflow: auto;
+  max-height: 27vh;
+  label,
+  details {
+    padding-left: 2rem;
+  }
+  summary {
+    cursor: pointer;
+  }
+}
+
+.telemetry-main .metadata button:not(.palette button) {
+  padding: 0.6rem 1.1rem;
+  min-height: 3.2rem;
+  flex-shrink: 0;
+}
+.telemetry-main .detail-tabs button {
+  padding: 0.7rem 1rem;
+  font-size: 1.8rem;
+  font-weight: bold;
+}

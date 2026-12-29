@@ -11,6 +11,7 @@ export const config = {
     live: "telemetry/live",
     connectivity: "telemetry/connectivity",
     queryLimit: 1000,
+    exportLimit: 500000,
     initialPeriodMs: 30000,
   },
 } as const;

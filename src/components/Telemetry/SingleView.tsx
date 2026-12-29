@@ -1,3 +1,5 @@
+import { markerTime } from "../../utils/markerTime";
+import { MarkerLayer } from "./Markers";
 import { useRefinement } from "../../utils/hooks/useRefinement";
 import { useManualBounds } from "../../utils/hooks/useManualBounds";
 import { memo, useMemo, useState, type ReactNode } from "react";
@@ -203,6 +205,16 @@ export function SingleChart({
           </div>
         );
       })}
+      <MarkerLayer
+        domain={domain}
+        snap={(time) =>
+          markerTime(
+            series,
+            time,
+            lines.map((l) => l.field),
+          )
+        }
+      />
       <TimeLabels domain={domain} dates={dates} />{" "}
       <Geometry
         series={series}
