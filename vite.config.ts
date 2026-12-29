@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
     envDir: false,
     envPrefix: [],
     define: {
+      __ROOT_PLACE_NAME__: JSON.stringify(profile.rootName),
       __TELEMETRY__: JSON.stringify(profile.telemetry),
       __CONNECTION__: JSON.stringify(profile.connection),
     },

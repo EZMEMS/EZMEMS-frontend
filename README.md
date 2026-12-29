@@ -26,6 +26,8 @@ Use Node 26 LTS (see .nvmrc), npm and Chrome. Run `npm ci` then `npm run dev`. O
 
 ## Build settings
 
+Set ROOT_PLACE_NAME to change the displayed name of the real root Place (default Root). Device Manager changes directory membership even for offline Stations. Place removal unassigns Stations before deleting empty Places. Check the refreshed directory if interrupted.
+
 Profiles live in cfg/env. See [addresses](docs/build-variants.md). In PowerShell use `npm.cmd` for argument forwarding. Public environment overrides take precedence over the selected profile. Omit APP_VARIANT for NTU or set it to Absorbance. APP_BRAND accepts default or renolit independently. BE_URL is an HTTP(S) origin including port, empty for same-origin. DEBUG_WS_TELEMETRY accepts true or false. Never place secrets in client configuration.
 
 ```powershell

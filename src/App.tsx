@@ -1,3 +1,4 @@
+import { DeviceManager } from "./components/DeviceManager/DeviceManager";
 import { Labels } from "./components/Labels";
 import { TelemetryLayout } from "./components/Telemetry/TelemetryLayout";
 import { WSMgr } from "./components/WSMgr";
@@ -25,10 +26,14 @@ export function App() {
                   {["alerts", "geolocation"].map((path) => (
                     <Route key={path} path={"/:brand?/" + path} element={<HierarchyTree />} />
                   ))}
+                  <Route path="/device-manager" element={<DeviceManager />} />
                   <Route path="/label-management" element={<Labels />} />
                   {navigation
                     .filter(
-                      ({ path }) => !["/telemetry", "/alerts", "/label-management"].includes(path),
+                      ({ path }) =>
+                        !["/telemetry", "/alerts", "/device-manager", "/label-management"].includes(
+                          path,
+                        ),
                     )
                     .map(({ path }) => (
                       <Route key={path} path={path} element={null} />

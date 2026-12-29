@@ -1,3 +1,4 @@
+import { config } from "../../config";
 import { memo, useMemo, useState, type CSSProperties } from "react";
 import { TreeIcon } from "../IconComponents/TreeIcon";
 import {
@@ -130,9 +131,13 @@ export function StationTree({ root, discovered, query, filter, selected, select,
   );
   function placeItem(place: PlaceNode, level: number): React.ReactNode {
     const key = String(place.id);
+    const title = place === root ? config.rootName : place.name;
     const closed = collapsed.has(key);
-    const extra = place === root ? discovered : [];
-    const hasChildren = place.children.length > 0 || extra.length > 0;
+    const assigned =
+      place === root
+        ? place.children.filter((c) => "children" in c || c.placeId !== null)
+        : place.children;
+    const hasChildren = assigned.length > 0;
     const classes =
       (closed ? " collapsed" : "") +
       (!hasChildren ? " no_children" : "") +
@@ -153,7 +158,7 @@ export function StationTree({ root, discovered, query, filter, selected, select,
               className={"arrow-toggler" + classes}
               type="button"
               aria-expanded={!closed}
-              aria-label={place.name}
+              aria-label={title}
               disabled={!!filter || !hasChildren}
             >
               <TreeIcon name="arrow" />
@@ -164,7 +169,9 @@ export function StationTree({ root, discovered, query, filter, selected, select,
                   <TreeIcon name="machine" />
                 </div>
                 <div className="title-container">
-                  <h5 className="node-title">{place.name}</h5>
+                  <h5 className="node-title" title={place.name}>
+                    {title}
+                  </h5>
                   <ul className="inner-indicators">
                     {(Object.keys(labels) as Status[]).map(
                       (type) =>
@@ -183,19 +190,30 @@ export function StationTree({ root, discovered, query, filter, selected, select,
         </div>
         {!closed && hasChildren && (
           <ul className="children">
-            {place.children.map((child) => {
+            {assigned.map((child) => {
               if ("children" in child) return placeItem(child, level + 1);
               return stationItem(child.id, level);
             })}
-            {extra.map((s) => stationItem(s.id, level))}
           </ul>
         )}
       </li>
     );
   }
+  const unassigned = root?.children
+    .map((child) =>
+      "placeId" in child && child.placeId === null ? stationItem(child.id, 0) : null,
+    )
+    .filter(Boolean);
   return (
     <ul className="root-list">
-      {root ? placeItem(root, 0) : discovered.map((s) => stationItem(s.id, 0))}
+      {root && placeItem(root, 0)}
+      {!!unassigned?.length && (
+        <li className="unassigned">
+          <h3>Unassigned Docking Stations</h3>
+          <ul>{unassigned}</ul>
+        </li>
+      )}
+      {discovered.map((s) => stationItem(s.id, 0))}
     </ul>
   );
 }

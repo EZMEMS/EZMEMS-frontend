@@ -1,5 +1,10 @@
 # Deferred validation
 
+## Phase 13
+
+- Before production use, verify B01/B04/B08 with backend owners. On disposable isolated data only, the owner can record Station IDs, history, markers and recordings, move an offline Station, unassign and reload, then remove a nested Place. Verify every Station and its associated records survive, confirm no unintended changes after interruption and inspect the directory before retrying. No automated live mutations.
+- Compare both themes with owner captures, including deep trees and long names. Device Manager uses explicit row actions and an accessible selection alternative to drag. The bottom section follows D68. Verify controller-specific firmware and first connection examples.
+
 ## Phase 12 • stabilization and manual checks
 
 - With owner-provided sanitized samples, compare response headers and actual formats, filenames and byte integrity at the configured limit. Check interruption on LAN. Backup jobs and test file writes remain out of scope.

@@ -3,6 +3,7 @@ import capabilities from "@selected-variant";
 
 export const config = {
   brand,
+  rootName: __ROOT_PLACE_NAME__,
   capabilities,
   connection: __CONNECTION__,
   ...__TELEMETRY__,

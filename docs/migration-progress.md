@@ -1,5 +1,12 @@
 # Migration checkpoint
 
+## Phase 13 • 13.1 M26 • 2026-12-29
+
+phase13 from synchronized c37860b containing 7c1084c. Read-only rewrite-reference 074105bd unchanged. Implemented Device Manager, shared directory reads and guarded verified writes, configurable root and separate unassigned section. D68–D71 supersede prior scope. No Station delete, monitor or cloud Accounts. B04/B08 remain deployment checks.
+
+- Local Node 26.15.1. Fixed initial dialog union narrowing and optional timestamp types. Corrected test expectations for nested unassignment order and scoped an ambiguous All selector. Strict TypeScript, changed ESLint/Prettier, 66 focused tests, NTU production and two intercepted Chrome workflows passed. Existing renderer chunk warning. Captures under review/phase13/ntu-default-1798576151271 and hierarchy-1798576146286.
+- No live backend, hardware, exhaustive visuals or soak. ABS and branding follow in integration. Next M27.
+
 ## Phase 12 • 12.3 checkpoint and pause
 
 M23 and remaining M06 download scope shipped on phase12 in 6490397 and 27e0f48. M24 in 458ecc9 and e86584e. M25 in e9a0223, dff5309, 2d2de75, 93e029c and this integration checkpoint. Corrected metadata validation, kept historical sublabel association in edit, and used .gz when only gzip compression is known. D65–D67 stand. No backup jobs or unrequested backend work.

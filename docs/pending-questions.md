@@ -39,7 +39,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | ID | Question | Affected tasks |
 |---|---|---|
 | Q17 | Confirm FRQ scaling despite Hz label, grid-only highlights and compact spectrum navigation. | M15, M16, M20, M29 |
-| Q18 | Confirm board membership aliases and root write encoding. | M12, M26 |
+| Q18 | D68–D69 settle policy. Verify deployed membership and deletion guarantees in B04 and B08. | M12, M26 |
 | Q19 | Resolved by D50. Revisit provisional times only if field evidence warrants tuning. | M14–M20 |
 | Q20 | Resolved by D50. At the persistence limit remove the wavelength. | M10, M15, M16, M20 |
 | Q21 | D50 settles timing, hysteresis and manual precedence. Verify future auxiliary trace membership and metric span exceptions with those views. | M17–M20 |

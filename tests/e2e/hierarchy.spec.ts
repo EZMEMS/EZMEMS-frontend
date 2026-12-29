@@ -70,10 +70,10 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
     return route.abort();
   });
   const variant = process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu";
+  const directory = "review/phase13/hierarchy-" + Date.now() + "/";
   const capture = async (name: string) => {
     await page.screenshot({
-      path:
-        "review/m12/" + variant + "-" + (process.env.APP_BRAND || "default") + "-" + name + ".png",
+      path: directory + variant + "-" + (process.env.APP_BRAND || "default") + "-" + name + ".png",
       clip: { x: 0, y: 0, width: 480, height: 1080 },
     });
   };
@@ -81,8 +81,8 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   await expect(page.locator(".board")).toHaveCount(4);
   await expect.poll(() => !!connectivity).toBe(true);
   await expect.poll(() => polls[0]).toBe("[]");
-  await expect(page.getByText("Plant 1")).toBeVisible();
-  await expect(page.getByText("ROOT")).toHaveCount(0);
+  await expect(page.getByTitle("Plant 1")).toBeVisible();
+  await expect(page.getByText("Root", { exact: true })).toHaveCount(1);
   const now = Date.now();
   const first = {
     BOARD_ID: "00001234",
@@ -133,7 +133,7 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   empty = true;
   await page.reload();
   await expect(page.locator("aside")).toHaveAttribute("aria-busy", "false");
-  await expect(page.getByText("Empty plant")).toBeVisible();
+  await expect(page.getByTitle("Empty plant")).toBeVisible();
   await expect(page.locator(".board")).toHaveCount(0);
   await capture("empty");
   large = true;

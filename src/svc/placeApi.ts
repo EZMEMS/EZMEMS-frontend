@@ -5,6 +5,7 @@ export type PlaceId = string | number;
 export interface Place {
   id: PlaceId;
   name: string;
+  description?: string;
   parentPlaceId: PlaceId | null;
 }
 
@@ -18,7 +19,9 @@ function readPlace(row: unknown): Place {
   // Only an absent canonical field permits the legacy fallback. Null identifies the root.
   const parentPlaceId = Object.hasOwn(row, "parentPlaceId") ? row.parentPlaceId : row.parentId;
   if (parentPlaceId !== null && !isPlaceId(parentPlaceId)) throw new ApiError("invalid-response");
-  return { id: row.id, name: row.name, parentPlaceId };
+  if (row.description != null && typeof row.description !== "string")
+    throw new ApiError("invalid-response");
+  return { id: row.id, name: row.name, parentPlaceId, description: row.description ?? "" };
 }
 
 export const placeApi = {

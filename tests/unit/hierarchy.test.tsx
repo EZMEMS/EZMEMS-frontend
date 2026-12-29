@@ -237,7 +237,7 @@ it("polls and allows offline discovery before the directory resolves", async () 
   expect(screen.getByText("Not connected", { selector: ".connection-text" })).toBeTruthy();
   expect(screen.queryByText("ROOT")).toBeNull();
   await act(async () => resolve(Response.json({ data: { assetHierarchy: places } })));
-  expect(screen.getByText("Factory")).toBeTruthy();
+  expect(screen.getByTitle("Factory")).toBeTruthy();
   expect(
     screen.getByText("001").closest(".board")?.parentElement?.parentElement?.querySelector("h5")
       ?.textContent,
@@ -268,9 +268,9 @@ it("keeps the last valid tree and selection through invalid refreshes", async ()
     await act(async () => {
       fireEvent.click(screen.getByText("Refresh"));
     });
-    expect(screen.getByText("Factory")).toBeTruthy();
+    expect(screen.getByTitle("Factory")).toBeTruthy();
     expect(screen.getByText("001")).toBeTruthy();
-    expect(screen.queryByText("Invalid")).toBeNull();
+    expect(screen.queryByTitle("Invalid")).toBeNull();
     expect(f.session().getConnections().requestedBoard).toBe("001");
   }
   for (const boards of [[station, station], [{ ...station, parentId: 99 }]]) {
@@ -278,7 +278,7 @@ it("keeps the last valid tree and selection through invalid refreshes", async ()
     await act(async () => {
       fireEvent.click(screen.getByText("Refresh"));
     });
-    expect(screen.getByText("Factory")).toBeTruthy();
+    expect(screen.getByTitle("Factory")).toBeTruthy();
   }
   respond(
     [{ ...station, parentId: 6 }],
@@ -288,7 +288,7 @@ it("keeps the last valid tree and selection through invalid refreshes", async ()
     ],
   );
   fireEvent.click(screen.getByText("Refresh"));
-  expect(await screen.findByText("Renamed")).toBeTruthy();
+  expect(await screen.findByTitle("Renamed")).toBeTruthy();
   expect(screen.getByText("Legacy")).toBeTruthy();
   expect(screen.queryByText("Incomplete")).toBeNull();
   expect(f.session().getConnections().requestedBoard).toBe("001");

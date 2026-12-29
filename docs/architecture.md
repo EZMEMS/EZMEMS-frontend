@@ -1,5 +1,13 @@
 # Architecture and telemetry
 
+## Phase 13 • M26
+
+Device Manager and Telemetry use the same validated tree, directory loader and socket selection. Re-read on route entry. Connectivity updates affect status and details without rebuilding the directory. ROOT_PLACE_NAME changes only the displayed root. Use directory createdAt and connectivity ts for first and last connection as in DvcMngrRightSide. Keep FW_REV decimal formatting here. Missing fields remain unknown. Sort unassigned Stations by serial or creation time using the displayed options.
+
+NodeManagementForm and deviceMgmt verify addAsset and editAsset with parentId, assetName, description and assetId on edit. DragAndDropConfirmation verifies assignBoardToAsset with boardId and assetId, explicitly null for unassignment. Membership reads use boards[].parentId. No synthetic TOP_LEVEL. DeleteMachineConfirmation only establishes deleteAsset with assetId.
+
+One operation at a time. Recheck the confirmed directory before writing. Read back after each step, verify membership, identities, names, descriptions and parents. Unassign the entire affected set before deleting verified empty leaves in postorder. On failure stop and reload, disable writes on invalid refresh. Navigation aborts pending work. No rollback, retries, cascade assumption or server lock. See B08 for limitations.
+
 ## Phase 12 • M24 and M25
 
 Label Management loads labels and recordings together to show associations by ID. Parent edits preserve the ID. Owner-confirmed child rename posts label_id and name to updateLabel. Removal never fans out to recordings. Parent and child writes are sequential and can partially commit. Stop at the first failure, reload authoritative data, show the error and require explicit action before another write.

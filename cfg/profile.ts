@@ -83,6 +83,7 @@ export function parseProfile(env: Env) {
   return {
     variant: selectVariant(env.APP_VARIANT),
     brand: selectBrand(env.APP_BRAND),
+    rootName: env.ROOT_PLACE_NAME?.trim() || "Root",
     connection: connection(env),
     telemetry: {
       liveTimeline: { mode, delayMs: duration(env, "LIVE_TIMELINE_DELAY_MS", 3000, true) },
@@ -103,6 +104,7 @@ export function loadProfile(mode: string, overrides: Env) {
   for (const key of [
     "APP_VARIANT",
     "APP_BRAND",
+    "ROOT_PLACE_NAME",
     "BE_URL",
     "DEBUG_WS_TELEMETRY",
     "CONNECTIVITY_POLL_MS",

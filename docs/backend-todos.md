@@ -21,10 +21,11 @@ These are open checks. Client inconsistencies alone cannot establish server defe
 
 | ID | Question and requested evidence |
 |---|---|
-| B04 | Q18. Confirm board id vs boardId/idKey, membership parentId and root edit encoding with sanitized directory and assignment examples. Explain omission vs unassignment. |
+| B04 | Q18. Verify board id, membership parentId, explicit null vs omission and assignment to actual root ID against sanitized samples. Reference sends boardId and assetId (null to unassign). Root edits are excluded. |
 | B05 | Q22. Compare EC and flow units, value scale and units array shape across definitions, saved thresholds, events and telemetry. Include one matched pair for each. |
 | B06 | Q13/Q25. Establish range clock, inclusive edges, limit scope, normalization, averaging, actual missing values and available raw replay resolution from matched chart and file examples. Distinguish absent rows, explicit nulls and genuine zero. |
 | B07 | Q14. Document session validity after restart and terminal vs retryable socket close codes. |
+| B08 | M26. Verify empty-leaf deleteAsset preserves detached Station data and rejects newly occupied Places. Check read-after-write visibility, errors, interrupted writes and concurrent edits. Client checks cannot close the interval between read and delete. Confirm createdAt format and description round-trip. |
 
 ## Frontend dependencies
 

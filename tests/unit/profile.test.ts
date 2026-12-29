@@ -32,6 +32,7 @@ describe("build selections", () => {
       expect(loadProfile(mode, { APP_BRAND: brand })).toEqual({
         variant,
         brand,
+        rootName: "Root",
         telemetry: {
           liveTimeline: { mode: "continuous", delayMs: 3000 },
           opticalPersistenceMs: 180000,
@@ -45,6 +46,7 @@ describe("build selections", () => {
         },
       });
     }
+    expect(loadProfile(mode, { ROOT_PLACE_NAME: " Factory " }).rootName).toBe("Factory");
     expect(loadProfile(mode, {}).brand).toBe("default");
   });
 
