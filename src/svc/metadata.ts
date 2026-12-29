@@ -56,14 +56,33 @@ function list<T>(data: unknown): T[] {
   return data;
 }
 export async function catalog({ token, signal }: RequestContext) {
-  const [labels, records] = await Promise.all(
-    ["/api/labels/getLabels", "/api/recordings/getRecordings"].map((path) =>
-      generalSvc.getSvc(token, path as `/api/${string}`, signal),
-    ),
-  );
+  const [rawLabels, records] = await Promise.all([
+    generalSvc.getSvc(token, "/api/labels/getLabels", signal),
+    generalSvc.getSvc(token, "/api/recordings/getRecordings", signal),
+  ]);
+  const labels = list<Label>(rawLabels);
+  for (const label of labels) {
+    if (typeof label.color !== "string") throw new ApiError("invalid-response");
+    if (label.subLabels != null) list<Child>(label.subLabels);
+  }
   const recordings = list<Recording>(records);
-  if (!recordings.every((r) => Array.isArray(r.boards))) throw new ApiError("invalid-response");
-  return { labels: list<Label>(labels), recordings };
+  for (const record of recordings) {
+    if (
+      !Array.isArray(record.boards) ||
+      !record.boards.every(
+        (board) => board && typeof board.boardId === "string" && board.boardId.length > 0,
+      )
+    )
+      throw new ApiError("invalid-response");
+    for (const item of [record, ...record.boards]) {
+      if (
+        (item.startedAt != null && !Number.isFinite(Date.parse(item.startedAt))) ||
+        (item.stoppedAt != null && !Number.isFinite(Date.parse(item.stoppedAt)))
+      )
+        throw new ApiError("invalid-response");
+    }
+  }
+  return { labels, recordings };
 }
 export function deleteLabel(ctx: RequestContext, id: Id) {
   return post(ctx, "/api/labels/deleteLabel", { id });

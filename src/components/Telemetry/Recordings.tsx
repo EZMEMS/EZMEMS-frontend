@@ -58,7 +58,6 @@ export function RecordingProvider({ board, root, extra, view, children }: Props)
           <Feedback state={state} />
           {state.data && (
             <RecordingForm
-              key={state.revision}
               {...{ board, root, extra, state, action }}
               close={() => set(undefined)}
               labels={state.data.labels}
@@ -233,7 +232,7 @@ function RecordingForm({
               ))}
             </select>
           </label>
-          {options.length > 0 && (
+          {!range && options.length > 0 && (
             <label>
               Sub-label
               <select

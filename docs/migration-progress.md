@@ -1,5 +1,14 @@
 # Migration checkpoint
 
+## Phase 12 • 12.3 checkpoint and pause
+
+M23 and remaining M06 download scope shipped on phase12 in 6490397 and 27e0f48. M24 in 458ecc9 and e86584e. M25 in e9a0223, dff5309, 2d2de75, 93e029c and this integration checkpoint. Corrected metadata validation, kept historical sublabel association in edit, and used .gz when only gzip compression is known. D65–D67 stand. No backup jobs or unrequested backend work.
+
+- TypeScript initially flagged the all-missing path after the sparse fix. Explicit undefined resolved it. TypeScript, changed-source ESLint and Prettier passed. 24 focused Vitest tests passed across transport, metadata, List and Single.
+- Default-brand production NTU and ABS builds passed with the existing chunk size warning. Intercepted Chrome passed all five Phase 12 scenarios on each build. Export, labels, recordings and marker captures are local under review/phase12/ntu-1798564396128/ and review/phase12/abs-1798564556431/. Earlier artifacts retained.
+- No live calls, hardware, soak, unrelated benchmarks or exhaustive visual regression. See [backend evidence](known-issues.md) and [stabilization checks](deferred-validation.md). Review the mixed-device interval and deletion assumptions before deployment. Elapsed time uses days for long intervals. Confirmation, palette and device tree controls require visual comparison with owner screenshots.
+- Ready for owner review on phase12. No merge. Pause before M26 device management, pending a new assignment.
+
 ## Phase 12.3 • sparse and live checks
 
 After 2d2de75 the first sparse Chrome test snapped to a null reading. Now resolve the nearest finite visible trace, preserving earlier ties and independent List clocks. Intercepted NTU retry passed delayed device response, live period changes, historical return and cancelled sparse drag. Updated elapsed recording clocks and button spacing. Next final integration checks, limitations and push.

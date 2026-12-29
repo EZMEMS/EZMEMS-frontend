@@ -98,6 +98,7 @@ test("exports originals, stops transfer and retries explicitly", async ({ page, 
 test("labels keep recording IDs on failure, edit and deletion", async ({ page, baseURL }) => {
   const record = {
     id: 12,
+    startedAt: new Date(start).toISOString(),
     name: "Test run",
     boards: [{ boardId: ids[0] }],
     label: { labelId: 1, sublabelId: 2 },

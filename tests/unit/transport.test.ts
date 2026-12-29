@@ -97,6 +97,7 @@ it("tracks local filenames, timeout, failure and UI stop", async () => {
 });
 
 it("prefers UTF-8 and safe server names with media type fallbacks", () => {
+  expect(fileName(new Headers({ "Content-Type": "application/gzip" }), "a.xlsx")).toBe("a.gz");
   const name = (value: string) => fileName(new Headers({ "Content-Disposition": value }), "a.xlsx");
   expect(name("attachment; filename=a.csv; filename*=UTF-8''%C2%B5%20test.csv")).toBe("µ test.csv");
   expect(name('attachment; filename="../a;b.zip"')).toBe("a;b.zip");

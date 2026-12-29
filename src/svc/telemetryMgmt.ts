@@ -69,8 +69,8 @@ export interface Transfer {
 const extensions: Record<string, string> = {
   "application/zip": "zip",
   "application/x-zip-compressed": "zip",
-  "application/gzip": "csv.gz",
-  "application/x-gzip": "csv.gz",
+  "application/gzip": "gz",
+  "application/x-gzip": "gz",
   "text/csv": "csv",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
   "application/vnd.ms-excel": "xls",

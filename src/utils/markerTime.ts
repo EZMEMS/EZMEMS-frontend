@@ -15,4 +15,5 @@ export function markerTime(points: readonly Point[], target: number, fields: rea
     if (point && fields.some((field) => Number.isFinite(point.values[field])))
       return point.timestamp;
   }
+  return undefined;
 }

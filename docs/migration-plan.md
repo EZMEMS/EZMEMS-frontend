@@ -1,6 +1,6 @@
 # Migration plan
 
-> Phase 11 covers D58–D64, M21 and M22. See [progress](migration-progress.md) and the [deferred validation register](deferred-validation.md). M23 is next after owner review of Q09.
+> Phase 11 covers D58–D64, M21 and M22. See [progress](migration-progress.md) and the [deferred validation register](deferred-validation.md). Phase 12 covers M23–M25 under D65–D67. See the checkpoint log for validation.
 
 > Phase 10 implements [M19 NTU](architecture/m19.md) and [M20 spectrum](architecture/m20.md) under D56–D57. See the [integrated review](architecture/phase10-review.md) and [reassessment](#reassessment-after-m20).
 >
@@ -68,7 +68,7 @@ See [progress](migration-progress.md) for completion and partial scope. Dependen
 | M20 | M15, M16, M18 | Port spectrum tiles and views. Verify ABS/T90, UV gaps, channel changes, static ruler, normalization and NTU exclusion. Leave spectrum offset work open pending upstream sync |
 | M21 | M15 | Port GeneralView and 3D details. Verify status, firmware, connectivity modal, model orientation and disposal |
 | M22 | M19, M20, M21 | Port supported offsets, identify and priming for reachable devices. Enforce build and reachability at dispatch and timer completion. ABS contains no NTU-only commands. Defer spectrum offsets under Q04 without blocking other work |
-| M23 | M14, M13 | Port telemetry exports and backup controls. Verify file naming, status and permission handling with simulated files |
+| M23 | M14, M13 | Port telemetry exports and preserve backup settings only (D65). Verify file naming, status and permission handling with simulated files |
 | M24 | M14 | Port labels and recording associations. Validate mocked edits, confirmations, sublabel limits and recording preservation (D66) |
 | M25 | M24, M18 | Port recording and marker workflows. Verify range add, start/stop, edit, ZIP, drag/reposition, delete and refresh with mocks |
 | M26 | M12 | Port device management reducer, tree and details. Verify drag, unassign, search, node forms, cancellation and reload. Hide unreachable device controls while retaining historical access. Record monitor disposition |

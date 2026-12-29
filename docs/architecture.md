@@ -1,5 +1,14 @@
 # Architecture and telemetry
 
+## Phase 12 • M24 and M25
+
+Label Management loads labels and recordings together to show associations by ID. Parent edits preserve the ID. Owner-confirmed child rename posts label_id and name to updateLabel. Removal never fans out to recordings. Parent and child writes are sequential and can partially commit. Stop at the first failure, reload authoritative data, show the error and require explicit action before another write.
+
+The selected board owns the recording and marker contexts. Load recordings and labels when the panel or historical form opens. Use only metadata to restore active bundles. Explicit board timestamps take precedence for that board, falling back to recording fields when omitted. A null stop denotes an active interval. Start and stop leave timestamps to the backend. Historical add uses the selected range as ISO. A user can stop the selected board or all still-active participants. The recording action uses a dedicated ZIP request. No recording socket or measurement cache is involved.
+
+Load markers on first applicable chart or panel. Use the wire name and color as the displayed label. Marker ISO time remains separate from connectivity and receipt time. List, Single and turbidity overlay the visible chart domain. Drops snap to a finite visible trace sample, choosing the earlier timestamp on a tie. Sparse gaps remain gaps. Confirm before moving or deleting. Markers do not participate in chart vectors, aggregation, unit conversion or scaling. Dispose pending reads and writes on board change, ignore late responses and never automatically replay a write.
+
+
 ## Phase 12 • M23
 
 D65 keeps download=true, full allTelemetry and config.api.exportLimit independent of display processing. Use Content-Disposition UTF-8 then ordinary basename, explicit media type, finally reference local range .xlsx for the UI or .csv.gz for the bare adapter. These extensions are conventions only. No captured headers verify actual format. Use original blob bytes and report determinate progress only for a known unencoded length. Stop aborts client fetch and blocks late saves. Recording ZIP retains a separate recordingId POST.

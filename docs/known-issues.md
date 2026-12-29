@@ -1,5 +1,15 @@
 # Findings to characterize
 
+## Phase 12 • backend evidence still needed
+
+These are unverified contracts, not confirmed server defects. No live service was contacted.
+
+- The original export's media type, name, server-side limit enforcement and handling of an aborted client are unknown. Gzip alone establishes compression only. Confirm the ZIP response independently.
+- There is no cascade flag in the inspected deleteLabel request. The reference separately calls deleteRecording. The migrated client never does so when deleting a label. Verify database constraints and the shape of detached labels before deployment. No client count limit was evident.
+- Confirm the per-board timestamps returned after a partial stop and whether the server requires a single board on delete. The confirmation explicitly lists affected IDs. A supplied boardId takes priority, otherwise the dialog targets the listed bundle. Confirm sub_label_id on start and edit. Historical add uses the selected board and ISO range. Assign a sublabel via edit afterward.
+- Marker associations use name and color. No independent recording label ID was present on the marker wire contract.
+
+
 Static findings at [baseline](source-baseline.md). No runtime failures asserted. Record a reproducer before correcting behavior. Questions refer to [pending decisions](pending-questions.md).
 
 | ID | Evidence and possible impact | Next check |
@@ -12,8 +22,8 @@ Static findings at [baseline](source-baseline.md). No runtime failures asserted.
 | I05 | GeneralView uses mask 0xf and DvcMngrMonitor 0xff. checkSensorInserted accepts connected, status uses ts or UT64 by caller. ID normalization differs between tree and transport. | Q05 compare sentinel, stale timestamps, mixed IDs and firmware |
 | I06 | common.getBrand can treat an unbranded route as brand. AppLogo points to an unmatched root. | Q06 test direct entry, refresh, logo and old bookmarks |
 | I07 | Device edit toggle commented out, monitor load button empty, draft configuration values present. AlertsPage exposes only Telemetry Thresholds. ModelDetails Alerts tab commented out. | Q07 separate hidden components from actual navigation |
-| I08 | LabelManagementSystem existing sublabel changes commented out. New sublabel and delete label calls omit auth argument. Deletion optionally fans out to recordings. | Q08 verify intended access, cascade scope and partial errors with mocks |
-| I09 | useTelemetryDownloader passes signal but telemetryMgmt.downloadTelemetry does not forward it. Hook defaults xlsx, service fallback csv.gz, recording caller zip. Auto backup writes sample text. | Q09 inspect mock filenames, cancellation and intended backup behavior |
+| I08 | LabelManagementSystem existing sublabel changes commented out. New sublabel and delete label calls omit auth argument. Deletion optionally fans out to recordings. | D66 implemented and mocked. Check server association cleanup separately. |
+| I09 | useTelemetryDownloader passes signal but telemetryMgmt.downloadTelemetry does not forward it. Hook defaults xlsx, service fallback csv.gz, recording caller zip. Auto backup writes sample text. | D65 implemented and mocked. Verify server headers. Backup excluded. |
 | I10 | NodeManagementForm invokes asset changes without awaiting completion. HierarchyTree changes refs before async marker/alert reads complete. | Simulate delayed failures and rapid switching before deciding on fixes |
 | I11 | DeviceHierarchyMgmt calls SensorMgmtSvc.c2dMsg while the current method lives on telemetrySvc. Legacy diagnostics and SvcDev include side effects. | Q07 review direct links without running diagnostics |
 | I12 | WSMgr logs entire socket events. Service URLs include authentication data. Some catches discard errors. | M11 avoids socket and credential logging. Browser transport diagnostics remain outside app control |

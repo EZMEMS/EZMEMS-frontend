@@ -23,6 +23,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q06 | Which hash should open at root or logo click? Should existing branded bookmarks redirect to unbranded hashes while ignoring URL brand? | M04, M27 |
 | Q07 | Which direct-only geo, user, diagnostics and draft routes remain supported? Is the monitor/soft station wizard intentionally hidden? Which legacy build profiles still ship? | M26, M27, M31 |
 | Q08 | D66 resolves editing and prohibits recording deletion. Owner confirmed updateLabel with label_id and name. No enforced count limit found in UI. Verify server limits later. | M24 |
+| Phase 12 backend verification | Confirm optional sub_label_id on start/edit, mixed per-board bounds, deleteRecording board scope, label detachment and child limits with sanitized evidence. See deferred validation. | Stabilization |
 | Q09 | D65 resolves originals, cancellation and backup. Request sanitized download response headers for exact fallback format. | M23 |
 | Q10 | Which Chrome viewport sizes, scaling and approved reference captures should be used for visual comparison? | M28, M32 |
 | Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? M22 opens the property-based modal using the verified NTU metric. Recommend retaining this repair. | M06, M19, M22, M27, M29 |
