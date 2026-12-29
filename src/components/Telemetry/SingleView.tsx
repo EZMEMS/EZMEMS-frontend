@@ -1,5 +1,6 @@
 import { memo, useMemo, useState, type ReactNode } from "react";
-import { gapPolicy, presentation, type Mode } from "../../config/presentation";
+import { LineTrace, TimeLabels } from "./ChartMarks";
+import { presentation, type Mode } from "../../config/presentation";
 import { useSetting, useSettingsStore } from "../../context/SettingsContext";
 import {
   automatic,
@@ -13,11 +14,9 @@ import { useChartScale } from "../../utils/hooks/useChartScale";
 import type { Basic } from "../../utils/registry";
 import {
   closest,
-  linePaths,
   localLabel,
   manualBounds,
   singleScale,
-  timeTicks,
   traces,
   yPercent,
   type Scalar,
@@ -178,7 +177,7 @@ function SingleChart({
       </div>
     );
   const { low, high } = scale;
-  const ticks = timeTicks(domain, dates);
+
   const labels = new Set<string>();
   return (
     <div className="single-plot" data-low={low} data-high={high} data-from={from} data-to={to}>
@@ -192,25 +191,7 @@ function SingleChart({
           </div>
         );
       })}
-      {ticks.map(({ time, label }, i) => (
-        <span
-          className="single-tick"
-          key={time}
-          style={{
-            left: timePercent(time, domain) + "%",
-            transform:
-              ticks.length === 1
-                ? "translateX(-50%)"
-                : i === 0
-                  ? "none"
-                  : i === ticks.length - 1
-                    ? "translateX(-100%)"
-                    : "translateX(-50%)",
-          }}
-        >
-          {label}
-        </span>
-      ))}
+      <TimeLabels domain={domain} dates={dates} />{" "}
       <Geometry
         series={series}
         metric={metric}
@@ -255,7 +236,6 @@ const Geometry = memo(function Geometry({
   low,
   high,
 }: Marks & Domain & Bounds & { mode: Mode }) {
-  const policy = gapPolicy(mode, to - from, metric);
   const bounds = { low, high };
   const base = yPercent(Math.max(low, Math.min(0, high)), bounds);
   const width = 100 / presentation.temperature.full;
@@ -286,26 +266,19 @@ const Geometry = memo(function Geometry({
               />
             );
           })
-        : lines.map(({ field, color, width, dashed }) => {
-            const { line, solid, dotted, dots } = linePaths(
-              series,
-              field,
-              { from, to },
-              bounds,
-              policy,
-            );
-            if (!line) return null;
-            return (
-              <g key={field} data-field={field} stroke={color} strokeWidth={width} fill="none">
-                <path d={line} strokeDasharray={dashed ? "6 6" : undefined} />
-                {solid && <path d={solid} data-gap="solid" />}
-                {dotted && (
-                  <path d={dotted} data-gap="dotted" strokeDasharray="0 6" strokeLinecap="round" />
-                )}
-                {dots && <path d={dots} strokeLinecap="round" strokeWidth="6" />}
-              </g>
-            );
-          })}
+        : lines.map((line) => (
+            <LineTrace
+              key={line.field}
+              {...line}
+              series={series}
+              property={metric}
+              mode={mode}
+              from={from}
+              to={to}
+              low={low}
+              high={high}
+            />
+          ))}{" "}
     </svg>
   );
 });

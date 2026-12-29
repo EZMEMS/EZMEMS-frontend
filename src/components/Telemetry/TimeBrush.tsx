@@ -1,6 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { timePercent, type Domain } from "../../utils/chartPresentation";
-import type { Point } from "../../utils/formatTelemetry";
 import { closest, localLabel } from "../../utils/singleChart";
 
 type Part = "start" | "end" | "slide";
@@ -17,7 +16,7 @@ export function TimeBrush({
   zoom,
   onZoom,
 }: {
-  points: Point[];
+  points: readonly { timestamp: number }[];
   domain: Domain;
   zoom: Domain | null;
   onZoom: (zoom: Domain | null) => void;

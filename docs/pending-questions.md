@@ -10,7 +10,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 
 | ID | Question | Affected tasks |
 |---|---|---|
-| Q01 | Should the ABS/T90 spectra and UV stay in both composite parameter lists as coded? Which spectrum values should appear in list view and should T90 receive UV? | M08, M17, M20 |
+| Q01 | Both composite lists request ABS, T90 and UV. Only ABS receives decoded UV. No scalar spectrum reduction is specified. Confirm keeping these requests and scalar-only List, or specify channels and T90 UV rules. [Evidence](architecture/m17.md#q01-and-provisional-choices). | M08, M17, M20 |
 | Q02 | Resolved by D11. Use property defaults and recorded assumptions. | M09, M10 |
 | Q03 | Resolved by D12. Repair incomplete WebSocket handling. | M11 |
 | Q04 | Deferred until spectrum offset work is ready upstream. ABS excludes NTU-only commands under D13. | M20, M22 |
@@ -40,6 +40,7 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |
 | Q24 | Which SoftParams, dependency timing and customer definitions need support? | M26, M27 |
 | Q28 | M18 review. Confirm same-observation statistics on zoom, inclusion of all three PRS/FLW auxiliary traces in auto bounds, automatic fallback during invalid manual edits and the TEMP aggregate hover with contributor times. [Reference differences](architecture/m18.md). | M18, M28 |
+| Q29 | Confirm [List choices](architecture/m17.md) including per-variant legend auto-save, TEMP as a line, showing original times for as-of readings, limiting latest values to the zoom, clearing zoom on legend changes and using finite grouped extrema. | M17, M28 |
 | Q25 | Verify resolution, boundaries and coverage, including the actual TEMP population field, count semantics and overlap between reduced rows. TEMP_COUNT support is unconfirmed. | M09, M10, M14 |
 
 See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.

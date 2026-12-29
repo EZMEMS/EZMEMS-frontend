@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 9 • M17 source checkpoint
+
+2026-12-29. Created phase9 directly from verified phase8 ee0195f. No merges. [Combined List](architecture/m17.md) implemented for review under D52. Includes per-stream timing, demand filtering, legend, readings, scale controls and static selection. Q01 and Q29 remain provisional. M18 choices unchanged. No M19 or M20.
+
+Focused direct Node assertions passed on sparse, zero and temporal behavior and both registries. Targeted formatting corrected an EOF whitespace warning. Diff check clean. Prepare regressions next. Owner reports the four-hour M18 soak running. Preserve dist and logs. Defer builds, installations, browser work, benchmarks and heavy validation until explicit completion confirmation. No hardware or live backend.
+
 ## Phase 8 • M18 validation and pause
 
 2026-12-28, phase8 after f118497. **M18 implemented and tested** for the five basic tabs. See [D51 and reference differences](architecture/m18.md), [measurements and separate soak commands](performance/m18.md) and Q28. No M17, M19 or M20 work. No merge of phase8.

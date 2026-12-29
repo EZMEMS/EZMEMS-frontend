@@ -18,12 +18,15 @@ export function destination(graph: Graph) {
 }
 const numbers = new Map<string, Intl.NumberFormat>();
 export function tileNumber(value: unknown, unit: string, axis = false) {
+  return chartNumber(value, unit, axis, unit === "NTU" ? 1 : undefined);
+}
+export function chartNumber(value: unknown, unit: string, axis = false, precision?: number) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
-  const key = axis && unit === "pH" ? "pH-axis" : unit;
+  const key = precision !== undefined ? unit + precision : axis && unit === "pH" ? "pH-axis" : unit;
   let formatter = numbers.get(key);
   if (!formatter) {
     const digits =
-      unit === "Hz" ? 3 : unit === "NTU" ? 1 : (maxDecimals[unit as keyof typeof maxDecimals] ?? 0);
+      precision ?? (unit === "Hz" ? 3 : (maxDecimals[unit as keyof typeof maxDecimals] ?? 0));
     formatter = new Intl.NumberFormat("en-US", {
       useGrouping: false,
       minimumFractionDigits: digits,

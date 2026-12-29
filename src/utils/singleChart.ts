@@ -2,6 +2,7 @@ import { scalePolicy, singleMargins, type GapPolicy } from "../config/presentati
 import { gaps, timePercent, validBounds, type Bounds, type Domain } from "./chartPresentation";
 import type { Point } from "./formatTelemetry";
 import type { Basic } from "./registry";
+import type { Property } from "./telemetryProperties";
 import type { Settings } from "./settings";
 
 export type Scalar = Exclude<Basic, "pH"> | "PH";
@@ -22,7 +23,7 @@ export function traces(metric: Scalar) {
   }
   return lines;
 }
-export function singleScale(metric: Scalar, unit: string) {
+export function singleScale(metric: Property, unit: string) {
   const policy = scalePolicy(metric, unit);
   const margin = singleMargins[unit] ?? policy.lowerPadding;
   return { ...policy, lowerPadding: margin, upperPadding: margin };
@@ -38,7 +39,7 @@ export function manualBounds(range: NonNullable<Settings["ranges"][Basic]>[strin
   const bounds = { low: Number(range.min), high: Number(range.max) };
   return validBounds(bounds) ? bounds : undefined;
 }
-export function closest(points: readonly Point[], time: number) {
+export function closest(points: readonly { timestamp: number }[], time: number) {
   let lo = 0,
     hi = points.length;
   while (lo < hi) {

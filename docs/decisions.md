@@ -1,5 +1,9 @@
 # Decision record
 
+## Phase 9 • M17
+
+- D52 Reuse M18 SVG and A4 per-property vectors in [List](architecture/m17.md). Keep every stream's timestamps, clocks and missing values independent. Only the historical brush needs a union of times. Each tab owns its scale even when another tab uses the same unit. Q01 and Q29 remain review items. No change to Q28 or the composite request.
+
 ## Phase 8 • M18
 
 - D51 Continue A5 SVG for the five SingleView tabs. Keep A2–A4 acquisition, projection and publication. Use a static observation brush with local selection and explicit historical reload. See the [renderer assessment and reference contract](architecture/m18.md). This decision is scoped to M18.

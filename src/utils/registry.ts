@@ -91,6 +91,7 @@ const basic = [
 export function registry(
   optics: readonly Graph[],
   opticalTabs: readonly (readonly [Optical, string])[],
+  listOptics: Partial<Record<Property, string>> = {},
 ) {
   const graphs = [...basic, ...optics].map(([param, tab, title, subtitle]: Graph) => ({
     param,
@@ -136,6 +137,14 @@ export function registry(
   }
   return {
     graphs,
+    listColors: {
+      TEMP: "#8a2be2",
+      PRS: "#ff41d5",
+      FLW: "#7765ff",
+      EC: "#c1ff12",
+      PH: "#1de4bd",
+      ...listOptics,
+    } as Partial<Record<Property, string>>,
     compact,
     tabs,
     legend,

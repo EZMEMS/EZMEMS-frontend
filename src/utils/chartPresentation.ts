@@ -55,16 +55,9 @@ export function gaps(points: readonly Point[], key: string, policy: GapPolicy) {
 export function validBounds(b?: Bounds): b is Bounds {
   return !!b && Number.isFinite(b.low) && Number.isFinite(b.high) && b.low < b.high;
 }
-export function automatic(
-  points: readonly Point[],
-  key: string,
-  policy: ScalePolicy,
-  displayedFields?: readonly string[],
-): Bounds | null {
+export function finiteExtent(points: readonly Point[], fields: readonly string[]): Bounds | null {
   let low = Infinity,
     high = -Infinity;
-  const fields = displayedFields ?? [key];
-  const temperatureTile = !displayedFields && key === "TEMP";
   for (const p of points)
     for (const field of fields) {
       const v = p.values[field];
@@ -73,7 +66,18 @@ export function automatic(
         high = Math.max(high, v);
       }
     }
-  if (low === Infinity) return null;
+  return low === Infinity ? null : { low, high };
+}
+export function automatic(
+  points: readonly Point[],
+  key: string,
+  policy: ScalePolicy,
+  displayedFields?: readonly string[],
+): Bounds | null {
+  const extent = finiteExtent(points, displayedFields ?? [key]);
+  return extent ? padExtent(extent, policy, !displayedFields && key === "TEMP") : null;
+}
+export function padExtent({ low, high }: Bounds, policy: ScalePolicy, temperatureTile = false) {
   const epsilon = Math.max(Math.abs(high), Math.abs(low), 1) * Number.EPSILON * 2;
   low = temperatureTile && low >= 0.5 ? 0.5 : low - policy.lowerPadding;
   high += temperatureTile && high <= 0 ? 0 : policy.upperPadding;

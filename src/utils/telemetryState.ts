@@ -414,6 +414,16 @@ export function createTelemetryStore(options: {
     },
     dispatch,
     readPoints,
+    // The list legend needs presence, never a projection of a hidden stream.
+    hasPoints(boardId: string, property: Property) {
+      const stream = state.selection?.boardId === boardId ? streams.get(property) : undefined;
+      return (
+        !!stream &&
+        (stream.historyEnd > stream.history.first ||
+          stream.live.display.length > 0 ||
+          !!stream.live.tail)
+      );
+    },
     *prepare(property: Property) {
       const stream = streams.get(property);
       if (stream && !stream.points) yield* stream.live.prepare(state.units);

@@ -8,7 +8,7 @@ import useTelemetryDownloader from "../../utils/hooks/useTelemetryDownloader";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
 import { DeviceControls } from "../WSMgr";
 
-function Switch({
+export function Switch({
   off,
   on,
   active,
@@ -217,10 +217,14 @@ export const TelemetryFilters = memo(function TelemetryFilters({
   id,
   boardId,
   interaction,
+  openLegend,
+  clearZoom,
 }: {
   id: Measurement | "list";
   boardId: string;
   interaction?: Interaction;
+  openLegend?: () => void;
+  clearZoom?: () => void;
 }) {
   const store = useSettingsStore();
   const isStatic = useSetting("isStatic");
@@ -234,6 +238,7 @@ export const TelemetryFilters = memo(function TelemetryFilters({
       active={isStatic}
       toggle={() => {
         interaction?.onZoom(null);
+        clearZoom?.();
         store.update({ isStatic: !isStatic });
       }}
     />
@@ -262,7 +267,7 @@ export const TelemetryFilters = memo(function TelemetryFilters({
         <>
           {mode}
           {control}
-          <button className="legend" disabled>
+          <button className="legend" onClick={openLegend} aria-haspopup="dialog">
             View legend
           </button>
         </>

@@ -1,4 +1,5 @@
 import { isBasic } from "../../utils/registry";
+import { ListView, useListPreferences } from "./ListView";
 import { SingleView } from "./SingleView";
 import { CompactView } from "./CompactView";
 import { GridView } from "./GridView";
@@ -63,7 +64,14 @@ function ChartArea({
   changeTab: (tab: Tab) => void;
 }) {
   const isStatic = useSetting("isStatic");
-  const chart = useChartData(boardId, tab, cache, !offline || (isStatic && !tile(tab.id)));
+  const list = useListPreferences();
+  const chart = useChartData(
+    boardId,
+    tab,
+    cache,
+    !offline || (isStatic && !tile(tab.id)),
+    list.enabled,
+  );
   const connections = useConnections();
   function placeholder() {
     if (offline && (!isStatic || tile(tab.id)))
@@ -76,6 +84,8 @@ function ChartArea({
     if (chart.isLoading)
       return <div className="chart-loader" role="status" aria-label="Loading..." />;
     if (chart.error) return <div role="alert">{chart.error}</div>;
+    if (tab.id === "list" && chart.isNoData && (!list.enabled.length || chart.available?.size))
+      return <Placeholder text="No selected measurements available" />;
     if (chart.isNoData) {
       if (isStatic) return <Placeholder text="NO DATA FOUND" />;
       return (
@@ -92,6 +102,12 @@ function ChartArea({
     return null;
   }
   const message = placeholder();
+  if (tab.id === "list")
+    return (
+      <ListView key={boardId} chart={chart} boardId={boardId} preferences={list}>
+        {message}
+      </ListView>
+    );
   if (isBasic(tab.id))
     return (
       <SingleView
@@ -168,7 +184,7 @@ export function TelemetryLayout() {
               tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
             }
           >
-            {tab.id !== "grid" && tab.id !== "compact" && !isBasic(tab.id) && (
+            {tab.id !== "grid" && tab.id !== "compact" && tab.id !== "list" && !isBasic(tab.id) && (
               <TelemetryFilters key={tab.id} id={tab.id} boardId={selected} />
             )}
             <ChartArea

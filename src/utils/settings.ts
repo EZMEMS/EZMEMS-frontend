@@ -279,6 +279,18 @@ export function createSettings() {
       const next = changeUnit(current, id, unit);
       if (next !== current) publish({ ...next, custom: { ...next.custom, [id]: true } });
     },
+    saveListAxis(id: Measurement, ranges: Settings["ranges"]) {
+      const range = ranges[id];
+      if (!range || !defaults.ranges[id]) return false;
+      return save(
+        {
+          ...defaults,
+          custom: { ...defaults.custom, [id]: true },
+          ranges: { ...defaults.ranges, [id]: range },
+        },
+        ["custom", "ranges"],
+      );
+    },
     saveTab(id: Measurement) {
       if (!current.ranges[id]) return false;
       const next = changeUnit(defaults, id, current.units[id]);
