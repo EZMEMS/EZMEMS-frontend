@@ -42,5 +42,6 @@ export interface LiveTimeline {
 }
 export interface TelemetryConfig {
   readonly liveTimeline: LiveTimeline;
+  readonly alertHighlightMs: number;
   readonly opticalPersistenceMs: number;
 }

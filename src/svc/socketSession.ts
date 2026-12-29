@@ -1,3 +1,4 @@
+import { createNotifications } from "../utils/notifications";
 import { isTelemetryProperty, type Property } from "../utils/telemetryProperties";
 import type { Point } from "../utils/formatTelemetry";
 import { config } from "../config";
@@ -83,6 +84,7 @@ export function createSocketSession(
     };
   }
   let published = telemetry.state;
+  const notifications = createNotifications(notify);
   const highlights = new Map<string, number>();
   function highlightKey(id: string, prop: string) {
     return JSON.stringify([id, prop]);
@@ -91,13 +93,12 @@ export function createSocketSession(
     if (!boardId(alert.BOARD_ID) || typeof alert.prop !== "string") return;
     const key = highlightKey(alert.BOARD_ID, alert.prop);
     window.clearTimeout(highlights.get(key));
-    highlights.set(
-      key,
-      window.setTimeout(() => {
-        highlights.delete(key);
-        notify();
-      }, 15000),
-    );
+    const timer = window.setTimeout(() => {
+      if (highlights.get(key) !== timer) return;
+      highlights.delete(key);
+      notify();
+    }, config.alertHighlightMs);
+    highlights.set(key, timer);
     notify();
   }
   const alertListeners = new Set<AlertListener>();
@@ -384,6 +385,7 @@ export function createSocketSession(
           dispatch({ type: "live", wire, generation: telemetry.state.generation });
         }
       } else if (record(wire.alert) && wire.alert.prop) {
+        if (!notifications.accept(wire.alert)) return;
         highlight(wire.alert);
         for (const listener of alertListeners) listener(wire.alert);
       }
@@ -464,6 +466,7 @@ export function createSocketSession(
         listeners.delete(listener);
       };
     },
+    notifications,
     hasAlert: (id: string, prop: string) => highlights.has(highlightKey(id, prop)),
     onAlert(listener: AlertListener) {
       alertListeners.add(listener);
@@ -503,6 +506,7 @@ export function createSocketSession(
       window.clearTimeout(expiry);
       listeners.clear();
       metrics.clear();
+      notifications.clear();
       alertListeners.clear();
       for (const timer of highlights.values()) window.clearTimeout(timer);
       highlights.clear();

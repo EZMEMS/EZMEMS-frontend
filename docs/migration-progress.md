@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Overnight • Phase 14 M29 in progress • 2026-12-30
+
+Both fetched main and ls-remote showed c37860b without Phase 13. Created phase14 there and fast-forwarded only phase14 to origin/phase13 0401dcc. Reference 074105bd unchanged. Added alert adapter, socket notifications and highlight timing. Next editor, copy, popups and mocked checks. No live or hardware work.
+
 ## Phase 13 • 13.2 M27 and pause • 2026-12-29
 
 M26 in d3419f2, M27 in this checkpoint on phase13. Reference 074105bd. Removed the geolocation placeholder, brand-dependent matching and empty routes. Old supported bookmarks redirect. Root, logo and retired paths open Telemetry. No exclusive packages to remove. D70–D71 dispositions in [architecture](architecture.md). Added the Docker root-name build argument and clarified deletion counts.

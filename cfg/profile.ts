@@ -87,6 +87,7 @@ export function parseProfile(env: Env) {
     connection: connection(env),
     telemetry: {
       liveTimeline: { mode, delayMs: duration(env, "LIVE_TIMELINE_DELAY_MS", 3000, true) },
+      alertHighlightMs: duration(env, "ALERT_HIGHLIGHT_MS", 15000),
       opticalPersistenceMs: duration(env, "OPTICAL_PERSISTENCE_MS", 180000),
     },
   };
@@ -112,6 +113,7 @@ export function loadProfile(mode: string, overrides: Env) {
     "LIVE_TIMELINE_MODE",
     "LIVE_TIMELINE_DELAY_MS",
     "OPTICAL_PERSISTENCE_MS",
+    "ALERT_HIGHLIGHT_MS",
   ]) {
     const value = overrides[key];
     if (value !== undefined) env[key] = value;

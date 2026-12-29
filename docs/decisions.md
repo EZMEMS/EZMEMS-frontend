@@ -1,5 +1,9 @@
 # Decision record
 
+## Phase 14 • Owner decisions • 2026-12-30
+
+- D72 M29. Both variants receive backend-triggered events for all Boards. Board thresholds survive Sensor changes. Match by prop and valueType. Preserve the legacy save field in the adapter only. Keep editor, copying, snooze and notifications. Grid alone highlights for a configurable 15 seconds by default.
+
 ## Phase 13 • Permanent owner decisions • 2026-12-29
 
 These supersede conflicting earlier assumptions.
