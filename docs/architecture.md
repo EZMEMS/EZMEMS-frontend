@@ -1,9 +1,16 @@
 # Architecture and telemetry
 
+## M22 • Device commands
+
+CommandProvider owns one operation at a time. SocketSession revokes the target signal even if the same ID returns. The adapter checks the captured Board and Sensor before and after authorization and before each scheduled request. Device readouts use the latest selected live sample per property independently of the chart. D23 remains the controller policy under Q05/Q15.
+
+Identify uses c2dMsg with the reference serial prefix and random integer. setZero uses userSetZero with JSON-encoded name/value pairs. Unedited defaults are numeric, edited values are display-unit strings. clearZero uses params with name only. No PSID. Only explicit positive acknowledgements advance priming. Unknown replies and post-dispatch timeouts stop the operation as uncertain. Each request including authorization has a 15 s deadline.
+
+Follow PrimingProcessModal and active step components over the inconsistent external reset table. Apply PRS and FLW at 10 s, then every 5 s for 30 s. NTU can skip the second step, then fill with DI water and apply T90IR, T90VS, TDIR, TDVS and TDUV every 10 s for 60 s. Wait for outstanding responses. No background writes after modal close. Legacy changeOffset, spectrum Apply and calibration remain excluded.
+
 ## M21 • GeneralView
 
 Grid and Compact show General, List starts collapsed. Board ts and latest selected live UT64 are independent milliseconds, connectivity event fields use seconds per ConnectivityModal. No PC fallback or historical orientation. Clear the selected live snapshot on loss, replacement or switching. Only ACC changes drive model updates. Adapted reference MultisensorRenderer with three and @types/three 0.188.0 and original GLB blob cf190964. Dispose late loads, geometry, textures, materials and renderer. Markers and Recording remain later milestones.
-
 
 ## Phase 11 • Current behavior
 

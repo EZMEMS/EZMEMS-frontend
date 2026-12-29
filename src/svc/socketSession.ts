@@ -1,10 +1,10 @@
-import type { Property } from "../utils/telemetryProperties";
+import { isTelemetryProperty, type Property } from "../utils/telemetryProperties";
 import type { Point } from "../utils/formatTelemetry";
 import { config } from "../config";
 import type { Auth } from "../context/AuthContext";
 import { averagingPreferences } from "../utils/averaging";
 import { connectivityRows } from "../utils/connectivity";
-import { boardId, epochMs, record, type Wire } from "../utils/telemetryRows";
+import { boardId, epochMs, record, type Wire, type Timed } from "../utils/telemetryRows";
 import { createTelemetryStore, type Action } from "../utils/telemetryState";
 import {
   createSocketChannel,
@@ -42,10 +42,11 @@ export function createSocketSession(
   retry: RetryPolicy = socketRetry,
   { pollMs, offlineMs }: Pick<typeof config.connection, "pollMs" | "offlineMs"> = config.connection,
 ) {
-  let acceleration: Wire | undefined;
+  // Latest real samples for device details, independent of history and chart aggregation.
+  const latest = new Map<Property, Timed>();
   let lastDeviceTime: number | undefined;
   function clearDetails() {
-    acceleration = undefined;
+    latest.clear();
     lastDeviceTime = undefined;
   }
   let sensorId: number | undefined;
@@ -117,6 +118,7 @@ export function createSocketSession(
     return (
       !disposed &&
       connections.requestedBoard === id &&
+      connections.sentBoardId === id &&
       members.has(id) &&
       connections.connectivity.phase === "open" &&
       connections.live.phase === "open" &&
@@ -354,11 +356,24 @@ export function createSocketSession(
             Array.isArray(wire.propNames)
           ) {
             const previous = lastDeviceTime;
+            let observed = false;
+            let changed = false;
+            for (const name of wire.propNames) {
+              if (!isTelemetryProperty(name)) continue;
+              observed = true;
+              const prior = latest.get(name)?.deviceTime;
+              if (epochMs(prior) && wire.UT64 <= prior) continue;
+              latest.set(name, {
+                property: name,
+                wire,
+                boardId: connections.sentBoardId,
+                deviceTime: wire.UT64,
+                receivedAt: wire.ts,
+              });
+              if (name === "ACC") changed = true;
+            }
+            if (!observed) return;
             lastDeviceTime = Math.max(previous ?? -Infinity, wire.UT64);
-            const changed =
-              wire.propNames.includes("ACC") &&
-              (!acceleration || !epochMs(acceleration.UT64) || wire.UT64 > acceleration.UT64);
-            if (changed) acceleration = wire;
             if (
               changed ||
               previous === undefined ||
@@ -430,7 +445,8 @@ export function createSocketSession(
         signal.addEventListener("abort", cancel, { once: true });
       });
     },
-    acceleration: (id: string) => (connections.requestedBoard === id ? acceleration : undefined),
+    latestSample: (id: string, property: Property) =>
+      connections.requestedBoard === id ? latest.get(property) : undefined,
     sensorTime: (id: string) => (connections.requestedBoard === id ? lastDeviceTime : undefined),
     lastReport: (id: string) => lastKnown.get(id)?.wire,
     // Directory membership gates commands only. Discovery always uses the full snapshot.

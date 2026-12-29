@@ -1,9 +1,13 @@
 # Decision record
 
+## M22
+
+- D63 Keep D23, require the selected live subscription to have been sent, and revoke pending commands on target, membership, insertion or transport loss. Keep legacy property-based offset encoding and use the verified metric on NTU panel clicks. Close and Abort stop scheduled actions. A request may already have reached hardware. Never retry on failure or ambiguous acknowledgement.
+- D64 NTU includes six scalar optical offsets. Its timed optical step omits TDBK as in the active reference. ABS includes just the shared insertion and pressure/flow steps. Q04 remains deferred.
+
 ## M21
 
 - D62 Owner approved direct reuse. Keep reference GLB, ModelImage acceleration axes, Three.js camera, lighting and event-driven rendering. No orbit controls in active source. Follow GeneralView low four bits for the fluidic dictionary only, keeping Q05 open. Reuse existing hierarchy sensorTTL and indicators.
-
 
 ## Phase 11 • Owner decisions
 

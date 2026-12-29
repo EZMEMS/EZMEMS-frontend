@@ -3,7 +3,6 @@ import { config } from "../../config";
 import { maxDecimals } from "../../utils/registry";
 import { tabs, type Tab, type useChartData } from "../../utils/hooks/useChartData";
 import type { Point } from "../../utils/formatTelemetry";
-import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
 import { SpectrumPlot } from "@optical-view";
 import SpectrumIcon from "../IconComponents/SpectrumIcon";
 
@@ -90,18 +89,6 @@ export function Reading({
     </div>
   );
 }
-export function OffsetIcon() {
-  return (
-    <button
-      type="button"
-      aria-disabled="true"
-      aria-label="Offset unavailable"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <TelemetryIcon name="offset-changer" />
-    </button>
-  );
-}
 export function SpectrumTile({
   graph,
   point,
@@ -118,7 +105,6 @@ export function SpectrumTile({
       <header className="spectrum-title">
         <h3>{graph.title}</h3>
         <SpectrumIcon name={graph.param} />
-        <OffsetIcon />
       </header>
       <div
         className="spectrum-space"

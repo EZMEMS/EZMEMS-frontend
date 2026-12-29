@@ -1,9 +1,12 @@
 # Migration checkpoint
 
+## Phase 11.3 • M22
+
+phase11 after 193fd1e. D63–64 implemented identification, scalar Apply and reset, priming, command guards and feedback. Reference 074105bd unchanged. Initial type checking caught UV unit indexing. After deadline handling changed, the cancellation test finished its immediate mock too soon in both variants. Corrected by holding the response until after cancellation. Passed TypeScript, lint, formatting, 17 mocked command tests per variant, production builds and intercepted Chrome commands and model workflows on both. ABS bundle checked for NTU-only step labels. Additional ABS tiles and offline history checks passed. No hardware or live endpoint operations. Q04, Q05, Q15 and Q31 remain. Next integration checkpoint only.
+
 ## Phase 11.2 • M21
 
 phase11 after 89e03f7, same reference. GeneralView, diagnostics and lazy model implemented under D62. npm registry denial resolved with scoped install. Corrected sensor dictionary typing and decorative SVG role after initial failures. TypeScript, lint, 20 session/hierarchy tests and both production Chrome model runs passed including tilt, navigation, removal and switching. Added reconnect check on ABS. Screenshots under review/phase11. Vite flags the 626 kB lazy renderer, defer optimization. No hardware or live calls. Next M22.
-
 
 ## Phase 11.1 • 2026-12-29
 

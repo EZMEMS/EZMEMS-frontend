@@ -1,3 +1,4 @@
+import { OffsetButton } from "./Commands";
 import { useRefinement } from "../../utils/hooks/useRefinement";
 import { useManualBounds } from "../../utils/hooks/useManualBounds";
 import { useMemo, useState } from "react";
@@ -5,9 +6,8 @@ import { useSetting, useSettingsStore } from "../../context/SettingsContext";
 import { visible, type Domain } from "../../utils/chartPresentation";
 import { brushTimes } from "../../utils/listChart";
 import { propertyByParam } from "../../utils/registry";
-import { DeviceControls } from "../WSMgr";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
-import { graphs, OffsetIcon, type OpticalProps } from "./Tile";
+import { graphs, type OpticalProps } from "./Tile";
 import { SingleChart } from "./SingleView";
 import { TelemetryFilters } from "./TelemetryFilters";
 import { TimeBrush } from "./TimeBrush";
@@ -60,9 +60,9 @@ export default function TurbidityView({ chart, boardId, id, children }: OpticalP
                   <header>
                     <h3>{label}</h3>
                     {subtitle}
-                    <DeviceControls boardId={boardId}>
-                      <OffsetIcon />
-                    </DeviceControls>
+
+                    <OffsetButton boardId={boardId} param={param} title={graph.title} />
+
                     <button
                       aria-label={"Tooltip " + subtitle}
                       aria-pressed={!hidden[param]}

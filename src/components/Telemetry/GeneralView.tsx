@@ -1,3 +1,4 @@
+import { StationAction } from "./Commands";
 import { lazy, memo, Suspense, useRef, useState, useSyncExternalStore } from "react";
 import type { BoardInfo } from "../../svc/socketSession";
 import { useUser } from "../../UserContext";
@@ -115,7 +116,7 @@ const format = new Intl.NumberFormat("en-US", {
 const Model = memo(function Model({ id, active }: { id: string; active: boolean }) {
   const session = useSocketSession();
   const sample = useSyncExternalStore(session?.subscribe ?? idle, () =>
-    active ? session?.acceleration(id) : undefined,
+    active ? session?.latestSample(id, "ACC")?.wire : undefined,
   );
   const { ACC_X: x, ACC_Y: y, ACC_Z: z } = sample ?? {};
   const valid = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -203,6 +204,7 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
               <span>Sample period: </span>
               {epochMs(station?.ADC1_PERIOD) ? station.ADC1_PERIOD + " ms" : "—"}
             </p>
+            <StationAction id={id} kind="identify" />
           </div>
           <div className="device-info">
             <header>Multisensor Info</header>
@@ -215,6 +217,7 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
               {valid ? sensorName(sensor) : "No sensor found"}
             </p>
             <LastSensorTime id={id} />
+            <StationAction id={id} kind="prime" />
           </div>
           <Model id={id} active={online && !!inserted} />
         </div>

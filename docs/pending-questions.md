@@ -25,11 +25,12 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q08 | Are existing sublabel edits and recording cascade deletion intended? Which calls require auth arguments? | M24, M25 |
 | Q09 | Which export formats and cancellation behavior are expected? Is automated backup intended to store real data or remain a test feature? | M06, M23 |
 | Q10 | Which Chrome viewport sizes, scaling and approved reference captures should be used for visual comparison? | M28, M32 |
-| Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? Should the broken NTU offset click open the existing property-based modal? | M06, M19, M22, M27, M29 |
+| Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? M22 opens the property-based modal using the verified NTU metric. Recommend retaining this repair. | M06, M19, M22, M27, M29 |
 | Q12 | Resolved by owner captures and D18–D20. One sensor at a time per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |
 | Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. D43 confirms UT64 historical filtering. Which columns appear in each export? Confirm range endpoints, reset signals, same-time conflict resolution and asynchronous channel alignment. D44 preserves all Sensors on the Board for backfill. How do aggregate support intervals overlap live originals? | M06, M09, M10, M17, M20, M23 |
 | Q14 | Which WebSocket close codes are terminal authorization denials, and does a backend restart invalidate the existing session UUID? Confirm with sanitized server evidence before adding session renewal. | M11, M32 |
-| Q15 | Polling resolved by D33. Confirm D23 command checks, BOARD_STATUS veto and how to handle old discoveries and directory removals while preserving offline history. | M11, M12, M22, M26 |
+| Q15 | Polling resolved by D33. Recommend retaining D23 with no inferred BOARD_STATUS veto pending controller captures. Confirm command checks, BOARD_STATUS veto and how to handle old discoveries and directory removals while preserving offline history. | M11, M12, M22, M26 |
+| Q31 | Confirm setZero alternate-unit strings and exact on-premises success bodies. Recommend keeping reference encoding and stopping on unrecognized responses pending captures. Confirm the final timed write at 30/60 s, ABS completion after pressure/flow and closing the modal stopping all further writes. | M22, M30 |
 | Q16 | Temperature resolved by D26. Confirm saved static mode over the former live-only UserContext initializer. Should intentionally blank scale bounds stay blank on reload? | M13, M14, M17 |
 
 ## Further feature and design questions

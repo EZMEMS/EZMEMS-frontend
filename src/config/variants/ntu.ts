@@ -30,4 +30,27 @@ export default {
   opticalTabs: ["turb90", "turbD", "turb180"],
   opticalProperties: ["T90IR", "T90VS", "TDBK", "TDIR", "TDVS", "TDUV"],
   ntuCommands: true,
+  opticalOffsets: {
+    T90IR: [0, 6000, 0],
+    T90VS: [0, 6000, 0],
+    TDBK: [0, 6000, 0],
+    TDIR: [0, 3, 0],
+    TDVS: [0, 3, 0],
+    TDUV: [0, 3, 0],
+  },
+  opticalPriming: [
+    {
+      title: "Fill with DI Water",
+      instruction: "Fill the sensor with DI water, then press Next.",
+      seconds: 0,
+      every: 0,
+      metrics: [],
+    },
+    {
+      title: "Turbidity and Absorbance priming",
+      seconds: 60,
+      every: 10,
+      metrics: ["T90IR", "T90VS", "TDIR", "TDVS", "TDUV"],
+    },
+  ],
 } as const satisfies Capabilities;

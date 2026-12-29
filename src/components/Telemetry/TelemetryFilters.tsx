@@ -7,7 +7,8 @@ import { units } from "../../utils/registry";
 import { changeBound, periods, steps, type Measurement, type Unit } from "../../utils/settings";
 import useTelemetryDownloader from "../../utils/hooks/useTelemetryDownloader";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
-import { DeviceControls } from "../WSMgr";
+import { OffsetButton } from "./Commands";
+import { isBasic } from "../../utils/registry";
 
 export function Switch({
   off,
@@ -173,12 +174,12 @@ function MeasurementFilters({ id, boardId }: { id: Measurement; boardId: string 
           </select>
         </label>
         <div>
-          {!id.startsWith("turb") && (
-            <DeviceControls boardId={boardId}>
-              <button disabled aria-label="Offset">
-                <TelemetryIcon name="offset-changer" />
-              </button>
-            </DeviceControls>
+          {isBasic(id) && (
+            <OffsetButton
+              boardId={boardId}
+              param={id === "pH" ? "PH" : id}
+              title={config.capabilities.telemetry.graphs.find((g) => g.tab === id)!.title}
+            />
           )}
           {id === "EC" && <span>Measurement scale: High</span>}
         </div>

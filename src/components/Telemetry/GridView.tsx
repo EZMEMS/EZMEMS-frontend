@@ -1,3 +1,4 @@
+import { OffsetButton } from "./Commands";
 import { memo, useSyncExternalStore } from "react";
 import { useSocketSession } from "../WSMgr";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
@@ -7,7 +8,6 @@ import {
   graphs,
   Title,
   Reading,
-  OffsetIcon,
   SpectrumTile,
   destination,
   type Graph,
@@ -67,7 +67,7 @@ const GridItem = memo(function GridItem({
                       <TelemetryIcon name="alert" />
                     </span>
                   )}
-                  <OffsetIcon />
+                  <OffsetButton boardId={boardId} param={param} title={graph.title} />
                 </header>
                 {subtitle && <p className="subtitle">{subtitle}</p>}
               </div>
