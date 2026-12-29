@@ -21,6 +21,7 @@ test("General diagnostics and live model follow only the selected sensor", async
     if (p === "/" || p.startsWith("/assets/") || p.startsWith("/models/") || p === "/emFavicon.png")
       return route.continue();
     const reply = (data: unknown) => route.fulfill({ json: { data } });
+    if (p === "/api/markers/getMarkers" && route.request().method() === "POST") return reply([]);
     if (p === "/api/admin/getNewSessionUUID") return reply({ sessionUUID: "fixture" });
     if (p === "/api/admin/getSensorTypes") return reply({ 3: { name: "Inline" } });
     if (p === "/api/admin/getSensorGroupHierarchyById")

@@ -1,3 +1,4 @@
+import { MarkerProvider } from "./Markers";
 import { RecordingProvider } from "./Recordings";
 import { CommandProvider } from "./Commands";
 import { GeneralView } from "./GeneralView";
@@ -199,29 +200,31 @@ export function TelemetryLayout() {
                 store.update({ isStatic: true, dates });
               }}
             >
-              <section
-                className={
-                  tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
-                }
-              >
-                <ChartArea
-                  boardId={selected}
-                  tab={tab}
-                  cache={cache}
-                  offline={status !== "CONNECTED"}
-                  history={history}
-                  changeTab={changeTab}
-                />
-                {(tile(tab.id) || tab.id === "list") && (
-                  <GeneralView
-                    key={selected}
-                    id={selected}
-                    list={tab.id === "list"}
-                    info={info}
-                    connected={connected}
+              <MarkerProvider board={selected}>
+                <section
+                  className={
+                    tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
+                  }
+                >
+                  <ChartArea
+                    boardId={selected}
+                    tab={tab}
+                    cache={cache}
+                    offline={status !== "CONNECTED"}
+                    history={history}
+                    changeTab={changeTab}
                   />
-                )}
-              </section>
+                  {(tile(tab.id) || tab.id === "list") && (
+                    <GeneralView
+                      key={selected}
+                      id={selected}
+                      list={tab.id === "list"}
+                      info={info}
+                      connected={connected}
+                    />
+                  )}
+                </section>
+              </MarkerProvider>
             </RecordingProvider>
           )}
         </CommandProvider>

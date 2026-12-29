@@ -1,0 +1,54 @@
+.marker-layer {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  button {
+    pointer-events: auto;
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    touch-action: none;
+    cursor: ew-resize;
+    width: 20px;
+    height: 22px;
+  }
+  button::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    border-radius: 50% 50% 0 50%;
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 1px var(--panel);
+  }
+  button::after {
+    content: "";
+    position: absolute;
+    top: 20px;
+    height: calc(100cqh - 20px);
+    border-left: 1px dashed currentColor;
+    pointer-events: none;
+  }
+  span {
+    display: none;
+    position: absolute;
+    top: 26px;
+    min-width: 19rem;
+    max-width: 32rem;
+    overflow-wrap: anywhere;
+    background: var(--panel);
+    color: var(--text-primary);
+    padding: 1rem;
+    box-shadow: 0 2px 12px #0004;
+    border-radius: 1rem;
+    pointer-events: none;
+  }
+  button:is(:hover, :focus-visible, :active) {
+    z-index: 1;
+    span {
+      display: block;
+    }
+  }
+}

@@ -22,6 +22,8 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
     if (url.origin === baseURL) {
       if (path === "/" || path.startsWith("/assets/") || path === "/emFavicon.png")
         return route.continue();
+      if (path === "/api/markers/getMarkers" && route.request().method() === "POST")
+        return reply([]);
       if (path === "/api/admin/getNewSessionUUID") return reply({ sessionUUID: "fixture" });
       if (path === "/api/admin/getSensorTypes") return reply({});
       if (path === "/api/admin/getSensorGroupHierarchyById")

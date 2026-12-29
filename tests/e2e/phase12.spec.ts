@@ -223,3 +223,99 @@ test("recordings restore, stop individual intervals, download ZIP and add histor
   expect(writes.at(-1)?.body).toMatchObject({ boardIds: [ids[0]], startedAt, stoppedAt });
   expect(errors).toEqual([]);
 });
+test("markers snap to device time, follow zoom and survive unit and viewport changes", async ({
+  page,
+  baseURL,
+}) => {
+  let data: {
+    id: number;
+    name: string;
+    color: string;
+    description: string;
+    ts: string;
+    boardId: string;
+  }[] = [];
+  const writes: string[] = [];
+  const { button, capture, errors } = await fixture(page, baseURL, (route, url) => {
+    if (!url.pathname.includes("/markers/")) return;
+    const body = route.request().postDataJSON();
+    const op = url.pathname.split("/").at(-1)!;
+    if (op === "getMarkers")
+      return route.fulfill({ json: { data: body.boardId === ids[0] ? data : [] } });
+    writes.push(op);
+    if (op === "saveMarker") data = [{ ...body, id: 33 }];
+    if (op === "editMarker") {
+      expect(body.markerId).toBe(33);
+      expect(body.boardId).toBeUndefined();
+      data = [{ ...data[0], ...body }];
+    }
+    if (op === "deleteMarker") {
+      expect(body).toEqual({ markerId: 33 });
+      data = [];
+    }
+    return route.fulfill({ json: { data: {} } });
+  });
+  if (await page.locator(".general.collapsed").count()) await button("General").click();
+  await button("Markers").click();
+  await page.getByRole("button", { name: /Add marker/ }).click();
+  await page.getByLabel("Marker name").fill("Rinse");
+  await button("Orange").click();
+  const local = await page.evaluate(
+    (t) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 19),
+    start + 5000,
+  );
+  await page.getByLabel("Marker time").fill(local);
+  await button("Save").click();
+  await page.locator(".entries summary").click();
+  expect(data[0]).toMatchObject({
+    boardId: ids[0],
+    color: "Orange",
+    ts: new Date(start + 5000).toISOString(),
+  });
+  await button("Edit").click();
+  await page.getByLabel("Description").fill("Valve closed");
+  await button("Save").click();
+  await expect(page.locator(".entries")).toContainText("Valve closed");
+  await button("Temperature").click();
+  const marker = button("Marker Rinse");
+  await marker.hover();
+  await expect(marker.getByRole("tooltip")).toContainText("Valve closed");
+  const plot = page.locator(".single-plot");
+  const box = (await plot.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.612, box.y + 16, { steps: 5 });
+  await page.mouse.up();
+  await button("Confirm").click();
+  await expect(marker).toHaveAttribute("data-time", String(start + 18000));
+  expect(data[0]?.ts).toBe(new Date(start + 18000).toISOString());
+  await page.getByRole("combobox", { name: "Units", exact: true }).selectOption("°F");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await button("Dark theme").click();
+  await marker.hover();
+  await capture("markers");
+  const brush = (await page.locator(".time-brush").boundingBox())!;
+  await page.mouse.move(brush.x + 1, brush.y + 7);
+  await page.mouse.down();
+  await page.mouse.move(brush.x + brush.width * 0.32, brush.y + 7, { steps: 5 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Number(await plot.getAttribute("data-from")))
+    .toBeGreaterThan(start);
+  const ratio = await plot.evaluate(
+    (el) =>
+      (Number(el.querySelector("button[data-time]")?.getAttribute("data-time")) -
+        Number(el.getAttribute("data-from"))) /
+      (Number(el.getAttribute("data-to")) - Number(el.getAttribute("data-from"))),
+  );
+  expect(await marker.evaluate((el) => parseFloat(el.style.left) / 100)).toBeCloseTo(ratio);
+  await button("List view").click();
+  await expect(marker).toBeVisible();
+  await button("General").click();
+  await button("Markers").click();
+  await page.locator(".entries summary").click();
+  await button("Delete").click();
+  await button("Confirm").click();
+  await expect(marker).toHaveCount(0);
+  expect(writes).toEqual(["saveMarker", "editMarker", "editMarker", "deleteMarker"]);
+  expect(errors).toEqual([]);
+});

@@ -78,7 +78,7 @@ export function Palette({
           style={{ background: color }}
           aria-label={name}
           title={name}
-          aria-pressed={name === value.toLowerCase()}
+          aria-pressed={name.toLowerCase() === value.toLowerCase()}
           onClick={() => change(name)}
         />
       ))}

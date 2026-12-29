@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 12.3 • M25 markers
+
+dff5309 pushed. Added marker panel and separate time-domain overlays in List and SingleChart (including turbidity). Owner marker label is the marker name and color on the verified API. TypeScript, scoped lint, three metadata tests and mocked NTU Chrome CRUD, drag, unit conversion, resize, brush zoom and List projection passed. Updated earlier route mocks for getMarkers, not replayed to protect existing artifacts. Next device-switch and sparse/live checks and both variants.
+
 ## Phase 12.3 • M25 recordings
 
 After e9a0223, added provider keyed by device, catalog on demand, start/stop, history creation, edit, association and removal dialogs, filters, device intervals, history viewing and ZIP. Three metadata tests passed. TypeScript and component lint passed. Initial Chrome selector timed out, fixed to use accessible combobox role. Intercepted NTU recording workflow passed including double submission, reload, partial stop, ZIP, edit, deletion and historical add. Next marker management and chart overlays. Confirm optional sub_label_id support on start/add and delete board scope with backend later.

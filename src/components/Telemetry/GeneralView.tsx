@@ -1,3 +1,4 @@
+import { Markers } from "./Markers";
 import { Recordings } from "./Recordings";
 import { StationAction } from "./Commands";
 import { lazy, memo, Suspense, useRef, useState, useSyncExternalStore } from "react";
@@ -172,7 +173,7 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
       {list && (
         <button
           className="toggle-panel"
-          aria-label="General"
+          aria-label={shown ? "Collapse details" : "General"}
           aria-expanded={shown}
           onClick={() => expand(!expanded)}
         >
@@ -182,13 +183,15 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
       {shown && (
         <div className="general-body">
           <nav className="detail-tabs">
-            {["General", "Recording"].map((t) => (
+            {["General", "Markers", "Recording"].map((t) => (
               <button aria-pressed={tab === t} key={t} onClick={() => change(t)}>
                 {t}
               </button>
             ))}
           </nav>
-          {tab === "Recording" ? (
+          {tab === "Markers" ? (
+            <Markers />
+          ) : tab === "Recording" ? (
             <Recordings />
           ) : (
             <>
