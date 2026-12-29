@@ -34,6 +34,8 @@ D70 retires maps, location, account and admin screens, standalone diagnostics, M
 - Numerical tests exercise UT64 separately from receipt ts, sparse and multi-property frames, zeros, negatives, unit changes, per-field averaging, independent wavelength expiry, TEMP buckets, adaptive scaling and resolution refinement. History retains originals for redisplay and shares active work. Only the alert serializer writes the required legacy psid field. Same-ID delayed frames after A → B → A lack a wire generation. No inferred session renewal or extra alert subscription.
 - [Performance report](performance/m30.md) documents the unexplained Grid slowdown and rejected List change. The lazy Three.js warning remains. The original overnight Grid log had 2452 long tasks despite zero reported errors. Short runs cannot exclude recurrence.
 
+Post-checkpoint NTU Grid sample on 3a542d6, [local log](../review/phase17/run-1798585167425/grid-soak-1798585664674.log). Six 30 s blocks at 64/s sent 11520 messages. Zero application errors, one live socket opening, two queries. Block p95 frame intervals were 50.1, 16.9, 17, 17, 16.9 and 50 ms. Two long tasks and a 283.2 ms maximum occurred in block one. Sampled heap ranged from 35.4 to 69.4 MB without forced GC. This three-minute check leaves sustained performance open.
+
 For target testing in a clean PowerShell session, run one benchmark at a time. Allow for the last 30-second block. Stop if host resources are needed.
 
 ```powershell

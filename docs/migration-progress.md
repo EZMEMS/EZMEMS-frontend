@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 17 • M32 checkpoint and pause • phase17
+
+After 3a542d6 the bounded Grid run sent 11520 messages, zero reported errors, two long tasks and variable pacing. No running benchmark left. See [results and prioritized owner actions](release-readiness.md). Phase14–17 pushed cumulatively, main remained c37860b. Client work and local validation complete within available evidence. M28–32 external gates remain open. Resume with isolated Docker acceptance, sanitized contract examples, matched captures, controller verification and target-host profiling. No release, live operations or deployment.
+
 ## Phase 17 • M32 local handover • phase17
 
 7434687 and this checkpoint. Final strict checks and both 244-test suites passed. Chrome 17/17 NTU and 17/17 ABS. All four production builds and isolation checks passed on the final application code. Accelerated memory rerun reset all counters at 19.25 MB. Loopback fixture passed. See [release readiness](release-readiness.md), [manual acceptance](manual-verification.md) and [deployment](deployment.md). Release remains on hold for external evidence. Next bounded Grid sample after push, verify remote synchronization and pause.
