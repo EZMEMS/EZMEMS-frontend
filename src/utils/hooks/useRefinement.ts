@@ -33,14 +33,22 @@ export function needsDetail(
 export function useRefinement({ history, data, units }: Chart, zoom: Domain | null) {
   const [completed, finish] = useState<Domain | null>(null);
   const [detail, setDetail] = useState<{ owner: typeof history; range: Domain; rows: Streams }>();
-  const request = zoom && completed === zoom && history && needsDetail(data, zoom) ? zoom : null;
-  const hit =
-    !!request &&
-    detail?.owner === history &&
-    detail?.range.from === request.from &&
-    detail.range.to === request.to;
+  const refined = useMemo(() => {
+    if (!detail || detail.owner !== history) return;
+    const result = { ...data };
+    for (const [metric, rows] of detail.rows)
+      if (data[metric]) result[metric] = formatHistory(rows, units);
+    return result;
+  }, [data, detail, history, units]);
+  const covered =
+    !!zoom && !!refined && !!detail && detail.range.from <= zoom.from && detail.range.to >= zoom.to;
+  const selected = covered ? refined : data;
+  // A sparse reply at the exact requested resolution is authoritative.
+  const exact = covered && detail.range.from === zoom.from && detail.range.to === zoom.to;
+  const request =
+    zoom && completed === zoom && history && !exact && needsDetail(selected, zoom) ? zoom : null;
   useEffect(() => {
-    if (hit || !request || !history) return;
+    if (!request || !history) return;
     const lease = history.cache.acquire({
       boardId: history.boardId,
       propNames: history.properties,
@@ -61,13 +69,6 @@ export function useRefinement({ history, data, units }: Chart, zoom: Domain | nu
       current = false;
       lease.release();
     };
-  }, [hit, history, request]);
-  const selected = useMemo(() => {
-    if (!hit || !detail) return data;
-    const result = { ...data };
-    for (const [metric, rows] of detail.rows)
-      if (data[metric]) result[metric] = formatHistory(rows, units);
-    return result;
-  }, [data, detail, hit, units]);
+  }, [history, request]);
   return { selected, finish };
 }

@@ -1,5 +1,7 @@
 # A3 historical reconciliation
 
+> Historical record. [Phase 11](../architecture.md) supersedes earlier cache, zoom, manual scaling, spectrum spacing and command assumptions.
+
 [D43–D45](../decisions.md) supersede the historical assumptions in A2. A telemetry layout owns one cache per authorization and socket session. Cleanup aborts jobs and clears the expiry timer, including during StrictMode remount. Each consumer leases the jobs it needs. Same-turn requests coalesce before transport. Later readers share in-flight metrics and request only missing ones. The final release aborts unneeded work. Recheck the signal after asynchronous stages and guard commits by effect lifetime, selection generation, mode and period.
 
 The exact serialized query excluding metric names defines a reduction. This includes the exact Board string, UT64 bounds, requested per-metric limit and optional props. The cache holds up to eight recently used responses, with 30 s freshness from completion and a timer for the earliest expiry. Unit preferences do not participate. Active displays may keep using a result after cache expiry. Entry count bounds reuse, not the byte size of an arbitrarily large response.
