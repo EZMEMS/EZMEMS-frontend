@@ -20,13 +20,13 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q03 | Resolved by D12. Repair incomplete WebSocket handling. | M11 |
 | Q04 | Deferred until spectrum offset work is ready upstream. ABS excludes NTU-only commands under D13. | M20, M22 |
 | Q05 | Which controller models and firmware are deployed? Request sanitized example messages per model, expected ID masks, insertion flags and controller-specific diagnostics. | M12, M21, M22, M30 |
-| Q06 | Which hash should open at root or logo click? Should existing branded bookmarks redirect to unbranded hashes while ignoring URL brand? | M04, M27 |
-| Q07 | Which direct-only geo, user, diagnostics and draft routes remain supported? Is the monitor/soft station wizard intentionally hidden? Which legacy build profiles still ship? | M26, M27, M31 |
+| Q06 | Resolved by D71. Root and logo open Telemetry. Supported old default and Renolit links redirect to canonical hashes. | M04, M27 |
+| Q07 | Resolved by D70. Retired screens and demos excluded. Keep on-prem profiles. | M26, M27, M31 |
 | Q08 | D66 resolves editing and prohibits recording deletion. Owner confirmed updateLabel with label_id and name. No enforced count limit found in UI. Verify server limits later. | M24 |
 | Phase 12 backend verification | Confirm optional sub_label_id on start/edit, mixed per-board bounds, deleteRecording board scope, label detachment and child limits with sanitized evidence. See deferred validation. | Stabilization |
 | Q09 | D65 resolves originals, cancellation and backup. Request sanitized download response headers for exact fallback format. | M23 |
 | Q10 | Which Chrome viewport sizes, scaling and approved reference captures should be used for visual comparison? | M28, M32 |
-| Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? M22 opens the property-based modal using the verified NTU metric. Recommend retaining this repair. | M06, M19, M22, M27, M29 |
+| Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? D70 excludes standalone diagnostics, admin, MODBUS and schema screens. M22 opens the property-based modal using the verified NTU metric. Recommend retaining this repair. | M06, M19, M22, M27, M29 |
 | Q12 | Resolved by owner captures and D18–D20. One sensor at a time per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |
 | Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. D43 confirms UT64 historical filtering. Which columns appear in each export? Confirm range endpoints, reset signals, same-time conflict resolution and asynchronous channel alignment. D44 preserves all Sensors on the Board for backfill. How do aggregate support intervals overlap live originals? | M06, M09, M10, M17, M20, M23 |
 | Q14 | Which WebSocket close codes are terminal authorization denials, and does a backend restart invalidate the existing session UUID? Confirm with sanitized server evidence before adding session renewal. | M11, M32 |

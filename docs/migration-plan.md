@@ -1,5 +1,7 @@
 # Migration plan
 
+> Phase 13 completes M26–M27 under D68–D71. Five milestones remain. M28 needs matching owner captures, viewport and scaling. M29 still needs alert management and notification workflows with verified save contracts (Q11/B05). M30 integrates regressions and controller coverage, M31 verifies Docker/Nginx stubs, M32 qualifies release. Carry the [deferred checks](deferred-validation.md), including backend evidence, controller samples and the grid soak finding, into stabilization.
+
 > Phase 11 covers D58–D64, M21 and M22. See [progress](migration-progress.md) and the [deferred validation register](deferred-validation.md). Phase 12 covers M23–M25 under D65–D67. See the checkpoint log for validation.
 
 > Phase 10 implements [M19 NTU](architecture/m19.md) and [M20 spectrum](architecture/m20.md) under D56–D57. See the [integrated review](architecture/phase10-review.md) and [reassessment](#reassessment-after-m20).
@@ -72,7 +74,7 @@ See [progress](migration-progress.md) for completion and partial scope. Dependen
 | M24 | M14 | Port labels and recording associations. Validate mocked edits, confirmations, sublabel limits and recording preservation (D66) |
 | M25 | M24, M18 | Port recording and marker workflows. Verify range add, start/stop, edit, ZIP, drag/reposition, delete and refresh with mocks |
 | M26 | M12 | Port device management reducer, tree and details. Verify drag, unassign, search, node forms, cancellation and reload. Hide unreachable device controls while retaining historical access. Record monitor disposition |
-| M27 | M04, M12 | Review direct-only routes with Q07. Preserve scoped geo and user flows, record parity or approved disposition for each diagnostic and dormant path |
+| M27 | M04, M12 | Apply D70 exclusions, retire obsolete paths, use canonical hash navigation and verify unbranded links on both brands |
 | M28 | M16, M17, M19, M20, M21 | Compare chart screenshots across brand, theme and variant matrix. Document viewport and resolve or track diffs |
 | M29 | M12, M15 | Port alerts, sets, highlights and notifications. Verify mock thresholds, copy, snooze, update and expiry |
 | M30 | M22, M23, M25, M26, M27, M28, M29 | Extend fresh coverage and run mocked E2E, controller matrix and remaining visual checks. Report unresolved cases and prepare separate manual checklist |

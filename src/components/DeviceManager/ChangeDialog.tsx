@@ -37,6 +37,8 @@ export function ChangeDialog({
   }, []);
   const [draft, setDraft] = useState(change);
   const deleting = draft.kind === "delete" ? subtree(draft.place) : null;
+  const descendants = deleting ? deleting.places.length - 1 : 0;
+  const affected = deleting?.stations.length ?? 0;
   const excluded = draft.kind === "edit" ? subtree(draft.place).places : [];
   const station = draft.kind === "assign" ? draft.station : null;
   const current =
@@ -51,7 +53,7 @@ export function ChangeDialog({
     draft.kind === "delete"
       ? "Delete Place"
       : draft.kind === "edit"
-        ? "Modify " + draft.place.name
+        ? "Modify " + label(draft.place)
         : draft.kind === "create"
           ? "Create new Place"
           : "Move Station";
@@ -67,15 +69,17 @@ export function ChangeDialog({
         {draft.kind === "delete" ? (
           <>
             <p>
-              Delete <strong>{label(draft.place)}</strong> and {deleting!.places.length - 1}{" "}
-              descendant Places?
+              Delete <strong>{label(draft.place)}</strong>
+              {descendants > 0 &&
+                " and " + descendants + " descendant " + (descendants === 1 ? "Place" : "Places")}
+              ?
             </p>
-            <p>{deleting!.places.map(label).join(", ")}</p>
+            {descendants > 0 && <p>{deleting?.places.slice(0, -1).map(label).join(", ")}</p>}
             <p>
-              {deleting!.stations.length} Stations will become unassigned. Station history,
-              recordings and markers are preserved.
+              {affected} {affected === 1 ? "Station" : "Stations"} will become unassigned. Station
+              history, recordings and markers are preserved.
             </p>
-            <p>{deleting!.stations.map((s) => s.id).join(", ")}</p>
+            {affected > 0 && <p>{deleting?.stations.map((s) => s.id).join(", ")}</p>}
             <p>This cannot be undone. If interrupted, some changes may already be saved.</p>
           </>
         ) : (

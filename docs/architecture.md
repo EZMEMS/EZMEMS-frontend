@@ -1,5 +1,11 @@
 # Architecture and telemetry
 
+## Phase 13 • M27
+
+HashRouter keeps / as the deployment base. Canonical hashes are #/telemetry, #/device-manager, #/label-management and #/alerts (existing hierarchy pending M29). Root, logo, unknown and retired paths open Telemetry. Preserve old default and Renolit bookmarks for supported screens through replace redirects. Only APP_BRAND selects the logo.
+
+Removed the geolocation placeholder and unused route generation. GeoDev, user-manager, DeviceHierarchyMgmt, svcdev, admin and draft remain excluded along with D70 configuration and wizard screens. No exclusive dependencies or cloud profiles were present. Keep all 11 on-prem profiles, including remote addresses. userMgmt only initializes the session. GeneralView connectivity, supported commands, alert delivery and measurement definitions remain. Ingress uses propNames and history keys. No schema UI or PSID routing.
+
 ## Phase 13 • M26
 
 Device Manager and Telemetry use the same validated tree, directory loader and socket selection. Re-read on route entry. Connectivity updates affect status and details without rebuilding the directory. ROOT_PLACE_NAME changes only the displayed root. Use directory createdAt and connectivity ts for first and last connection as in DvcMngrRightSide. Keep FW_REV decimal formatting here. Missing fields remain unknown. Sort unassigned Stations by serial or creation time using the displayed options.

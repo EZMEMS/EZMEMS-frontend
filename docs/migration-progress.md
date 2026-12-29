@@ -1,5 +1,13 @@
 # Migration checkpoint
 
+## Phase 13 • 13.2 M27 and pause • 2026-12-29
+
+M26 in d3419f2, M27 in this checkpoint on phase13. Reference 074105bd. Removed the geolocation placeholder, brand-dependent matching and empty routes. Old supported bookmarks redirect. Root, logo and retired paths open Telemetry. No exclusive packages to remove. D70–D71 dispositions in [architecture](architecture.md). Added the Docker root-name build argument and clarified deletion counts.
+
+- Strict TypeScript, changed ESLint/Prettier and 48 focused foundation, profile, domain and session tests passed. The profile suite also ran at 13.1. No PSID or schema routing found. Production NTU/default and ABS/Renolit passed with the existing large renderer warning. Two intercepted Chrome workflows per build passed including direct entry, refresh, retired hashes, session, Device Manager, offline history and both themes. Corrected a PowerShell chaining syntax error before the final repeat with Root and Facility.
+- Local screenshots under review/phase13/ in ntu-default-1798576421261, abs-renolit-1798576438595, routes-ntu-EZMEMS-1798576434243 and routes-abs-Renolit-1798576447039. Prior artifacts retained.
+- Docker/Nginx reviewed statically. Runtime, proxy, full regression, benchmark and soak deferred. No live services or hardware. B01/B04/B08 and Phase 12 contracts still need evidence. Ready for owner review, no merge. Pause before M28 visual comparison with owner captures. M29 alerts and M30–M32 stabilization, packaging and release remain.
+
 ## Phase 13 • 13.1 M26 • 2026-12-29
 
 phase13 from synchronized c37860b containing 7c1084c. Read-only rewrite-reference 074105bd unchanged. Implemented Device Manager, shared directory reads and guarded verified writes, configurable root and separate unassigned section. D68–D71 supersede prior scope. No Station delete, monitor or cloud Accounts. B04/B08 remain deployment checks.

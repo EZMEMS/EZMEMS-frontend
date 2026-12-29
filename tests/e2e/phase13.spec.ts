@@ -103,8 +103,9 @@ test("manage offline Stations, reconcile a partial deletion and retain history",
     await expect(page.locator("aside")).toHaveAttribute("aria-busy", "false");
   };
   await page.goto("/#/device-manager");
-  await expect(row("Root")).toHaveCount(1);
-  await expect(row("Root").getByText("Delete")).toHaveCount(0);
+  const rootName = process.env.ROOT_PLACE_NAME?.trim() || "Root";
+  await expect(row(rootName)).toHaveCount(1);
+  await expect(row(rootName).getByText("Delete")).toHaveCount(0);
   await button("Toggle Plant").click();
   await expect(row("Tank")).toHaveCount(0);
   const search = page.getByLabel("Search hierarchy");
@@ -137,7 +138,7 @@ test("manage offline Stations, reconcile a partial deletion and retain history",
   await page.getByLabel("Destination").selectOption("2");
   await confirm();
   await expect(page.locator(".dm-details")).toContainText("Tank");
-  await button("Add Place under Root").click();
+  await button("Add Place under " + rootName).click();
   await page.getByLabel("Place name").fill("West");
   await page.getByLabel("Description").fill("Intake");
   await confirm();
@@ -165,6 +166,7 @@ test("manage offline Stations, reconcile a partial deletion and retain history",
   await expect(page.locator(".dm-details")).not.toContainText("Tank");
   await page.screenshot({ path: folder + "/unassigned.png" });
   await page.getByRole("link", { name: "Telemetry" }).click();
+  await expect(page.locator(".device-hierarchy")).toContainText(rootName);
   await expect(page.locator(".device-hierarchy")).toContainText("East");
   await expect(page.locator(".device-hierarchy")).not.toContainText("Plant");
   await expect(page.locator(".active.node")).toContainText("00000123");

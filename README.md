@@ -8,6 +8,10 @@ In [Combined List view](docs/architecture/m17.md), use View legend to choose tra
 
 See [M18 benchmarks and separate overnight grid and chart commands](docs/performance/m18.md).
 
+## Navigation
+
+Opening / or clicking the logo opens #/telemetry. Device Manager and Label Management use #/device-manager and #/label-management. #/alerts currently displays the hierarchy pending M29. Old default and Renolit bookmarks for supported screens redirect to the same unbranded routes. Unknown paths return to Telemetry.
+
 ## Run locally
 
 Use Node 26 LTS (see .nvmrc), npm and Chrome. Run `npm ci` then `npm run dev`. Open http://localhost:9202/ with a local backend on port 3000. Opening the app requests a session and sensor types. Tests use isolated responses.

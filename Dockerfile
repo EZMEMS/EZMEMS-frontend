@@ -9,6 +9,7 @@ COPY src ./src
 COPY index.html tsconfig.json vite.config.ts ./
 ARG BUILD_PROFILE=build_onprem
 ARG APP_BRAND=default
+ARG ROOT_PLACE_NAME=Root
 RUN case "$BUILD_PROFILE" in build_onprem|build_onprem_abs) ;; *) exit 1 ;; esac && \
     npm run build -- --mode "$BUILD_PROFILE"
 

@@ -29,4 +29,4 @@ These are open checks. Client inconsistencies alone cannot establish server defe
 
 ## Frontend dependencies
 
-Continue reading assetHierarchy, preserving wire fields and using the independent session initializer. Empty connectivity polling, real-root rendering, account removal, recalculation, gap rendering and scale correction belong to later frontend work. No server change is implied by those tasks.
+Continue reading assetHierarchy, preserving wire fields and using the independent session initializer. The frontend already polls with an empty array, shows the real root and excludes getAllAccounts. No server changes are implied by M27.
