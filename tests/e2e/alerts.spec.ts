@@ -65,6 +65,7 @@ test("Board thresholds, stale selection, copy and global notifications", async (
       }
       if (path === "/api/admin/saveBoardAlerts") {
         saves.push(req.postDataJSON());
+        if (req.postDataJSON().boardId === boards[2]) return reply({ success: false });
         return reply({ success: true });
       }
       if (path === "/api/markers/getMarkers") return reply([]);
@@ -121,6 +122,17 @@ test("Board thresholds, stale selection, copy and global notifications", async (
       expect.objectContaining({ enabled: false, value: "" }),
     ]),
   });
+  await click("Alarm sets");
+  const target = (i: number) => modal.getByRole("checkbox", { name: boards[i]! });
+  await expect(target(0)).toBeDisabled();
+  await target(1).check();
+  await target(2).check();
+  await click("Apply settings");
+  await expect(modal.getByRole("alert")).toContainText("Confirmed 1 of 2");
+  await expect(target(1)).not.toBeChecked();
+  await expect(target(2)).toBeChecked();
+  await click("Cancel");
+  expect(saves.map((s) => s.boardId)).toEqual([boards[0], boards[1], boards[1], boards[2]]);
   const send = (i: number, when: number) =>
     live.at(-1)!.send(
       JSON.stringify({

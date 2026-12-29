@@ -1,4 +1,6 @@
-# Findings to characterize
+# Known issues and original audit findings
+
+Current open items are in [release readiness](release-readiness.md). The I-series below records findings in the reference and their disposition.
 
 ## Phase 12 • backend evidence still needed
 
@@ -14,17 +16,17 @@ Static findings at [baseline](source-baseline.md). No runtime failures asserted.
 
 | ID | Evidence and possible impact | Next check |
 |---|---|---|
-| Grid soak | Severe transient frame degradation followed by recovery. Cause unknown. | [Investigate separately](performance/m17.md), non-blocking under D55. |
-| I01 | Legacy placeholder descriptions predate SpectrumTile and current 14/8 property lists. | Q01 compare actual tab and list behavior |
+| Grid soak | Severe transient frame degradation followed by recovery. Cause unknown. | [Investigate separately](performance/m30.md), non-blocking under D55. |
+| I01 | Legacy placeholder descriptions predate SpectrumTile and current 14/8 property lists. | D54 and D61 settle tabs and List behavior |
 | I02 | telemetryBuffer.js returns batches. processSensorData.js averages later. averageTelemetryRows.js includes timestamps and unrelated fields. | D11 use the property dictionary and retain raw clock pairs |
 | I03 | WSMgr.jsx reconnects connectivity without onmessage, retries only unclean 1006, no explicit session socket cleanup. Selected board effect lacks wsTelemetry dependency. | D12 implemented in M11. Deterministic dual-channel restart, late open, remount and resource tests passed. Deployed behavior remains unverified |
 | I04 | SpectrumOffsetModal.jsx Apply branches do no work and reset references accessToken without local binding. Priming still targets NTU optical properties in ABS. | D13 defer spectrum offsets and exclude NTU-only commands from ABS |
 | I05 | GeneralView uses mask 0xf and DvcMngrMonitor 0xff. checkSensorInserted accepts connected, status uses ts or UT64 by caller. ID normalization differs between tree and transport. | Q05 compare sentinel, stale timestamps, mixed IDs and firmware |
 | I06 | common.getBrand can treat an unbranded route as brand. AppLogo points to an unmatched root. | Resolved by D71. Intercepted Chrome covered direct entry, refresh, logo and old bookmarks |
-| I07 | Device edit toggle commented out, monitor load button empty, draft configuration values present. AlertsPage exposes only Telemetry Thresholds. ModelDetails Alerts tab commented out. | D70 excludes unfinished monitor and draft. Alerts remain M29 |
+| I07 | Device edit toggle commented out, monitor load button empty, draft configuration values present. AlertsPage exposes only Telemetry Thresholds. ModelDetails Alerts tab commented out. | D70 excludes unfinished monitor and draft. M29 implements active thresholds and notifications |
 | I08 | LabelManagementSystem existing sublabel changes commented out. New sublabel and delete label calls omit auth argument. Deletion optionally fans out to recordings. | D66 implemented and mocked. Check server association cleanup separately. |
 | I09 | useTelemetryDownloader passes signal but telemetryMgmt.downloadTelemetry does not forward it. Hook defaults xlsx, service fallback csv.gz, recording caller zip. Auto backup writes sample text. | D65 implemented and mocked. Verify server headers. Backup excluded. |
-| I10 | NodeManagementForm invokes asset changes without awaiting completion. HierarchyTree changes refs before async marker/alert reads complete. | M26 awaits and verifies each directory write. Partial failure and stale confirmation covered. Alert reads remain M29 |
+| I10 | NodeManagementForm invokes asset changes without awaiting completion. HierarchyTree changes refs before async marker/alert reads complete. | M26 awaits and verifies each directory write. Partial failure and stale confirmation covered. M29 rejects stale Board responses |
 | I11 | DeviceHierarchyMgmt calls SensorMgmtSvc.c2dMsg while the current method lives on telemetrySvc. Legacy diagnostics and SvcDev include side effects. | D70 excludes legacy diagnostics. Retired links recover to Telemetry |
 | I12 | WSMgr logs entire socket events. Service URLs include authentication data. Some catches discard errors. | M11 avoids socket and credential logging. Browser transport diagnostics remain outside app control |
 
@@ -39,12 +41,12 @@ Static findings at [baseline](source-baseline.md). No runtime failures asserted.
 
 ## Performance hypotheses
 
-No measured bottlenecks in this offline audit. Telemetry.jsx iterates connectivity IDs around full hierarchy resets and repeated board scans, and hydrates sequentially on location changes. Profile realistic board counts and repeated navigation. processSensorData filters stored series per flush, live arrays prepend, useListViewGraphData joins and scans timestamps, useSpectrumData sorts per-channel maps. Measure heap, commit frequency, dropped frames, conversion time and retained points across short and long periods. Include Three.js resource disposal and resize. Compare identical fixture replays before and after any proposed optimization. Require matching samples, timing semantics, axes, tooltips and screenshots.
+Original offline audit only. See [current measurements](performance/m30.md). Telemetry.jsx iterates connectivity IDs around full hierarchy resets and repeated board scans, and hydrates sequentially on location changes. Profile realistic board counts and repeated navigation. processSensorData filters stored series per flush, live arrays prepend, useListViewGraphData joins and scans timestamps, useSpectrumData sorts per-channel maps. Measure heap, commit frequency, dropped frames, conversion time and retained points across short and long periods. Include Three.js resource disposal and resize. Compare identical fixture replays before and after any proposed optimization. Require matching samples, timing semantics, axes, tooltips and screenshots.
 
 ## M11 deployment checks
 
 - I18 Browser WebSocket errors may hide handshake rejection behind 1006. M11 applies capped retries to opaque failures. Confirm private authorization close codes and session survival across backend restart under Q14. No synthetic heartbeat or automatic new session request on disconnect.
-- I19 D33 resolves the protocol. M11/M12 still poll with board IDs at 5 s. Later send [] every 10 s and preserve exact string IDs for live selection. See [required changes](design/api-review.md).
+- I19 D33 resolves the protocol. Implemented empty-array polling every 10 s and exact string IDs for live selection. See [required changes](design/api-review.md).
 
 ## M12 owner review
 
@@ -54,4 +56,4 @@ No measured bottlenecks in this offline audit. Telemetry.jsx iterates connectivi
 ## M13 follow-up
 
 - Reference defaults may disagree between TEMP and TMP, or between the saved tab mode and the initial global mode. See D24. Failed storage writes may leave partial persistence across keys. Changes remain in memory for the current session. No new error banner.
-- Backup preferences do not schedule backups. The reference timer writes test text. Confirm intended content before M23. Chrome picker validation used a synthetic handle only. Compare the modal, scroll area and dropdowns against approved runtime captures under Q10.
+- Backup preferences do not schedule backups. The reference timer writes test text. D65 retains only preferences. Chrome picker validation used a synthetic handle only. Compare the modal, scroll area and dropdowns against approved runtime captures under Q10.

@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 17 • M32 review in progress • phase17
+
+M31 pushed dd963cd. Reviewed implemented scope, retirement, contracts and resource cleanup. Consolidated external checks, closed resolved questions and added a partial Alarm sets failure assertion. Strict types, ESLint, formatting and NTU/ABS 244/244 each passed. Next finish both intercepted Chrome suites, retention and release-readiness handover. No container, backend or hardware use.
+
 ## Phase 17 • M31 deployment prep • phase17
 
 From phase16 809e544. Included the imported averaging dictionary in Docker and exposed approved timings. Nginx now revalidates entry/model, handles GLB MIME and streams uncached API responses. Profile tests 24/24 and all four production builds and asset checks passed. Chrome used the same client at M30. Port 9202 was occupied, NTU and ABS Vite HTML passed on 49203 and servers closed. Loopback POST, missing path and three simulated WebSocket upgrades passed. No Docker daemon or infrastructure changes. Packaged proxy checks need an isolated Docker host. See [deployment](deployment.md) and review/phase17/run-1798585167425. Next M32 reliability review and final matrix.

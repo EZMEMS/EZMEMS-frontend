@@ -1,6 +1,6 @@
 # Migration plan
 
-> Phase 13 completes M26–M27 under D68–D71. Five milestones remain. M28 needs matching owner captures, viewport and scaling. M29 still needs alert management and notification workflows with verified save contracts (Q11/B05). M30 integrates regressions and controller coverage, M31 verifies Docker/Nginx stubs, M32 qualifies release. Carry the [deferred checks](deferred-validation.md), including backend evidence, controller samples and the grid soak finding, into stabilization.
+> Through Phase 17, see [release readiness](release-readiness.md) and [outstanding evidence](deferred-validation.md). M26–27 follow D68–71. M29 follows D72. M28–32 have external validation gates. Earlier estimates and reassessments below are historical.
 
 > Phase 11 covers D58–D64, M21 and M22. See [progress](migration-progress.md) and the [deferred validation register](deferred-validation.md). Phase 12 covers M23–M25 under D65–D67. See the checkpoint log for validation.
 
