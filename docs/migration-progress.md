@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 17 • M32 local handover • phase17
+
+7434687 and this checkpoint. Final strict checks and both 244-test suites passed. Chrome 17/17 NTU and 17/17 ABS. All four production builds and isolation checks passed on the final application code. Accelerated memory rerun reset all counters at 19.25 MB. Loopback fixture passed. See [release readiness](release-readiness.md), [manual acceptance](manual-verification.md) and [deployment](deployment.md). Release remains on hold for external evidence. Next bounded Grid sample after push, verify remote synchronization and pause.
+
 ## Phase 17 • M32 review in progress • phase17
 
 M31 pushed dd963cd. Reviewed implemented scope, retirement, contracts and resource cleanup. Consolidated external checks, closed resolved questions and added a partial Alarm sets failure assertion. Strict types, ESLint, formatting and NTU/ABS 244/244 each passed. Next finish both intercepted Chrome suites, retention and release-readiness handover. No container, backend or hardware use.
