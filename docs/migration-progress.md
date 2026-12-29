@@ -1,15 +1,21 @@
 # Migration checkpoint
 
+## Phase 9 • M17 owner approvals and pause
+
+2026-12-29, phase9 after 919c4a7. The owner approved Q29 in full and Q01 for M17. [D53 and D54](decisions.md#phase-9--m17) settle the previously provisional List behavior. Legend changes persist per variant. TEMP is a line. Hover uses the latest actual observation at or before the selected time and shows its original timestamp. Zoom confines readings to visible observations. Legend edits clear the zoom and each axis group uses finite visible extrema. Both composite requests retain ABS, T90 and UV while List presents only scalar measurements.
+
+Documentation only. Q28 and non-List Q01 remain open. The chart soak is still running. Preserve dist, both logs and all running processes. No builds, installations, benchmarks, browser tests or intensive validation. [M17 validation](architecture/m17.md#validation-after-the-soak) remains paused until the owner confirms completion.
+
 ## Phase 9 • M17 validation preparation and pause
 
-2026-12-29, phase9 after source checkpoint 0a8ebdb. **M17 implementation checkpoint, validation pending.** Prepared unit, component, session, history and intercepted Chrome coverage and a short List workload. [Post-soak steps and review points](architecture/m17.md#validation-after-the-soak). Matched the custom selector color to its axis. Q01 and Q29 await owner review. No change to M18 Q28.
+2026-12-29, phase9 after source checkpoint 0a8ebdb. **M17 implementation checkpoint, validation pending.** Prepared unit, component, session, history and intercepted Chrome coverage and a short List workload. [Post-soak steps and review points](architecture/m17.md#validation-after-the-soak). Matched the custom selector color to its axis. Q01 and Q29 were pending at this checkpoint and subsequently approved for M17. No change to M18 Q28.
 
 - Node 26.15.1 lightweight direct assertions passed for NTU and ABS. Checked scalar routing, persistence filtering, both clocks, real zero, missing readings, sparse partial windows, nearest time, identity, grouped extrema and saving one range. The initial in-memory Node loader lacked a JSON import attribute. Fixed that check harness and reran successfully. Targeted TypeScript syntax parsing, benchmark script syntax checks, formatting and diff checks passed. No type correctness or browser result inferred.
 - Owner confirmation of M18 soak completion is still pending. Left dist, both logs and running processes alone. No builds, installations, full typecheck, lint, Vitest, browser tests, screenshots, benchmark runs or new soaks. No hardware or live backend work. Resume validation only after confirmation. No merge.
 
 ## Phase 9 • M17 source checkpoint
 
-2026-12-29. Created phase9 directly from verified phase8 ee0195f. No merges. [Combined List](architecture/m17.md) implemented for review under D52. Includes per-stream timing, demand filtering, legend, readings, scale controls and static selection. Q01 and Q29 remain provisional. M18 choices unchanged. No M19 or M20.
+2026-12-29. Created phase9 directly from verified phase8 ee0195f. No merges. [Combined List](architecture/m17.md) implemented for review under D52. Includes per-stream timing, demand filtering, legend, readings, scale controls and static selection. Q01 and Q29 were provisional at this checkpoint. M18 choices unchanged. No M19 or M20.
 
 Focused direct Node assertions passed on sparse, zero and temporal behavior and both registries. Targeted formatting corrected an EOF whitespace warning. Diff check clean. Prepare regressions next. Owner reports the four-hour M18 soak running. Preserve dist and logs. Defer builds, installations, browser work, benchmarks and heavy validation until explicit completion confirmation. No hardware or live backend.
 

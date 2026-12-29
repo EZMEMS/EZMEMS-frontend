@@ -4,6 +4,8 @@
 
 ## Temperature
 
+[M17 List](m17.md#approved-list-behavior) renders TEMP as a line at the original projected observation times in both variants. D53 limits hover and latest readings to the visible interval. Bar aggregation applies to Grid and SingleView only.
+
 [temperatureBars](../../src/utils/temperatureBars.ts) takes ascending projected measurements, explicit UT64 bounds and a grid or full-chart policy. Use 30 equal-duration slots for the grid and 90 for the [M18 full chart](m18.md). Both use average by default. Latest selects the newest finite value in the slot, minimum and maximum select the observed extrema. Conversion and live measurement rules run before presentation. The tile header remains the original latest reading.
 
 Anchor slot zero at the requested start. Use half-open intervals, with the requested end included in the final slot. Render the central 80% of each occupied slot and leave other slots empty. A zero-duration selection centers a single bar. Negative readings and genuine zeros are valid. Null and invalid values contribute nothing. The average is accumulated in one pass with one object per occupied slot. Labels use observation times. Slot positions never become sample timestamps. Changing the displayed interval requires regrouping even if the data vector stays unchanged.

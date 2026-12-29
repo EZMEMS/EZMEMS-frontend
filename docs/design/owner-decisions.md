@@ -20,7 +20,7 @@ Authority is the owner's 2026-12-24 assignment. [D30–D37](../decisions.md) sup
 
 | ID | Context and current behavior | Options and consequences | Recommendation | Short reply |
 |---|---|---|---|---|
-| Q01 | Both composite lists include ABS/T90/UV. UV projects to ABS. List scalar axis excludes arrays. | Keep broad requests or narrow by variant after dependency checks. Pick individual channels or omit arrays from scalar plots. T90 UV lacks a verified mapping. | Preserve requests, avoid flattening, use UV with ABS only pending evidence. | variant lists, list channels, T90 UV yes/no |
+| Q01 | [D54](../decisions.md#phase-9--m17) settles M17. Both composite requests retain ABS/T90/UV and List displays scalar metrics only. | Outside M17, narrowing requests needs dependency checks. T90 UV lacks a verified mapping. | Preserve requests and use UV with ABS only pending evidence. | non-List variant membership, T90 UV yes/no |
 | Q04 | Spectrum offset apply is incomplete upstream. | Sync when ready or leave deferred. Guessing commands risks hardware effects. | Remain deferred per owner. | ready reference commit |
 | Q05 | Sensor masks and diagnostics vary by consumer. | Common mask simplifies decoding but may misidentify variants. Model-specific interpretation needs evidence. | Obtain sanitized controller/firmware examples and insertion transitions first. | models, firmware, masks, flags, diagnostics |
 | Q06 | Root/logo and branded hashes have legacy alternatives. | Preserve root and accept old paths or redirect to canonical route, affecting bookmarks and navigation. | Preserve bookmarks without URL branding. | root hash, logo hash, redirect yes/no |

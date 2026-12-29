@@ -1,6 +1,6 @@
 # Migration plan
 
-> Phase 9 checkpoints [M17 combined List](architecture/m17.md) on phase9. Full validation awaits confirmation of the active M18 soak's completion. Review Q01 and Q29. M19 and M20 remain separate.
+> Phase 9 checkpoints [M17 combined List](architecture/m17.md) on phase9. The owner approved Q29 in full and Q01 for M17 under [D53 and D54](decisions.md#phase-9--m17). Full validation awaits confirmation of the active M18 soak's completion. M19 and M20 remain separate.
 >
 > Phase 8 implements [M18 SingleView](architecture/m18.md). See [validation and soak commands](performance/m18.md).
 >
@@ -85,7 +85,7 @@ Estimate for one experienced engineer including validation, excluding waiting fo
 |---|---:|---|
 | M14 alone | 4–6 | Mock history, range boundaries, cancellation, board switching and offline return. Confirm query clock under Q13 |
 | M15 + M16 | 4–6 | Share tile fixtures and compare grid and compact screenshots |
-| M18 then M17 | 8–13 | Reuse scalar interactions, verify zoom, joins, domains and legend. Resolve array channels under Q01 |
+| M18 then M17 | 8–13 | Verify independent timestamps, visible zoom readings, grouped scales and per-variant legend persistence. Keep List scalar-only under D54 |
 | M19 then M20 | 6–10 | Separate product checkpoints for grouped NTU traces and asynchronous spectra, UV, normalization and ruler. Q01, Q04, Q11 and Q13 |
 | M21–M27 | 20–33 | Controller semantics, 3D, command safety, exports, recording mutations, hierarchy editing and direct routes |
 | M28–M32 | 11–18 | Visual matrix, alerts, replay profiling, proxy packaging and release verification |
