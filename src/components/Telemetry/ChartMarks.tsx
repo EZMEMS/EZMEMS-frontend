@@ -5,8 +5,16 @@ import type { Point } from "../../utils/formatTelemetry";
 import { linePaths, timeTicks } from "../../utils/singleChart";
 import type { Property } from "../../utils/telemetryProperties";
 
-export function TimeLabels({ domain, dates }: { domain: Domain; dates: boolean }) {
-  const ticks = timeTicks(domain, dates);
+export function TimeLabels({
+  domain,
+  dates,
+  intervals,
+}: {
+  domain: Domain;
+  dates: boolean;
+  intervals?: number;
+}) {
+  const ticks = timeTicks(domain, dates, intervals);
   return ticks.map(({ time, label }, i) => (
     <span
       className="single-tick"

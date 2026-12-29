@@ -4,6 +4,7 @@ import { maxDecimals } from "../../utils/registry";
 import { tabs, type Tab, type useChartData } from "../../utils/hooks/useChartData";
 import type { Point } from "../../utils/formatTelemetry";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
+import { SpectrumPlot } from "@optical-view";
 import SpectrumIcon from "../IconComponents/SpectrumIcon";
 
 export const { graphs, compact } = config.capabilities.telemetry;
@@ -125,7 +126,9 @@ export function SpectrumTile({
         data-uv-valid={graph.param === "ABS" ? channels.UV?.length : undefined}
         data-nm={point?.spectrum?.length}
         data-uv={graph.param === "ABS" ? uv?.spectrum?.length : undefined}
-      />
+      >
+        <SpectrumPlot id={graph.param === "ABS" ? "ABS" : "T90"} readings={channels} />
+      </div>
     </>
   );
 }

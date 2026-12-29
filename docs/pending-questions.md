@@ -14,7 +14,8 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 
 | ID | Question | Affected tasks |
 |---|---|---|
-| Q01 | Resolved for M17 under D54. Outside List, should composite membership vary by build and should T90 receive UV? Only ABS currently receives decoded UV. | M08, M20 |
+| Q01 | Resolved for M17 under D54. The reference requests UV with T90 and decodes only ABS. Recommend keeping request membership unchanged and displaying UV only for ABS until a verified T90 field and unit contract exists. [M20 evidence](architecture/m20.md). | M08, M20 |
+| Q30 | Confirm physical nm spacing and explicit UV ranges, separate raw timestamps for incomplete cyclic groups, and a visibly unavailable baseline until a source is specified. Recommend retaining [D57](architecture/m20.md) and the selected-period trace with independent holds. Confirm whether to clarify the legacy short-period “3 min” label. | M20, M28 |
 | Q02 | Resolved by D11. Use property defaults and recorded assumptions. | M09, M10 |
 | Q03 | Resolved by D12. Repair incomplete WebSocket handling. | M11 |
 | Q04 | Deferred until spectrum offset work is ready upstream. ABS excludes NTU-only commands under D13. | M20, M22 |

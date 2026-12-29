@@ -4,6 +4,12 @@ import type { Point } from "./formatTelemetry";
 import type { Reading } from "./liveStream";
 
 export type Optical = "ABS" | "T90" | "UV";
+export type Spectrum = Exclude<Optical, "UV">;
+// Only ABS decodes UV fields. Both static queries still include UV on the wire.
+export const spectrumSources = {
+  ABS: ["ABS", "UV"],
+  T90: ["T90"],
+} as const satisfies Record<Spectrum, readonly Optical[]>;
 export interface ChannelReading extends Reading {
   channel: Channel;
   ageMs: number;

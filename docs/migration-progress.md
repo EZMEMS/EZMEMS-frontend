@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 10 • M20
+
+2026-12-29. M19 published as e028e3f after explicit owner reconfirmation resolved the initial automatic review rejection. [M20](architecture/m20.md) implemented under D57. ABS and T90 spectrum and channel plots, grid and compact snapshots, independent optical expiry and historical selection. No offsets or assumed T90 UV mapping. Q01 beyond M17, Q04, Q10, Q13 and Q30 remain open.
+
+Focused spectrum and telemetry tests passed 27/27. Fixed strict indexed-access checks on test fixtures. ABS optical and tile workflows passed including partial cycles, expiry, selected time, offline return and reconnect. Screenshot review identified crowded time labels and a selected point obscured by the card. Reduced tick count on the narrower plot, increased axis space and moved the selected card opposite the ruler. TypeScript, lint, formatting and both affected Chrome workflows passed on repeat. [M20 performance](performance/phase10.md) covers six periods and four navigation cycles. Five local captures in review/m20. Next finalize the integrated matrix record, combined review and remaining estimate.
+
 ## Phase 10 • M19
 
 Created phase10 from validated phase9 9872b31. [M19 NTU charts](architecture/m19.md) implemented. Initial Chrome optical and tiles workflows exposed missing optical window publication. Included visible dedicated tabs and both passed on rerun. Adjusted hover positioning on short panels after screenshot inspection. TypeScript, lint, formatting, 28 focused tests and optical plus SingleView Chrome passed across the checkpoint. NTU captures in review/m19. [Six-period measurements](performance/phase10.md) informed geometry reuse. No backend, hardware or new soak. Next M20 and integrated matrix.

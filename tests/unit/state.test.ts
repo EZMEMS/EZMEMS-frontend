@@ -3,6 +3,26 @@ import { it, expect, vi } from "vitest";
 import { averagingPreferences, defaults, storageKey } from "../../src/utils/averaging";
 import { createTelemetryStore } from "../../src/utils/telemetryState";
 import type { Property } from "../../src/utils/telemetryProperties";
+import { channelSeries } from "../../src/utils/spectrum";
+it("preserves cyclic observations at their actual clocks even inside one long-period mean", () => {
+  const { live, tick, store } = setup(1800000);
+  live(99000, { 415: 0, 880: 4 }, ["ABS"]);
+  live(99500, { 445: -2, 880: 6 }, ["ABS"]);
+  tick(101000);
+  const points = store.readPoints("001", "ABS");
+  expect(points).toHaveLength(1);
+  expect(channelSeries(points, 415)[0]).toMatchObject({
+    timestamp: 99000,
+    sample: { receivedAt: -98900 },
+    values: { measured: 0 },
+  });
+  expect(channelSeries(points, 445).at(-1)).toMatchObject({
+    timestamp: 99500,
+    values: { measured: -2 },
+  });
+  expect(channelSeries(points, 880).map((p) => p.values.measured)).toEqual([5]);
+  expect(store.wavelength("ABS", "880")).toMatchObject({ value: 6, deviceTime: 99500 });
+});
 const source = { boardId: "001" };
 
 function setup(

@@ -18,6 +18,8 @@ Authority is the owner's 2026-12-24 assignment. [D30–D37](../decisions.md) sup
 
 ## Feature and validation gates
 
+For Q30, [M20](../architecture/m20.md) uses the physical scale, shows UV as bands, retains real samples in incomplete groups and leaves an unsupported baseline unavailable. Recommend keeping this behavior. No additional conversion is implied.
+
 | ID | Context and current behavior | Options and consequences | Recommendation | Short reply |
 |---|---|---|---|---|
 | Q01 | [D54](../decisions.md#phase-9--m17) settles M17. Both composite requests retain ABS/T90/UV and List displays scalar metrics only. | Outside M17, narrowing requests needs dependency checks. T90 UV lacks a verified mapping. | Preserve requests and use UV with ABS only pending evidence. | non-List variant membership, T90 UV yes/no |

@@ -1,10 +1,11 @@
-/* global localStorage, window, document, MutationObserver, PerformanceObserver, performance, requestAnimationFrame, URL */
+/* global KeyboardEvent, localStorage, window, document, MutationObserver, PerformanceObserver, performance, requestAnimationFrame, URL */
 import { chromium } from "@playwright/test";
 import console from "node:console";
 import process from "node:process";
 import { setTimeout as wait } from "node:timers/promises";
 import { boardId, frame, history, stats } from "./fixture.mjs";
 const list = process.argv[2] === "list";
+const spectrum = process.argv[2] === "spectrum";
 const profile = process.argv[2] === "profile";
 const soak = process.argv[2] === "soak";
 const charts = process.argv[2] === "charts" || (soak && process.argv[3] === "charts");
@@ -70,6 +71,13 @@ try {
         for (const r of rows) r.BOARD_ID = u.searchParams.get("boardId");
       // Stagger only the List historical fixture. Neither live bursts nor the
       // existing benchmark and soak scenarios change their timestamp distribution.
+      if (spectrum && partial) {
+        for (const r of results.UV ?? []) {
+          r.UT64 += 5;
+          r.ts += 5;
+        }
+        for (const [i, r] of (results.ABS ?? []).entries()) r[415] = Math.sin(i / 25);
+      }
       if (list && partial) {
         for (const [offset, rows] of Object.values(results).entries())
           for (const r of rows) {
@@ -245,6 +253,63 @@ try {
     const zoom = await sample();
     console.log("Direct history", dense.points, "hover edits", moved.paths, "zoom", zoom.points);
     if (zoom.points.some((n) => n !== 1999) || errors) throw Error("Direct selection or traffic");
+  } else if (spectrum) {
+    await button("Absorbance Spectrum");
+    const plot = page.locator(".channel-plot");
+    await button("415");
+    for (const seconds of [1800, 30, 60, 300, 600, 1200]) {
+      await combo("Period", String(seconds));
+      await plot.hover();
+      await run("ABS " + seconds, 64, seconds === 1800 ? 6 : 2, true);
+    }
+    partial = true;
+    await button("Realtime Static");
+    const ruler = page.getByRole("slider", { name: "Timestamp" });
+    await ruler.waitFor();
+    await button("415");
+    const dense = await sample();
+    if (dense.points[0] !== 2000 || (await ruler.getAttribute("aria-valuemax")) !== "3999")
+      throw Error("Lost spectrum rows");
+    const elapsed = await page.evaluate(async () => {
+      const slider = document.querySelector(".timestamp-ruler");
+      const timings = [];
+      for (let i = 0; i < 35; i++) {
+        const start = performance.now();
+        slider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (i >= 5) timings.push(performance.now() - start);
+      }
+      return timings;
+    });
+    const moved = await sample();
+    console.log(
+      "spectrum history",
+      dense.points,
+      "ruler",
+      stats(elapsed),
+      "paths",
+      moved.paths,
+      "long",
+      moved.long,
+    );
+    if (moved.paths || (await ruler.getAttribute("aria-valuenow")) !== "3964")
+      throw Error("Ruler movement changed geometry or lost selection");
+    for (let i = 1; i <= 4; i++) {
+      for (const view of [
+        "Turbidity Spectrum",
+        "Grid view",
+        "Compact view",
+        "List view",
+        "Absorbance Spectrum",
+      ])
+        await button(view);
+      await ruler.waitFor();
+      await button("415");
+      await cdp.send("HeapProfiler.collectGarbage");
+      const m = await metrics();
+      console.log("spectrum cycle", i, m.JSHeapUsedSize, m.Nodes, m.JSEventListeners, queries);
+    }
+    if (errors) throw Error("Unexpected spectrum traffic or app error");
   } else if (list) {
     await button("List view");
     const plot = page.locator(".list-overlay");

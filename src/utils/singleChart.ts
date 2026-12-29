@@ -67,9 +67,9 @@ export function localLabel(time: number, date: "none" | "short" | "full", precis
       ? day + " " + clock
       : clock;
 }
-export function timeTicks({ from, to }: Domain, dates: boolean) {
+export function timeTicks({ from, to }: Domain, dates: boolean, intervals = dates ? 5 : 8) {
   const span = to - from;
-  const steps = Math.min(dates ? 5 : 8, Math.floor(span));
+  const steps = Math.min(intervals, Math.floor(span));
   return Array.from({ length: steps + 1 }, (_, i) => {
     const time = steps ? from + Math.round((i * span) / steps) : from;
     return { time, label: localLabel(time, dates ? "short" : "none", span < 8000 && span > 0) };

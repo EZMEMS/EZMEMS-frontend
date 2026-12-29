@@ -36,7 +36,7 @@ For histories of ten hours or longer the provisional limits coincide, leaving no
 
 Use the display edge minus the last valid UT64 independently per field. In continuous mode the edge is PC epoch minus display delay, in freeze it is the measurement head, and in history it is the selected end. Exclude future observations. Suppress each channel when age reaches [OPTICAL_PERSISTENCE_MS](../build-variants.md#a2-build-settings), initially 180000. Continuous maintenance advances without messages. Idle freeze and static views keep their age until their edge moves.
 
-Separate live and backfill holds retain value, UT64, receipt ts and source beyond short plot windows. Use the newest available valid reading with live precedence on ties. A replacement reduction replaces its own history holds. Static mode searches the supplied history only. Missing values never clear valid peers or synthesize zero. No spectrum chart or offsets are introduced.
+Separate live and backfill holds retain value, UT64, receipt ts and source beyond short plot windows. Use the newest available valid reading with live precedence on ties. A replacement reduction replaces its own history holds. Static mode searches the supplied history only. Missing values never clear valid peers or synthesize zero. [M20](m20.md) uses the selected historical ruler time as the snapshot edge. Spectrum offsets remain deferred.
 
 ## Q21 • Scale
 

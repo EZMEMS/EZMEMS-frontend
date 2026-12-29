@@ -18,6 +18,42 @@ test("optical readings, static selection, offline history and reconnection", asy
   });
   const rows: Record<string, Array<{ UT64: number; [k: string]: unknown }>> = {
     ...tileFixture(),
+    ABS: [
+      { UT64: start, ts: start + 90000, 415: 0, 445: -0.2 },
+      { UT64: start + 10000, ts: start + 1, 415: 0.99, 515: 0.5, 555: 0.72 },
+      {
+        UT64: start + 20000,
+        ts: start + 80,
+        415: 1.11,
+        445: 0.56,
+        480: 0.42,
+        515: 0.44,
+        555: 0.78,
+        590: 1.04,
+        630: 0.9,
+        680: 0.3,
+        880: 0.56,
+      },
+      { UT64: start + 29000, ts: start + 14, 415: null, 880: 0.85 },
+    ],
+    UV: [
+      { UT64: start + 5000, ts: start + 900, "UV-C ABS": 0.61, "UV-B ABS": 0.74 },
+      { UT64: start + 26000, ts: start + 4, "UV-A ABS": 0.44 },
+    ],
+    T90: [
+      { UT64: start, ts: start + 500, 415: 0 },
+      {
+        UT64: start + 28000,
+        ts: start + 99,
+        445: -2.55,
+        515: 4.18,
+        555: 5.13,
+        590: 5.86,
+        630: 6,
+        680: 11.51,
+        880: 7.11,
+      },
+    ],
     T90VS: [{ UT64: start + 12345, T90VS: 0, ts: start + 999 }],
     TDIR: [
       { UT64: start + 15000, TDIR: -1.25 },
@@ -140,6 +176,100 @@ test("optical readings, static selection, offline history and reconnection", asy
     await button("Realtime Static").click();
     await button("History").click();
     await expect(panel("TDUV")).toBeVisible();
+  } else {
+    const band = (c: string) => page.locator('[data-spectrum=ABS] [data-channel="' + c + '"]');
+    const selected = page.locator(".channel-card:not(.hover)");
+    const plot = page.locator(".channel-plot");
+    const ruler = page.getByRole("slider", { name: "Timestamp" });
+    await expect(band("415")).toHaveAttribute("data-time", String(start + 20000));
+    await expect(band("415")).toHaveAttribute("data-held", "true");
+    await expect(band("UV-A")).toHaveAttribute("data-time", String(start + 26000));
+    await expect(page.locator("[data-spectrum=T90] [data-channel^=UV]")).toHaveCount(0);
+    await capture("grid");
+    await button("Compact view").click();
+    await expect(band("880")).toHaveAttribute("data-time", String(start + 29000));
+    await capture("compact");
+    await button("List view").click();
+    await expect(page.locator(".list-plot")).toBeVisible();
+    await button("Absorbance Spectrum").click();
+    await expect(plot).toBeVisible();
+    await band("415").locator("button").click();
+    await expect(selected).toContainText("1.11 AU");
+    await expect(selected).toContainText("Retained");
+    await capture("live");
+    // Delayed and partial live cycles leave unrelated channels intact.
+    live!.send(
+      JSON.stringify({
+        BOARD_ID: board,
+        propNames: ["ABS"],
+        UT64: start + 31000,
+        ts: start + 80000,
+        445: 0,
+      }),
+    );
+    live!.send(
+      JSON.stringify({
+        BOARD_ID: board,
+        propNames: ["ABS"],
+        UT64: start + 32000,
+        ts: start + 77000,
+        880: -0.4,
+      }),
+    );
+    await page.clock.setFixedTime(start + 36000);
+    await expect(band("445")).toHaveAttribute("data-time", String(start + 31000));
+    await expect(band("880")).toHaveAttribute("data-time", String(start + 32000));
+    await expect(band("415")).toHaveAttribute("data-time", String(start + 20000));
+    await page.clock.setFixedTime(start + 203000);
+    await expect(band("415").locator("button")).toHaveCount(0);
+    await expect(band("445")).toHaveAttribute("data-time", String(start + 31000));
+    await expect(band("UV-A")).toHaveAttribute("data-time", String(start + 26000));
+    await recover();
+    await button("Realtime Static").click();
+    await expect(ruler).toBeVisible();
+    await expect(ruler).toHaveAttribute("aria-valuemax", "5");
+    await expect(button("415")).toHaveAttribute("aria-pressed", "true");
+    const n = queries.length;
+    await ruler.press("Home");
+    await expect(selected).toContainText("0.00 AU");
+    await expect(band("880").locator("button")).toHaveCount(0);
+    await ruler.press("ArrowRight");
+    await expect(selected).toHaveAttribute("data-time", String(start));
+    await expect(band("UV-C")).toHaveAttribute("data-time", String(start + 5000));
+    await expect(band("UV-A").locator("button")).toHaveCount(0);
+    const box = (await plot.boundingBox())!;
+    await plot.click({ position: { x: (box.width * 25) / 60, y: box.height * 0.75 } });
+    await expect(selected).toContainText("0.99 AU");
+    const pin = (await ruler.boundingBox())!;
+    await page.mouse.move(pin.x + pin.width / 2, pin.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (box.width * 41) / 60, box.y + 40, { steps: 5 });
+    await page.mouse.up();
+    await expect(ruler).toHaveAttribute("aria-valuenow", "4");
+    await expect(selected).toHaveAttribute("data-time", String(start + 20000));
+    await button("Auto scaling Custom Y axis").click();
+    await page.getByRole("spinbutton", { name: "min" }).fill("-1");
+    await page.getByRole("spinbutton", { name: "max" }).fill("2");
+    await expect(plot).toHaveAttribute("data-low", "-1");
+    await expect(plot).toHaveAttribute("data-high", "2");
+    await button("Dark theme").click();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await capture("ruler-dark");
+    expect(queries).toHaveLength(n);
+    await button("Turbidity Spectrum").click();
+    await expect(page.locator(".channel-buttons button")).toHaveCount(9);
+    await button("445").click();
+    await expect(selected).toContainText("-2.55 NTU");
+    await expect(page.locator(".channel-buttons")).not.toContainText("UV");
+    await capture("t90-dark");
+    await select(other);
+    await expect(page.getByText("NO DATA FOUND")).toBeVisible();
+    await button("Absorbance Spectrum").click();
+    await expect(ruler).toBeVisible();
+    await expect(button("Offset")).toHaveCount(0);
+    await button("Realtime Static").click();
+    await button("History").click();
+    await expect(ruler).toBeVisible();
   }
   expect(errors).toEqual([]);
 });

@@ -1,6 +1,7 @@
 .single-view,
 .list-plot,
-.turbidity {
+.turbidity,
+.channel-plot {
   flex: 1;
   min-height: 0;
   position: relative;

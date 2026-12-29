@@ -12,6 +12,9 @@ import { TelemetryFilters } from "./TelemetryFilters";
 import { TimeBrush } from "./TimeBrush";
 import "./TurbidityView.css";
 
+// The NTU registry never requests a spectrum tile.
+export const SpectrumPlot = () => null;
+
 export default function TurbidityView({ chart, boardId, id, children }: OpticalProps) {
   const { window, data, units, timeFormat } = chart;
   const dates = useSetting("dates");

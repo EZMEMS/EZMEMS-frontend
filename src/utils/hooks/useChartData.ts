@@ -1,4 +1,9 @@
-import { opticalReadings, type Optical, type ChannelReading } from "../opticalPresentation";
+import {
+  opticalReadings,
+  spectrumSources,
+  type Optical,
+  type ChannelReading,
+} from "../opticalPresentation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useConnections, useSocketSession } from "../../components/WSMgr";
 import { useSetting } from "../../context/SettingsContext";
@@ -98,7 +103,9 @@ export function useChartData(
       ? tileMetrics
       : tab.id === "list"
         ? listMetrics
-        : tab.properties;
+        : tab.id === "ABS" || tab.id === "T90"
+          ? spectrumSources[tab.id]
+          : tab.properties;
   const live = useMetrics(boardId, isStatic ? none : properties);
   // A live backfill belongs to the board and period, independent of the visible tab.
   const selected = isStatic ? (tile(tab.id) ? tabs[0]!.properties : tab.properties) : null;
@@ -216,7 +223,7 @@ export function useChartData(
     optical && !isStatic ? session?.getTelemetry().opticalClock : undefined,
   );
   const channels: Partial<Record<Optical, ChannelReading[]>> = {};
-  if (optical)
+  if (optical && (!isStatic || tile(tab.id)))
     for (const p of ["ABS", "T90", "UV"] as const) {
       if (!properties.includes(p)) continue;
       channels[p] = opticalReadings(

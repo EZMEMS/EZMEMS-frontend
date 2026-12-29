@@ -3,6 +3,7 @@
 ## Phase 10
 
 - D56 Use the build-selected optical view and shared SVG for [M19](architecture/m19.md). Preserve per-wavelength panels with one explicit historical selection. The assignment adds brush interaction to the active reference behavior.
+- D57 [M20 spectrum](architecture/m20.md) uses measured numeric wavelength distances and explicit UV intervals. Retain the reference wire requests, display only verified sources, and apply D50 per wavelength at the live edge or historical ruler. Preserve evidence of original times and missing data. No synthetic baseline or T90 UV mapping. Q01 outside M17 and Q30 remain review items.
 
 ## Phase 9 • M17
 

@@ -3,6 +3,7 @@ declare const __CONNECTION__: import("./types").Connection;
 
 declare module "@optical-view" {
   const View: import("react").ComponentType<import("../components/Telemetry/Tile").OpticalProps>;
+  export const SpectrumPlot: typeof import("../components/Telemetry/SpectrumPlot").SpectrumPlot;
   export default View;
 }
 declare module "@selected-brand" {

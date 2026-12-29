@@ -119,6 +119,15 @@ export class LiveStream {
     if (group.point) return group.point;
     if (group.average) group.measurements ??= means(this.raw, this.rule, group.first, group.end);
     group.point = formatTelemetry(this.raw.at(group.end - 1), units, group.measurements);
+    // Some cycles report disjoint subsets. Keep source references for fields
+    // where the normal group policy cannot produce a complete mean.
+    if (
+      group.point.spectrum &&
+      group.average &&
+      group.end - group.first > 1 &&
+      group.point.spectrum.some((c) => c.value === null)
+    )
+      group.point.opticalSources = this.raw.slice(group.first, group.end);
     if (this.property === "TEMP" && group.average)
       group.point.sampleCount = group.end - group.first;
     return group.point;
