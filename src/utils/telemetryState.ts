@@ -100,7 +100,7 @@ function compact(rows: Timed[], rules: Rules) {
 export function createTelemetryStore(options: {
   periodMs: number;
   preferences: { readonly rules: Rules };
-  policy?: TelemetryConfig;
+  policy?: Pick<TelemetryConfig, "liveTimeline" | "opticalPersistenceMs">;
   now?: () => number;
 }) {
   const clock = options.now ?? Date.now;

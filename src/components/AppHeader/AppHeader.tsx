@@ -1,3 +1,4 @@
+import { AlertCount } from "../Notifications";
 import { Link, NavLink } from "react-router-dom";
 import { useState } from "react";
 import { DefSettingsMenu } from "../DefSettingsMenu/DefSettingsMenu";
@@ -35,6 +36,7 @@ export function AppHeader() {
             <NavLink key={item.path} to={item.path}>
               <HeaderIcon name={item.icon} />
               <span>{item.title}</span>
+              {item.path === "/alerts" && <AlertCount />}
             </NavLink>
           ))}
       </nav>

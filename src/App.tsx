@@ -2,7 +2,8 @@ import { DeviceManager } from "./components/DeviceManager/DeviceManager";
 import { Labels } from "./components/Labels";
 import { TelemetryLayout } from "./components/Telemetry/TelemetryLayout";
 import { WSMgr } from "./components/WSMgr";
-import { HierarchyTree } from "./components/HierarchyTree/HierarchyTree";
+import { Alerts } from "./components/Alerts";
+import { Notifications } from "./components/Notifications";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppHeader } from "./components/AppHeader/AppHeader";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -14,7 +15,7 @@ const screens = [
   { path: "/telemetry", element: <TelemetryLayout /> },
   { path: "/device-manager", element: <DeviceManager /> },
   { path: "/label-management", element: <Labels /> },
-  { path: "/alerts", element: <HierarchyTree /> },
+  { path: "/alerts", element: <Alerts /> },
 ];
 
 export function App() {
@@ -45,6 +46,7 @@ export function App() {
                   ))}
                   <Route path="*" element={<Navigate replace to="/telemetry" />} />
                 </Routes>
+                <Notifications />
               </HashRouter>
             </ThemeWrapper>
           </WSMgr>

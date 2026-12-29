@@ -1,5 +1,11 @@
 # Architecture and telemetry
 
+## M29 • Thresholds and notifications
+
+AlertsPage, AlertsDetailsThresholds, AlertsSetsModal and deviceMgmt at 074105bd establish GET getAlertTypes (array), POST getBoardAlerts ({boardId} → alerts) and saveBoardAlerts (all definitions, boardId, psid 2). Match prop/valueType only. Editor keeps numeric values in units[0], including disabled rows. Copy disabled values as empty strings. Reject missing or unrepresentable settings rather than silently overwrite. Copy sequentially, excluding source, stop on error. Session snoozes clear for disabled conditions. No physical commands.
+
+WSMgr and ThresholdAlert receive alert.BOARD_ID, prop, alertType, valueType, when, value and payload[prop] independently of selection. Use the existing converter once on display of each number. No conversion on save. See B05. Preserve Grid highlighting during snooze. Keep up to five visible notifications, queuing the rest. Update by Board/property/type/direction. Suppress the most recent 256 identical timestamped signatures, including across reconnect. Acknowledge until the next event. Snooze 1/5/15/30/60 minutes. No local breach detection. No verified alert history API. ModelDetails AlertsView tab and demo email/settings were disabled. Header shows pending count. Event timing assumes epoch milliseconds or date string as in the reference.
+
 ## Phase 13 • M27
 
 HashRouter keeps / as the deployment base. Canonical hashes are #/telemetry, #/device-manager, #/label-management and #/alerts (existing hierarchy pending M29). Root, logo, unknown and retired paths open Telemetry. Preserve old default and Renolit bookmarks for supported screens through replace redirects. Only APP_BRAND selects the logo.

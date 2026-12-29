@@ -26,6 +26,7 @@ These are open checks. Client inconsistencies alone cannot establish server defe
 | B06 | Q13/Q25. Establish range clock, inclusive edges, limit scope, normalization, averaging, actual missing values and available raw replay resolution from matched chart and file examples. Distinguish absent rows, explicit nulls and genuine zero. |
 | B07 | Q14. Document session validity after restart and terminal vs retryable socket close codes. |
 | B08 | M26. Verify empty-leaf deleteAsset preserves detached Station data and rejects newly occupied Places. Check read-after-write visibility, errors, interrupted writes and concurrent edits. Client checks cannot close the interval between read and delete. Confirm createdAt format and description round-trip. |
+| B09 | M29. Match sanitized definition, Board settings, save acknowledgement and event payloads. Confirm disabled row behavior, event identity, when format, all-Board delivery, alertType vs valueType and B05 scales. Confirm any historical alert service separately. |
 
 ## Frontend dependencies
 

@@ -10,7 +10,7 @@ See [M18 benchmarks and separate overnight grid and chart commands](docs/perform
 
 ## Navigation
 
-Opening / or clicking the logo opens #/telemetry. Device Manager and Label Management use #/device-manager and #/label-management. #/alerts currently displays the hierarchy pending M29. Old default and Renolit bookmarks for supported screens redirect to the same unbranded routes. Unknown paths return to Telemetry.
+Opening / or clicking the logo opens #/telemetry. Device Manager and Label Management use #/device-manager and #/label-management. #/alerts edits Board thresholds. Use Alarm sets to copy to selected Stations. ALERT_HIGHLIGHT_MS configures Grid highlighting (default 15000). Old default and Renolit bookmarks for supported screens redirect to the same unbranded routes. Unknown paths return to Telemetry.
 
 ## Run locally
 

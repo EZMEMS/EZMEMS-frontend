@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 14 • M29 • 2026-12-30
+
+phase14 from main plus verified Phase 13. c3afd0d and this checkpoint implement D72, Board thresholds, Alarm sets, global notifications and Grid expiry. Updated a second profile expectation and narrowed the telemetry policy type after initial fixture failures. Strict types, changed lint/format and 64 focused tests passed. Intercepted Chrome passed alerts on NTU/default and ABS/Renolit plus ABS shell. Production builds passed with existing 3D warning. Local review/phase14/ntu-1798583664920 and abs-1798583695734. B05/B09 and dormant history remain unverified. No live or hardware. Next create phase15 and run M28.
+
 ## Overnight • Phase 14 M29 in progress • 2026-12-30
 
 Both fetched main and ls-remote showed c37860b without Phase 13. Created phase14 there and fast-forwarded only phase14 to origin/phase13 0401dcc. Reference 074105bd unchanged. Added alert adapter, socket notifications and highlight timing. Next editor, copy, popups and mocked checks. No live or hardware work.
