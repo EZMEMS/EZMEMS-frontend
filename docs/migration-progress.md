@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 10 • Integrated checkpoint and pause
+
+2026-12-29. M17 validated and published on phase9 at 9872b31. Phase10 starts there and includes M19 e028e3f and M20 b9797c0. [Integrated review](architecture/phase10-review.md) covers the cumulative Phase 8–10 changes, confirmed fixes, open questions and measurement limits. TypeScript, lint, formatting, 203/203 tests per variant, all four production builds and 18/18 planned Chrome workflows passed. See [List and overnight evidence](performance/m17.md) and [optical benchmarks](performance/phase10.md). Original visual comparisons, hardware and live backend checks remain outstanding. No new soak or merge. Both local logs remain ignored.
+
+Pause on phase10. Recommended next assignment after review is M21 only, starting with GeneralView, status and connectivity evidence and 3D lifecycle requirements. See [remaining work](migration-plan.md#reassessment-after-m20). No M21 work started.
+
 ## Phase 10 • M20
 
 2026-12-29. M19 published as e028e3f after explicit owner reconfirmation resolved the initial automatic review rejection. [M20](architecture/m20.md) implemented under D57. ABS and T90 spectrum and channel plots, grid and compact snapshots, independent optical expiry and historical selection. No offsets or assumed T90 UV mapping. Q01 beyond M17, Q04, Q10, Q13 and Q30 remain open.

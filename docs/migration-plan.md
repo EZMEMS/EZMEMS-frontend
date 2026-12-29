@@ -1,6 +1,8 @@
 # Migration plan
 
-> Phase 9 validated [M17 combined List](architecture/m17.md) under D53–D55. See [overnight evidence and List performance](performance/m17.md). M19 then M20 follow on phase10.
+> Phase 10 implements [M19 NTU](architecture/m19.md) and [M20 spectrum](architecture/m20.md) under D56–D57. See the [integrated review](architecture/phase10-review.md) and [reassessment](#reassessment-after-m20).
+>
+> Phase 9 validated [M17 combined List](architecture/m17.md) under D53–D55. See [overnight evidence and List performance](performance/m17.md).
 >
 > Phase 8 implements [M18 SingleView](architecture/m18.md). See [validation and soak commands](performance/m18.md).
 >
@@ -74,6 +76,18 @@ See [progress](migration-progress.md) for completion and partial scope. Dependen
 | M30 | M22, M23, M25, M26, M27, M28, M29 | Extend fresh coverage and run mocked E2E, controller matrix and remaining visual checks. Report unresolved cases and prepare separate manual checklist |
 | M31 | M03, M07 | Package Docker/Nginx. Both builds serve root, hashes, assets and HTTP/WS proxies against stubs |
 | M32 | M30, M31 | Review parity and release readiness. Profile replay and memory, fix only proven bottlenecks, retest production bundles, report gaps and manual hardware status |
+
+## Reassessment after M20
+
+Twelve milestone IDs remain, M21–M32. Carry the partial M06 export and cancellation checks into M23. Keep Q04 deferred pending verified spectrum offset requirements.
+
+On 2026-12-29 the validated M17, M19 and M20 commits landed at 12:29, 12:42 and 12:57 local time. The two optical increments took about 29 elapsed minutes together using an existing chart foundation. This single session includes tool and review time and excludes the prior M17 implementation. It gives little evidence about complex editing, commands or release work.
+
+Allow roughly **12–20 focused Codex checkpoints, 6–15 active hours** for remaining implementation and local mocked checks, assuming 30–45 minutes per checkpoint and reuse of the existing infrastructure. Low confidence. Re-estimate after M21 and the first command or mutation workflow. The earlier independent engineer estimate for these rows totals 31–51 person-days. Neither estimate includes owner turnaround, upstream dependencies, original captures, live integration or hardware waits.
+
+1. M21 next. Verify GeneralView, connectivity and model orientation and disposal. Then M22 needs controller eligibility and offset decisions. M23 needs Q09 export semantics.
+2. M24–M27 depend on mocked mutation contracts, recording and marker behavior, device hierarchy and route disposition. Resolve destructive operation expectations separately.
+3. M28 needs matched reference captures. M29 needs alert contracts. M30–M32 integrate the matrix, package Docker/Nginx and check release readiness. Schedule grid diagnosis independently.
 
 ## Reassessment after M13
 
