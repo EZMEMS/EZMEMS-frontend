@@ -72,12 +72,12 @@ it("keeps T90 independent of UV and applies no invented normalization or baselin
   expect(spectrumBounds([], "NTU")).toBeNull();
   expect(spectrumNumber(-2.555)).toBe("-2.56");
 });
-it("uses numeric distances and documented UV band extents", () => {
+it("uses equal categorical intervals including UV", () => {
   const x = (c: 415 | 445 | 680 | 880) => bandPosition("ABS", c).x;
-  expect((x(880) - x(680)) / (x(445) - x(415))).toBeCloseTo(200 / 30);
-  expect(bandPosition("ABS", "UV-C")).toEqual({ x: 3.125, width: 6.25 });
+  expect((x(880) - x(680)) / (x(445) - x(415))).toBeCloseTo(1);
+  expect(bandPosition("ABS", "UV-C")).toMatchObject({ x: 0 });
   expect(bandPosition("T90", 415).x).toBe(0);
-  expect(x(880)).toBe(100);
+  expect(x(880)).toBeCloseTo(100);
 });
 it("leaves explicit missing frames unmeasured on a visual bridge", () => {
   const s = channelSeries(history.streams[0]!.points, 415);

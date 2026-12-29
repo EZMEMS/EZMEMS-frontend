@@ -1,5 +1,25 @@
 # Migration checkpoint
 
+## Phase 11 • Integration checkpoint and pause
+
+2026-12-29, phase11 from d7a1faf, reference rewrite-reference 074105bd. 11.1 89e03f7, M21 193fd1e, M22 7578a65. Reuse loaded finer data for nested covered zooms and accept an empty or sparse exact response without looping. Corrected a readonly test fixture after type checking. Four zoom tests pass. Final strict TypeScript, ESLint, formatting, default NTU and ABS production builds, command and model Chrome checks passed. See individual checks below. No full matrix, live, hardware or merge. See [deferred validation](deferred-validation.md) and Q31 before field use.
+
+Local screenshots in review/phase11. Existing intercepted specs rewrote 37 ignored screenshots under m14–m20 and phase7-13. Ran eight isolated comparison workflows from d7a1faf. All 37 paths now match that regenerated set (19 already matched, 18 differing Phase 11 images saved under review/phase11/charts). Original ignored bytes cannot be verified. Logs unchanged. Automatic review blocked cleanup of the ignored .toolchain/phase10-views staging copy and ZIP, left in place.
+
+Pause for owner review. Next recommended scope M23 exports and backup after Q09. No M23 work started.
+
+## Phase 11.3 • M22
+
+phase11 after 193fd1e. D63–64 implemented identification, scalar Apply and reset, priming, command guards and feedback. Reference 074105bd unchanged. Initial type checking caught UV unit indexing. After deadline handling changed, the cancellation test finished its immediate mock too soon in both variants. Corrected by holding the response until after cancellation. Passed TypeScript, lint, formatting, 17 mocked command tests per variant, production builds and intercepted Chrome commands and model workflows on both. ABS bundle checked for NTU-only step labels. Additional ABS tiles and offline history checks passed. No hardware or live endpoint operations. Q04, Q05, Q15 and Q31 remain. Next integration checkpoint only.
+
+## Phase 11.2 • M21
+
+phase11 after 89e03f7, same reference. GeneralView, diagnostics and lazy model implemented under D62. npm registry denial resolved with scoped install. Corrected sensor dictionary typing and decorative SVG role after initial failures. TypeScript, lint, 20 session/hierarchy tests and both production Chrome model runs passed including tilt, navigation, removal and switching. Added reconnect check on ABS. Screenshots under review/phase11. Vite flags the 626 kB lazy renderer, defer optimization. No hardware or live calls. Next M22.
+
+## Phase 11.1 • 2026-12-29
+
+phase11 from verified d7a1faf, reference 074105bd. D58–61 applied to history, zoom, individual scaling and spectrum. Initial types and tests caught ACC indexing, fixture clock/order and brush callback omissions. Corrected and passed TypeScript, lint, 32 focused tests, NTU and ABS production builds and 6 intercepted Chrome workflows. No live or hardware checks. See [deferred work](deferred-validation.md). Next M21.
+
 ## Phase 10 • Integrated checkpoint and pause
 
 2026-12-29. M17 validated and published on phase9 at 9872b31. Phase10 starts there and includes M19 e028e3f and M20 b9797c0. [Integrated review](architecture/phase10-review.md) covers the cumulative Phase 8–10 changes, confirmed fixes, open questions and measurement limits. TypeScript, lint, formatting, 203/203 tests per variant, all four production builds and 18/18 planned Chrome workflows passed. See [List and overnight evidence](performance/m17.md) and [optical benchmarks](performance/phase10.md). Original visual comparisons, hardware and live backend checks remain outstanding. No new soak or merge. Both local logs remain ignored.

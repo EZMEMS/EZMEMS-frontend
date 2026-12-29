@@ -1,5 +1,21 @@
 # Architecture and telemetry
 
+## M22 • Device commands
+
+CommandProvider owns one operation at a time. SocketSession revokes the target signal even if the same ID returns. The adapter checks the captured Board and Sensor before and after authorization and before each scheduled request. Device readouts use the latest selected live sample per property independently of the chart. D23 remains the controller policy under Q05/Q15.
+
+Identify uses c2dMsg with the reference serial prefix and random integer. setZero uses userSetZero with JSON-encoded name/value pairs. Unedited defaults are numeric, edited values are display-unit strings. clearZero uses params with name only. No PSID. Only explicit positive acknowledgements advance priming. Unknown replies and post-dispatch timeouts stop the operation as uncertain. Each request including authorization has a 15 s deadline.
+
+Follow PrimingProcessModal and active step components over the inconsistent external reset table. Apply PRS and FLW at 10 s, then every 5 s for 30 s. NTU can skip the second step, then fill with DI water and apply T90IR, T90VS, TDIR, TDVS and TDUV every 10 s for 60 s. Wait for outstanding responses. No background writes after modal close. Legacy changeOffset, spectrum Apply and calibration remain excluded.
+
+## M21 • GeneralView
+
+Grid and Compact show General, List starts collapsed. Board ts and latest selected live UT64 are independent milliseconds, connectivity event fields use seconds per ConnectivityModal. No PC fallback or historical orientation. Clear the selected live snapshot on loss, replacement or switching. Only ACC changes drive model updates. Adapted reference MultisensorRenderer with three and @types/three 0.188.0 and original GLB blob cf190964. Dispose late loads, geometry, textures, materials and renderer. Markers and Recording remain later milestones.
+
+## Phase 11 • Current behavior
+
+D59–61 supersede historical cache and proportional spacing notes. ChartHistory shares pending work. useChartData retains one working dataset scoped to session, board, requested range and fixed query limit, extending complete metrics across tabs including empty arrays. Never derive coverage from sample endpoints. The brush retains its parent dataset. At completion useRefinement counts finite originals in the UT64 interval before presentation. The densest visible series governs combined charts. Retain one active detail result, reproject units locally and keep explicit reload. Configure historyZoomMinimum and autoscaleFields in presentation.ts. The spectrum ruler selects time only. SpectrumPlot and its readings input remain separate for future comparison.
+
 > [Phase 7.13](architecture/presentation.md) takes precedence over the milestone descriptions below. See [A3 history](architecture/a3-history.md), [A4 demand](architecture/a4-demand.md), [A5 presentation](architecture/a5-presentation.md) and [A6 comparison](performance/a6-comparison.md). Historical queries filter UT64. Live source checks do not restrict Board history. TEMP uses display-only aggregation across both modes. Rendering no longer reads or writes synthetic scalar or spectral carry fields.
 
 > [A2 live retention and replay](architecture/a2-retention.md) supersedes the earlier sample lifetime, history merge and live batch descriptions. See [A2 measurements](performance/a2-comparison.md) for costs and limitations.

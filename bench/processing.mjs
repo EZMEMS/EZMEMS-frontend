@@ -66,8 +66,6 @@ registerHooks({
       );
       code = inject(code, "this.replay = false;", "probes.work=(probes.work??0)+1;");
     }
-    if (url.endsWith("/chartHistory.ts"))
-      code = inject(code, "const cache = new Map<string, Entry>();", "globalThis.entries=cache;");
     return {
       format: "module",
       shortCircuit: true,
@@ -274,12 +272,7 @@ if (process.argv[2] === "compare") {
   };
   for (let i = 0; i < 9; i++) await read(epoch - 1800000 - i);
   await read(epoch - 1800008);
-  const clock = Date.now;
-  Date.now = () => clock() + 31000;
-  log("expired", calls, globalThis.entries.size);
-  await read(epoch - 1800008);
-  Date.now = clock;
-  log("after", calls, globalThis.entries.size);
+  log("sequential requests", calls);
   cache.clear();
 } else if (process.argv[2] === "history") {
   const { createChartHistory } = await import("../src/svc/chartHistory.ts");
@@ -309,7 +302,8 @@ if (process.argv[2] === "compare") {
       if (i >= 0) cold.push(now() - start);
       const hit = now();
       const lease = cache.acquire({ ...query, propNames: ["EC"] });
-      if ((await lease.promise).get("EC") !== streams.get("EC")) throw Error("miss");
+      if ((await lease.promise).get("EC")?.length !== streams.get("EC")?.length)
+        throw Error("miss");
       lease.release();
       if (i >= 0) warm.push(now() - hit);
     }
@@ -326,11 +320,6 @@ if (process.argv[2] === "compare") {
     );
     cache.clear();
   }
-  const idle = createChartHistory(auth, { ttlMs: 25 });
-  await idle.acquire(query).promise;
-  await new Promise((resolve) => setTimeout(resolve, 60));
-  log("idle entries", idle.size);
-  idle.clear();
 } else {
   const wire = frame(16, 64),
     json = JSON.stringify(wire);

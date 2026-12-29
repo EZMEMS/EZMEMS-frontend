@@ -15,12 +15,15 @@ export function TimeBrush({
   domain,
   zoom,
   onZoom,
+  finish,
 }: {
   points: readonly { timestamp: number }[];
   domain: Domain;
   zoom: Domain | null;
+  finish: (zoom: Domain | null) => void;
   onZoom: (zoom: Domain | null) => void;
 }) {
+  const pending = useRef<Domain | null>(null);
   const drag = useRef<Drag | null>(null);
   const last = points.length - 1;
   if (last < 1) return null;
@@ -31,11 +34,15 @@ export function TimeBrush({
   const right = zoom ? timePercent(zoom.to, domain) : 100;
   function select(a: number, b: number) {
     if (a === start && b === end) return;
-    onZoom(a === 0 && b === last ? null : { from: at(a), to: at(b) });
+    const selection = a === 0 && b === last ? null : { from: at(a), to: at(b) };
+    pending.current = selection;
+    onZoom(selection);
+    if (!drag.current) finish(selection);
   }
   function down(e: PointerEvent, part: Part) {
     if (e.button !== 0 || drag.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    pending.current = null;
     drag.current = { id: e.pointerId, part, x: e.clientX, start, end };
   }
   function move(e: PointerEvent<HTMLDivElement>) {
@@ -85,6 +92,9 @@ export function TimeBrush({
     <div
       className="time-brush"
       onPointerMove={move}
+      onPointerUp={(e) => {
+        if (drag.current?.id === e.pointerId && pending.current) finish(pending.current);
+      }}
       onLostPointerCapture={() => {
         drag.current = null;
       }}

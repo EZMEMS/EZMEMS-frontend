@@ -1,3 +1,5 @@
+import { CommandProvider } from "./Commands";
+import { GeneralView } from "./GeneralView";
 import { isBasic } from "../../utils/registry";
 import { ListView, useListPreferences } from "./ListView";
 import { SingleView } from "./SingleView";
@@ -154,51 +156,62 @@ export function TelemetryLayout() {
     <div className="telemetry-layout">
       <HierarchyPanel {...tree} />
       <main className="telemetry-main">
-        <header className="telemetry-header">
-          {selected ? (
-            <>
-              <h2>Docking station {selected}</h2>
-              <p
-                className={status === "CONNECTED" ? "success" : ""}
-                title={connected ? label : "Connectivity socket unavailable"}
-              >
-                <TelemetryIcon name={icon} />
-                {label}
-              </p>
-            </>
-          ) : null}
-          <nav aria-label="Telemetry">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                aria-label={t.title}
-                title={t.title}
-                aria-pressed={t === tab}
-                onClick={() => changeTab(t)}
-              >
-                <TabsNavIcon name={t.id} />
-              </button>
-            ))}
-          </nav>
-        </header>
-        {!selected ? (
-          <Placeholder text="Select a Docking Station or Multisensor to get started." />
-        ) : (
-          <section
-            className={
-              tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
-            }
-          >
-            <ChartArea
-              boardId={selected}
-              tab={tab}
-              cache={cache}
-              offline={status !== "CONNECTED"}
-              history={history}
-              changeTab={changeTab}
-            />
-          </section>
-        )}
+        <CommandProvider>
+          <header className="telemetry-header">
+            {selected ? (
+              <>
+                <h2>Docking station {selected}</h2>
+                <p
+                  className={status === "CONNECTED" ? "success" : ""}
+                  title={connected ? label : "Connectivity socket unavailable"}
+                >
+                  <TelemetryIcon name={icon} />
+                  {label}
+                </p>
+              </>
+            ) : null}
+            <nav aria-label="Telemetry">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  aria-label={t.title}
+                  title={t.title}
+                  aria-pressed={t === tab}
+                  onClick={() => changeTab(t)}
+                >
+                  <TabsNavIcon name={t.id} />
+                </button>
+              ))}
+            </nav>
+          </header>
+          {!selected ? (
+            <Placeholder text="Select a Docking Station or Multisensor to get started." />
+          ) : (
+            <section
+              className={
+                tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
+              }
+            >
+              <ChartArea
+                boardId={selected}
+                tab={tab}
+                cache={cache}
+                offline={status !== "CONNECTED"}
+                history={history}
+                changeTab={changeTab}
+              />
+              {(tile(tab.id) || tab.id === "list") && (
+                <GeneralView
+                  key={selected}
+                  id={selected}
+                  list={tab.id === "list"}
+                  info={info}
+                  connected={connected}
+                />
+              )}
+            </section>
+          )}
+        </CommandProvider>
       </main>
     </div>
   );

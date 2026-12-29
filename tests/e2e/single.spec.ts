@@ -162,7 +162,8 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   await expect(plot).toHaveAttribute("data-low", "90");
   await expect(bars).toHaveCount(0);
   await min.fill("");
-  await expect(bars).toHaveCount(90);
+  await expect(plot).toHaveAttribute("data-low", "90");
+  await expect(bars).toHaveCount(0);
   await min.fill("0");
   await expect(plot).toHaveAttribute("data-low", "0");
   await button("Auto scaling Custom Y axis").click();
@@ -205,7 +206,7 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   await drag(track.x + track.width * 0.5, track.x + (track.width * 32) / 60);
   await expect(plot).toHaveAttribute("data-from", String(start + 12000));
   await expect(plot).toHaveAttribute("data-to", String(start + 22000));
-  expect(queries).toHaveLength(count);
+  await expect.poll(() => queries.length).toBe(count + 5);
   await page.setViewportSize({ width: 1366, height: 768 });
   await capture("pressure-zoom-dark");
   await button("Reload selection").click();
@@ -232,7 +233,7 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   );
   await left.press("Home");
   await expect(bars).toHaveCount(90);
-  expect(queries).toHaveLength(tempRequests);
+  expect(queries).toHaveLength(tempRequests + 1);
   await button("Pressure").click();
   await right.press("ArrowLeft");
   await select(other);

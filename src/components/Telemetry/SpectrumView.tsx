@@ -1,9 +1,10 @@
+import { useManualBounds } from "../../utils/hooks/useManualBounds";
 import { useMemo, useState, type PointerEvent } from "react";
 import { useSetting } from "../../context/SettingsContext";
 import { scalePolicy } from "../../config/presentation";
 import { automatic, timePercent, type Bounds } from "../../utils/chartPresentation";
 import { useChartScale } from "../../utils/hooks/useChartScale";
-import { closest, localLabel, manualBounds, yPercent } from "../../utils/singleChart";
+import { closest, localLabel, yPercent } from "../../utils/singleChart";
 import { uvRanges, type Channel } from "../../utils/registry";
 import {
   colors,
@@ -87,6 +88,7 @@ function SpectrumPanels({
   const unit = units[id];
   const custom = useSetting("custom")[id],
     range = useSetting("ranges")[id]?.[unit];
+  const manual = useManualBounds(id + "/" + unit, custom, range);
   const name = id === "ABS" ? "Absorbance" : "Turbidity";
   const reading = readings.find((v) => v.channel === channel);
   return (
@@ -122,7 +124,7 @@ function SpectrumPanels({
           channel={channel}
           unit={unit}
           window={window}
-          manual={custom ? manualBounds(range) : undefined}
+          manual={manual}
           reading={reading}
           times={times}
           index={index}
@@ -131,7 +133,6 @@ function SpectrumPanels({
         />
         <div className="spectrum-key">
           <span style={{ color: colors[channel] }}>Measured</span>
-          <span title="No baseline supplied">Baseline —</span>
         </div>
       </article>
     </div>

@@ -1,0 +1,113 @@
+.general button.station-action,
+.command-dialog footer button {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  border-radius: 3.6rem;
+  padding: 0.9vh 2rem;
+  font-size: 1.6rem;
+  min-height: 4vh;
+  &:hover:not(:disabled) {
+    background: var(--switch);
+  }
+}
+.general button.station-action {
+  width: 100%;
+  margin-top: 1.4vh;
+}
+.command-notice,
+.command-dialog {
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  box-shadow: 0 1rem 5rem #0003;
+  font-size: 1.8rem;
+}
+.command-notice {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  z-index: 10;
+  max-width: 55rem;
+}
+.command-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(70rem, 95vw);
+  &::backdrop {
+    background: #0006;
+  }
+  > div {
+    padding: 3.6rem;
+  }
+  .close {
+    position: absolute;
+    right: 2.6rem;
+    top: 2.6rem;
+    font-size: 3rem;
+  }
+  h2 {
+    font-size: 2.6rem;
+    margin-bottom: 3rem;
+  }
+  p {
+    line-height: 1.5;
+    margin-block: 1.6rem;
+  }
+  .offset-values,
+  .prime-step {
+    background: var(--switch);
+    padding: 2.4rem;
+    border-radius: 1rem;
+    margin-block: 2.4rem;
+  }
+  .offset-values,
+  footer,
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.6rem;
+  }
+  .offset-values label {
+    display: block;
+  }
+  .offset-values b,
+  .offset-values input {
+    display: block;
+    margin-top: 1.2rem;
+    font-size: 2.4rem;
+  }
+  .offset-values input {
+    border: 1px solid var(--line);
+    border-radius: 0.8rem;
+    background: var(--panel);
+    width: 20rem;
+    padding: 1rem;
+  }
+  footer {
+    justify-content: flex-end;
+    margin-top: 3rem;
+  }
+  footer button:last-child {
+    background: var(--accent);
+    color: white;
+  }
+  footer button:disabled {
+    opacity: 0.5;
+  }
+  progress {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .prime-step {
+    text-align: center;
+  }
+  strong {
+    font-size: 4rem;
+  }
+}

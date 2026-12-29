@@ -1,5 +1,7 @@
 # Migration plan
 
+> Phase 11 covers D58–D64, M21 and M22. See [progress](migration-progress.md) and the [deferred validation register](deferred-validation.md). M23 is next after owner review of Q09.
+
 > Phase 10 implements [M19 NTU](architecture/m19.md) and [M20 spectrum](architecture/m20.md) under D56–D57. See the [integrated review](architecture/phase10-review.md) and [reassessment](#reassessment-after-m20).
 >
 > Phase 9 validated [M17 combined List](architecture/m17.md) under D53–D55. See [overnight evidence and List performance](performance/m17.md).

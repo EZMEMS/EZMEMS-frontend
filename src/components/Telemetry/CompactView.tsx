@@ -1,3 +1,4 @@
+import { OffsetButton } from "./Commands";
 import { memo } from "react";
 import { TabsNavIcon } from "../IconComponents/TabsNavIcon";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
@@ -7,7 +8,6 @@ import {
   compact,
   Title,
   Reading,
-  OffsetIcon,
   SpectrumTile,
   destination,
   type Graph,
@@ -16,6 +16,7 @@ import {
 import "./CompactView.css";
 
 const CompactItem = memo(function CompactItem({
+  boardId,
   graph,
   point,
   unit,
@@ -23,6 +24,7 @@ const CompactItem = memo(function CompactItem({
   uv,
   channels,
 }: {
+  boardId: string;
   graph: Graph;
   point: Point | undefined;
   unit: string;
@@ -42,7 +44,7 @@ const CompactItem = memo(function CompactItem({
       <div className={point ? undefined : "lock"}>
         <header>
           {point ? <Title graph={graph} point={point} /> : <h3>{graph.title}</h3>}
-          {point && <OffsetIcon />}
+          {point && <OffsetButton boardId={boardId} param={param} title={graph.title} />}
           <button
             className="tab-btn"
             aria-label={"Open " + graph.title}
@@ -62,13 +64,14 @@ const CompactItem = memo(function CompactItem({
     </li>
   );
 });
-export function CompactView({ chart, changeTab }: ViewProps) {
+export function CompactView({ chart, boardId, changeTab }: ViewProps) {
   return (
     <ul className="tile-list compact-view" data-view="compact">
       {compact.map((graph) => {
         const id = graph.param;
         return (
           <CompactItem
+            boardId={boardId}
             key={id}
             graph={graph}
             changeTab={changeTab}

@@ -55,6 +55,9 @@ export interface ScalePolicy {
 }
 type Overrides = Partial<Record<Property, Partial<GapPolicy>>>;
 type Band = GapPolicy & { throughMs: number; overrides?: Overrides; detectionFraction?: number };
+// Build-time policy. Omitted metrics use all rendered measurement fields.
+export const historyZoomMinimum = 100;
+export const autoscaleFields: Partial<Record<Property, readonly string[]>> = {};
 export interface Presentation {
   temperature: TemperaturePolicy;
   gaps: Record<Mode, { bands: readonly Band[]; overrides: Overrides }>;

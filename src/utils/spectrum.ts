@@ -37,13 +37,9 @@ export function spectralBands(id: Spectrum): readonly Channel[] {
 }
 export const rangeLabel = (c: Channel) => (typeof c === "number" ? c + " nm" : uvRanges[c] + " nm");
 export function bandPosition(id: Spectrum, c: Channel) {
-  const start = id === "ABS" ? 240 : wavelengths[0],
-    end = wavelengths.at(-1)!;
-  const percent = (nm: number) => (100 * (nm - start)) / (end - start);
-  if (typeof c === "number") return { x: percent(c), width: 0 };
-  // A UV label spans its documented interval. Its centre is a layout anchor only.
-  const [lo, hi] = uvRanges[c].split("-").map(Number);
-  return { x: percent((lo! + hi!) / 2), width: percent(hi!) - percent(lo!) };
+  const bands = spectralBands(id);
+  const step = 100 / (bands.length - 1);
+  return { x: bands.indexOf(c) * step, width: typeof c === "number" ? 0 : step * 0.65 };
 }
 export function spectrumBounds(readings: readonly ChannelReading[], unit: string) {
   if (!readings.length) return null;

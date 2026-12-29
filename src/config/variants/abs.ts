@@ -17,4 +17,6 @@ export default {
   opticalTabs: ["ABS", "T90"],
   opticalProperties: ["ABS", "T90", "UV"],
   ntuCommands: false,
+  opticalOffsets: {},
+  opticalPriming: [],
 } as const satisfies Capabilities;

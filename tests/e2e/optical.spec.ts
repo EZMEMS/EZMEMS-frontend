@@ -166,7 +166,7 @@ test("optical readings, static selection, offline history and reconnection", asy
     await hit.hover({ position: { x: (box.width * 15) / 29, y: box.height * 0.4 } });
     await expect(panel("TDIR")).toContainText("-1.25 AU");
     await capture("direct-zoom-dark");
-    expect(queries).toHaveLength(count);
+    await expect.poll(() => queries.length).toBe(count + 1);
     await button("Reload selection").click();
     await expect.poll(() => queries.at(-1)?.get("tsUntil")).toBe(String(start + 29000));
     await select(other);

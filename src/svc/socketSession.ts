@@ -1,10 +1,10 @@
-import type { Property } from "../utils/telemetryProperties";
+import { isTelemetryProperty, type Property } from "../utils/telemetryProperties";
 import type { Point } from "../utils/formatTelemetry";
 import { config } from "../config";
 import type { Auth } from "../context/AuthContext";
 import { averagingPreferences } from "../utils/averaging";
 import { connectivityRows } from "../utils/connectivity";
-import { boardId, epochMs, record, type Wire } from "../utils/telemetryRows";
+import { boardId, epochMs, record, type Wire, type Timed } from "../utils/telemetryRows";
 import { createTelemetryStore, type Action } from "../utils/telemetryState";
 import {
   createSocketChannel,
@@ -42,6 +42,13 @@ export function createSocketSession(
   retry: RetryPolicy = socketRetry,
   { pollMs, offlineMs }: Pick<typeof config.connection, "pollMs" | "offlineMs"> = config.connection,
 ) {
+  // Latest real samples for device details, independent of history and chart aggregation.
+  const latest = new Map<Property, Timed>();
+  let lastDeviceTime: number | undefined;
+  function clearDetails() {
+    latest.clear();
+    lastDeviceTime = undefined;
+  }
   let sensorId: number | undefined;
   function acceptsLiveSource(wire: Wire) {
     const id = validSensor(wire.SENSOR_ID);
@@ -111,6 +118,7 @@ export function createSocketSession(
     return (
       !disposed &&
       connections.requestedBoard === id &&
+      connections.sentBoardId === id &&
       members.has(id) &&
       connections.connectivity.phase === "open" &&
       connections.live.phase === "open" &&
@@ -244,11 +252,14 @@ export function createSocketSession(
         lastKnown.delete(id);
     }
     const selected = connections.requestedBoard;
+    const report = selected ? boards.get(selected) : undefined;
+    if (!report?.fresh || !report.sensorConnected) clearDetails();
     const nextSensor = selected ? validSensor(boards.get(selected)?.wire.SENSOR_ID) : undefined;
     if (nextSensor !== undefined) {
       const replaced = sensorId !== undefined && sensorId !== nextSensor;
       sensorId = nextSensor;
       if (replaced) {
+        clearDetails();
         cancelCommands();
         telemetry.dispatch({ type: "reset" });
         schedulePublication();
@@ -276,6 +287,7 @@ export function createSocketSession(
     let changed: Map<string, BoardInfo> | undefined;
     for (const [id, row] of boards) {
       if (row.fresh && epochMs(row.receivedAt) && now - row.receivedAt >= offlineMs) {
+        if (id === connections.requestedBoard) clearDetails();
         changed ??= new Map(boards);
         changed.set(id, { ...row, fresh: false });
       }
@@ -297,6 +309,7 @@ export function createSocketSession(
     channel: "connectivity",
     onMessage: updateBoards,
     onState(state) {
+      if (state.phase !== "open") clearDetails();
       connections = { ...connections, connectivity: state };
       restorePolling();
       notify();
@@ -324,6 +337,7 @@ export function createSocketSession(
         recovering = true;
         telemetry.dispatch({ type: "flush" });
       }
+      if (state.phase !== "open") clearDetails();
       connections = { ...connections, live: state, sentBoardId: null };
       if (state.phase === "open") subscribeBoard();
       notify();
@@ -333,6 +347,40 @@ export function createSocketSession(
         if (connections.sentBoardId !== null && wire.BOARD_ID === connections.sentBoardId) {
           if (!acceptsLiveSource(wire)) return;
           sensorId ??= validSensor(wire.SENSOR_ID);
+          const report = boards.get(connections.sentBoardId);
+          if (
+            report?.fresh &&
+            report.sensorConnected &&
+            connections.connectivity.phase === "open" &&
+            epochMs(wire.UT64) &&
+            Array.isArray(wire.propNames)
+          ) {
+            const previous = lastDeviceTime;
+            let observed = false;
+            let changed = false;
+            for (const name of wire.propNames) {
+              if (!isTelemetryProperty(name)) continue;
+              observed = true;
+              const prior = latest.get(name)?.deviceTime;
+              if (epochMs(prior) && wire.UT64 <= prior) continue;
+              latest.set(name, {
+                property: name,
+                wire,
+                boardId: connections.sentBoardId,
+                deviceTime: wire.UT64,
+                receivedAt: wire.ts,
+              });
+              if (name === "ACC") changed = true;
+            }
+            if (!observed) return;
+            lastDeviceTime = Math.max(previous ?? -Infinity, wire.UT64);
+            if (
+              changed ||
+              previous === undefined ||
+              Math.floor(previous / 1000) !== Math.floor(lastDeviceTime / 1000)
+            )
+              notify();
+          }
           dispatch({ type: "live", wire, generation: telemetry.state.generation });
         }
       } else if (record(wire.alert) && wire.alert.prop) {
@@ -344,6 +392,7 @@ export function createSocketSession(
   function selectBoard(id: string | null) {
     if (disposed || connections.requestedBoard === id || (id !== null && !boardId(id))) return;
     recovering = false;
+    clearDetails();
     const wasSubscribed = connections.sentBoardId !== null;
     cancelCommands();
     connections = { ...connections, requestedBoard: id, sentBoardId: null };
@@ -396,6 +445,9 @@ export function createSocketSession(
         signal.addEventListener("abort", cancel, { once: true });
       });
     },
+    latestSample: (id: string, property: Property) =>
+      connections.requestedBoard === id ? latest.get(property) : undefined,
+    sensorTime: (id: string) => (connections.requestedBoard === id ? lastDeviceTime : undefined),
     lastReport: (id: string) => lastKnown.get(id)?.wire,
     // Directory membership gates commands only. Discovery always uses the full snapshot.
     setMembers(ids: readonly string[]) {

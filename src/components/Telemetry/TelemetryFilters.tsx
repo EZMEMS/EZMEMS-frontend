@@ -1,3 +1,4 @@
+import { config } from "../../config";
 import type { Domain } from "../../utils/chartPresentation";
 import { memo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
@@ -6,7 +7,8 @@ import { units } from "../../utils/registry";
 import { changeBound, periods, steps, type Measurement, type Unit } from "../../utils/settings";
 import useTelemetryDownloader from "../../utils/hooks/useTelemetryDownloader";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
-import { DeviceControls } from "../WSMgr";
+import { OffsetButton } from "./Commands";
+import { isBasic } from "../../utils/registry";
 
 export function Switch({
   off,
@@ -172,12 +174,12 @@ function MeasurementFilters({ id, boardId }: { id: Measurement; boardId: string 
           </select>
         </label>
         <div>
-          {!id.startsWith("turb") && (
-            <DeviceControls boardId={boardId}>
-              <button disabled aria-label="Offset">
-                <TelemetryIcon name="offset-changer" />
-              </button>
-            </DeviceControls>
+          {isBasic(id) && (
+            <OffsetButton
+              boardId={boardId}
+              param={id === "pH" ? "PH" : id}
+              title={config.capabilities.telemetry.graphs.find((g) => g.tab === id)!.title}
+            />
           )}
           {id === "EC" && <span>Measurement scale: High</span>}
         </div>
@@ -256,7 +258,6 @@ export const TelemetryFilters = memo(function TelemetryFilters({
         {periods.map((p) => (
           <option key={p} value={p}>
             {p === 30 ? "30 sec" : p / 60 + " min"}
-            {spectrum && p < 180 ? " (3 min)" : ""}
           </option>
         ))}
       </select>
@@ -285,6 +286,9 @@ export const TelemetryFilters = memo(function TelemetryFilters({
             </div>
             <div>
               {control}
+              {spectrum && (
+                <small>Optical persistence {config.opticalPersistenceMs / 1000} s</small>
+              )}
               {interaction && (
                 <button
                   aria-label="Tooltip"

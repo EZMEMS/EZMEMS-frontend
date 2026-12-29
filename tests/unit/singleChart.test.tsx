@@ -109,7 +109,7 @@ it("retains every dense historical coordinate and keeps both time endpoints", ()
 it("brushes sparse observations by time, supports an instant and resets without a query", () => {
   const onZoom = vi.fn();
   const view = (zoom: typeof domain | null) => (
-    <TimeBrush points={series} domain={domain} zoom={zoom} onZoom={onZoom} />
+    <TimeBrush finish={vi.fn()} points={series} domain={domain} zoom={zoom} onZoom={onZoom} />
   );
   const ui = render(view(null));
   const [start, end] = ui.getAllByRole("slider");
