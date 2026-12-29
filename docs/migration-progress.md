@@ -1,5 +1,10 @@
 # Migration checkpoint
 
+## Phase 12 • 12.1 in progress
+
+phase12 from f6e9d14, verified Phase 11 ancestry, reference 074105bd. D65–67 recorded. M06/M23 shared binary transport implemented, 7 transport tests passed. Initial typecheck found an obsolete hook selector, removed. Recheck with UI cancellation and Chrome next. No live or hardware operations. All new review output goes in fresh paths below review/phase12.
+
+
 ## Phase 11 • Integration checkpoint and pause
 
 2026-12-29, phase11 from d7a1faf, reference rewrite-reference 074105bd. 11.1 89e03f7, M21 193fd1e, M22 7578a65. Reuse loaded finer data for nested covered zooms and accept an empty or sparse exact response without looping. Corrected a readonly test fixture after type checking. Four zoom tests pass. Final strict TypeScript, ESLint, formatting, default NTU and ABS production builds, command and model Chrome checks passed. See individual checks below. No full matrix, live, hardware or merge. See [deferred validation](deferred-validation.md) and Q31 before field use.

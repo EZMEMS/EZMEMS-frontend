@@ -22,8 +22,8 @@ See [owner decision options and short replies](design/owner-decisions.md) for ev
 | Q05 | Which controller models and firmware are deployed? Request sanitized example messages per model, expected ID masks, insertion flags and controller-specific diagnostics. | M12, M21, M22, M30 |
 | Q06 | Which hash should open at root or logo click? Should existing branded bookmarks redirect to unbranded hashes while ignoring URL brand? | M04, M27 |
 | Q07 | Which direct-only geo, user, diagnostics and draft routes remain supported? Is the monitor/soft station wizard intentionally hidden? Which legacy build profiles still ship? | M26, M27, M31 |
-| Q08 | Are existing sublabel edits and recording cascade deletion intended? Which calls require auth arguments? | M24, M25 |
-| Q09 | Which export formats and cancellation behavior are expected? Is automated backup intended to store real data or remain a test feature? | M06, M23 |
+| Q08 | D66 resolves editing and prohibits recording deletion. Verify sublabel mutation contracts. | M24 |
+| Q09 | D65 resolves originals, cancellation and backup. Request sanitized download response headers for exact fallback format. | M23 |
 | Q10 | Which Chrome viewport sizes, scaling and approved reference captures should be used for visual comparison? | M28, M32 |
 | Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? M22 opens the property-based modal using the verified NTU metric. Recommend retaining this repair. | M06, M19, M22, M27, M29 |
 | Q12 | Resolved by owner captures and D18–D20. One sensor at a time per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { downloadTelemetry as download, type RangeQuery } from "../../svc/telemetryMgmt";
-import { allTelemetry } from "../telemetryProperties";
 function localDate(ms: number) {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -42,7 +41,7 @@ export default function useTelemetryDownloader(extension = "xlsx", typeName = "t
     setStatus(null);
     const name = `${typeName}_${range.boardId}_from_${localDate(range.tsFrom)}_to_${localDate(range.tsUntil)}.${extension}`;
     try {
-      await download({ ...range, propNames: allTelemetry, limit: 500000 }, accessToken, name);
+      await download(range, accessToken, name);
       if (id === generation.current) finish("success");
     } catch {
       if (id === generation.current) setStatus("failure");
