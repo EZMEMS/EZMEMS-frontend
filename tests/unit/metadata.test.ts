@@ -39,3 +39,16 @@ test("uses returned parent ID and stops after failure", async () => {
     ctx.signal,
   );
 });
+import { interval, activeBoards } from "../../src/utils/intervals";
+test("resolves board intervals independently including a partially stopped bundle", () => {
+  const a = {
+    boardId: "a",
+    startedAt: "2026-02-01T09:00:00.123Z",
+    stoppedAt: "2026-02-01T09:15:00.999Z",
+  };
+  const b = { boardId: "b", stoppedAt: null };
+  const r = { id: 2, name: "Run", startedAt: "2026-02-01T08:59:00Z", boards: [a, b] };
+  expect(activeBoards(r)).toEqual(["b"]);
+  expect(interval(r, a)).toEqual({ from: Date.parse(a.startedAt), to: Date.parse(a.stoppedAt) });
+  expect(interval(r, b)).toEqual({ from: Date.parse(r.startedAt), to: null });
+});

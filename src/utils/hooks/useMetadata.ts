@@ -3,7 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import type { RequestContext } from "../../svc/metadata";
 
 // Mount per device/resource. A failed write may have committed, so reconcile before another attempt.
-export function useMetadata<T>(load: (ctx: RequestContext) => Promise<T>) {
+export function useMetadata<T>(load: (ctx: RequestContext) => Promise<T>, enabled = true) {
   const auth = useAuth();
   const current = useRef<AbortController | null>(null);
   const [data, setData] = useState<T>();
@@ -11,6 +11,7 @@ export function useMetadata<T>(load: (ctx: RequestContext) => Promise<T>) {
   const [busy, setBusy] = useState(true);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     current.current = controller;
     const signal = controller.signal;
@@ -39,7 +40,7 @@ export function useMetadata<T>(load: (ctx: RequestContext) => Promise<T>) {
       controller.abort();
       current.current?.abort();
     };
-  }, [auth, load, revision]);
+  }, [auth, load, revision, enabled]);
   function refresh() {
     if (current.current) return;
     setBusy(true);

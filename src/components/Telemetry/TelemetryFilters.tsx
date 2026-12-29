@@ -1,3 +1,4 @@
+import { localTime } from "../../utils/intervals";
 import { DownloadStatus } from "./DownloadStatus";
 import { config } from "../../config";
 import type { Domain } from "../../utils/chartPresentation";
@@ -29,10 +30,6 @@ export function Switch({
   );
 }
 
-function localTime(value: number) {
-  const date = new Date(value);
-  return new Date(value - date.getTimezoneOffset() * 60000).toISOString().slice(0, 23);
-}
 type Interaction = {
   zoom: Domain | null;
   onZoom: (dates: Domain | null) => void;

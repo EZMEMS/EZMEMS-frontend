@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 12.3 • M25 in progress
+
+12.2 pushed e86584e. Device interval helpers use explicit board bounds where present, fall back to recording bounds when absent, and treat null stop as active. Verify mixed server shapes in stabilization. Next integrate Recording panel, historical ranges, ZIP and marker overlays.
+
 ## Phase 12.2 • M24
 
 After 458ecc9, implemented Label Management route, recording and sublabel usage, duplicate checks, confirmations, parent and child changes and failure reconciliation. Owner corrected sublabel rename body to {label_id, name}. No recording mutation on label removal. Initial unit file outside discovery moved to tests/unit. Initial Chrome retry exposed a stale draft after refresh, fixed by keying on returned label. TypeScript, scoped lint, 2 unit tests, NTU build and mocked labels Chrome retry passed. Server count limits and referential behavior unverified. M25 next.

@@ -17,7 +17,15 @@ export interface Recording extends Interval, Child {
   startedAt: string;
   description?: string;
   boards: (Interval & { boardId: string })[];
-  label?: { labelId: Id; sublabelId?: Id | null; name?: string; color?: string } | null;
+  boardId?: string;
+  label?: {
+    label?: Child & { color: string };
+    sublabel?: Child;
+    labelId: Id;
+    sublabelId?: Id | null;
+    name?: string;
+    color?: string;
+  } | null;
 }
 export interface RequestContext {
   token: string;
