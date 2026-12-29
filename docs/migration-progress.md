@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 12.3 • sparse and live checks
+
+After 2d2de75 the first sparse Chrome test snapped to a null reading. Now resolve the nearest finite visible trace, preserving earlier ties and independent List clocks. Intercepted NTU retry passed delayed device response, live period changes, historical return and cancelled sparse drag. Updated elapsed recording clocks and button spacing. Next final integration checks, limitations and push.
+
 ## Phase 12.3 • M25 markers
 
 dff5309 pushed. Added marker panel and separate time-domain overlays in List and SingleChart (including turbidity). Owner marker label is the marker name and color on the verified API. TypeScript, scoped lint, three metadata tests and mocked NTU Chrome CRUD, drag, unit conversion, resize, brush zoom and List projection passed. Updated earlier route mocks for getMarkers, not replayed to protect existing artifacts. Next device-switch and sparse/live checks and both variants.

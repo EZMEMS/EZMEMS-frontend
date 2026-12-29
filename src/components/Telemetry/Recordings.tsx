@@ -269,6 +269,27 @@ function RecordingForm({
   );
 }
 
+function Elapsed({ from, to }: { from: number; to: number | null }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    if (to !== null) return;
+    const timer = window.setInterval(() => tick(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [to]);
+  const seconds = Math.floor(((to ?? now) - from) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 0) return <>—</>;
+  const days = Math.floor(seconds / 86400);
+  const clock = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
+  return (
+    <>
+      {days > 0 ? days + (days === 1 ? " day " : " days ") : ""}
+      {clock
+        .slice(clock[0] ? 0 : 1)
+        .map((n) => String(n).padStart(2, "0"))
+        .join(":")}
+    </>
+  );
+}
 export function Recordings() {
   const { board, state, enable, open, view } = useContext(Context)!;
   useEffect(() => enable(true), [enable]);
@@ -406,7 +427,7 @@ export function Recordings() {
                       >
                         View
                       </button>{" "}
-                      {Math.floor((stop - from) / 1000)} s
+                      <Elapsed from={from} to={to} />
                     </p>
                   );
                 })}

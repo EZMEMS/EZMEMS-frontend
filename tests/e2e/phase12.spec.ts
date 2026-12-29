@@ -7,6 +7,7 @@ async function fixture(
   page: Page,
   baseURL: string | undefined,
   handle: (route: Route, url: URL) => Promise<void> | undefined,
+  results: object = tileFixture(),
 ) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -39,7 +40,7 @@ async function fixture(
     if (path === "/api/admin/getMyBoards")
       return reply({ boards: ids.map((id) => ({ id, parentId: null })) });
     if (path === "/api/telemetry/get" && url.searchParams.get("download") === "false")
-      return route.fulfill({ json: { results: tileFixture() } });
+      return route.fulfill({ json: { results } });
     const handled = handle(route, url);
     if (handled) return handled;
     if (["getLabels", "getRecordings", "getMarkers"].includes(path.split("/").at(-1)!))
@@ -317,5 +318,61 @@ test("markers snap to device time, follow zoom and survive unit and viewport cha
   await button("Confirm").click();
   await expect(marker).toHaveCount(0);
   expect(writes).toEqual(["saveMarker", "editMarker", "editMarker", "deleteMarker"]);
+  expect(errors).toEqual([]);
+});
+test("sparse history ignores stale markers during device and period changes", async ({
+  page,
+  baseURL,
+}) => {
+  let stale: Route | undefined;
+  const marker = {
+    id: 1,
+    name: "Second",
+    color: "Blue",
+    ts: new Date(start + 16000).toISOString(),
+  };
+  await page.clock.setFixedTime(start + 30000);
+  const { errors, button } = await fixture(
+    page,
+    baseURL,
+    (route, url) => {
+      if (!url.pathname.endsWith("/getMarkers")) return;
+      if (route.request().postDataJSON().boardId === ids[0]) {
+        stale = route;
+        return Promise.resolve();
+      }
+      return route.fulfill({ json: { data: [marker] } });
+    },
+    {
+      ...tileFixture(),
+      TEMP: [
+        { UT64: start + 2000, ts: start + 40000, TEMP: 20 },
+        { UT64: start + 9000, TEMP: null },
+        { UT64: start + 25000, TEMP: 23 },
+      ],
+    },
+  );
+  await button("Temperature").click();
+  await expect.poll(() => !!stale).toBe(true);
+  await page.locator(".board").getByText(ids[1]!, { exact: true }).click();
+  const pin = button("Marker Second");
+  await expect(pin).toBeVisible();
+  await stale!.fulfill({ json: { data: [{ ...marker, name: "Stale" }] } }).catch(() => {});
+  await button("Realtime Static").click();
+  const period = page.getByRole("combobox", { name: /Period/ });
+  await period.selectOption({ index: 1 });
+  await expect(pin).toBeVisible();
+  await period.selectOption({ index: 0 });
+  await button("Realtime Static").click();
+  await expect(pin).toHaveAttribute("data-time", String(start + 16000));
+  await expect(button("Marker Stale")).toHaveCount(0);
+  await pin.hover();
+  const box = (await page.locator(".single-plot").boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.3, box.y + 8, { steps: 6 });
+  await expect(pin).toHaveAttribute("data-time", String(start + 2000));
+  await page.mouse.up();
+  await button("Cancel").click();
+  await expect(pin).toHaveAttribute("data-time", String(start + 16000));
   expect(errors).toEqual([]);
 });

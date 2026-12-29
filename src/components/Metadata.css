@@ -159,3 +159,14 @@
     cursor: pointer;
   }
 }
+
+.telemetry-main .metadata button:not(.palette button) {
+  padding: 0.6rem 1.1rem;
+  min-height: 3.2rem;
+  flex-shrink: 0;
+}
+.telemetry-main .detail-tabs button {
+  padding: 0.7rem 1rem;
+  font-size: 1.8rem;
+  font-weight: bold;
+}

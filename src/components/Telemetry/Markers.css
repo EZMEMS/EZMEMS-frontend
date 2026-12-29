@@ -35,6 +35,7 @@
     display: none;
     position: absolute;
     top: 26px;
+    z-index: 1;
     min-width: 19rem;
     max-width: 32rem;
     overflow-wrap: anywhere;
