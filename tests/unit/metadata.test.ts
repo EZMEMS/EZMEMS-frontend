@@ -17,7 +17,7 @@ test("keeps child IDs and deletes labels without modifying recordings", async ()
   await saveLabel(ctx, label, { ...label, subLabels: [{ id: 6, name: "c" }, { name: "d" }] });
   await deleteLabel(ctx, label.id);
   expect(post.mock.calls.map(([body, , path]) => [path, body])).toEqual([
-    ["/api/labels/updateLabel", { id: 6, name: "c" }],
+    ["/api/labels/updateLabel", { label_id: 6, name: "c" }],
     ["/api/labels/addSubLabel", { label_id: 5, name: "d" }],
     ["/api/labels/deleteSubLabel", { id: 7 }],
     ["/api/labels/deleteLabel", { id: 5 }],

@@ -3,7 +3,7 @@
 ## Phase 12 • Owner decisions
 
 - D65 Q09. Export originals from the backend for all measurements with download=true and configurable default limit 500000. Keep opaque file bytes, prefer response names and use the reference UI fallback when headers give no guidance. Stop aborts client transfer only. Retain separate recording ZIP POST. Preserve backup settings only.
-- D66 Q08. Edit existing sublabels. Never delete recordings with a label or offer a cascade action.
+- D66 Q08. Edit existing sublabels in place via updateLabel with label_id (child ID) and name, confirmed by owner. Never delete recordings with a label or offer a cascade action.
 - D67 Recordings are server metadata for existing telemetry, with device-specific start and end times and labels. A Marker associates a time and label with a device chart. No extra telemetry capture, storage or subscriptions.
 
 

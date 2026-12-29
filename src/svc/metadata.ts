@@ -86,7 +86,7 @@ export async function saveLabel(ctx: RequestContext, original: Label | undefined
     if (sub.id === undefined)
       await post(ctx, "/api/labels/addSubLabel", { label_id: id, name: sub.name });
     else if (previous.find((c) => c.id === sub.id)?.name !== sub.name)
-      await post(ctx, "/api/labels/updateLabel", { id: sub.id, name: sub.name });
+      await post(ctx, "/api/labels/updateLabel", { label_id: sub.id, name: sub.name });
   }
   for (const child of previous)
     if (!subLabels.some((c) => c.id === child.id))

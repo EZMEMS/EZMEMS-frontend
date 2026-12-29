@@ -54,7 +54,7 @@ Methods below are POST unless marked GET. Preserve spelling and ID casing. All s
 | markers | getMarkers {boardId} → list. saveMarker {name,boardId,ts,color,description}, editMarker uses markerId in place of boardId, ts ISO. deleteMarker {markerId}. Reload after edits and reposition | MarkerMgmt.jsx, MarkerModal, MarkerRepositioningModal, DeleteModal |
 | recordings | GET getRecordings → list. startRecording {boardIds,name,description,label_id?}, addRecording adds ISO startedAt/stoppedAt for a historical range. stopRecording {recordingId,boardIds}. editRecording {recordingId,name,description,label_id?}. deleteRecording {recordingId,boardIds} or just recordingId from label cascade. Refetch list | recordsMgmt.js, AddRecordingModal, RecStartMenu, RecStopMenu, RecEditModal, DeleteModal |
 | recordings | downloadRecording {recordingId} via direct authorized JSON POST → blob with name.zip from RecordingView. Separate general POST wrapper also exists | recordsMgmt.js |
-| labels | GET getLabels → list, getLabel?id= and getSubLabel?id= also defined. addLabel {name,color} → id, updateLabel {id,name,color}, deleteLabel {id}, addSubLabel {label_id,name}, deleteSubLabel {id} wrapper. Reload labels and optionally records | labelsMgmt.js, LabelManagementSystem |
+| labels | GET getLabels → list, getLabel?id= and getSubLabel?id= also defined. addLabel {name,color} → id, updateLabel {id,name,color} or owner-confirmed sublabel rename {label_id,name}, deleteLabel {id}, addSubLabel {label_id,name}, deleteSubLabel {id} wrapper. Reload labels and optionally records | labelsMgmt.js, LabelManagementSystem |
 
 ### Additional service surface
 

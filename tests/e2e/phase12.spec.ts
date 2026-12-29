@@ -94,3 +94,52 @@ test("exports originals, stops transfer and retries explicitly", async ({ page, 
   expect(requests[0]?.get("propNames")).toContain("ABS,T90,UV");
   expect(errors).toEqual([]);
 });
+test("labels keep recording IDs on failure, edit and deletion", async ({ page, baseURL }) => {
+  const record = {
+    id: 12,
+    name: "Test run",
+    boards: [{ boardId: ids[0] }],
+    label: { labelId: 1, sublabelId: 2 },
+  };
+  const child = { id: 2, name: "Old" };
+  let labels = [{ id: 1, name: "Batch", color: "blue", subLabels: [child] }];
+  const writes: string[] = [];
+  const { errors, capture, button } = await fixture(page, baseURL, (route, url) => {
+    const path = url.pathname.split("/").at(-1)!;
+    if (path === "getRecordings") return route.fulfill({ json: { data: [record] } });
+    if (path === "getLabels") return route.fulfill({ json: { data: labels } });
+    if (!url.pathname.includes("/labels/")) return;
+    writes.push(path);
+    if (writes.length === 1) return route.fulfill({ status: 500 });
+    if (path === "updateLabel") {
+      expect(route.request().postDataJSON()).toEqual({ label_id: 2, name: "Edited" });
+      child.name = "Edited";
+    }
+    if (path === "deleteLabel") labels = [];
+    return route.fulfill({ json: { data: {} } });
+  });
+  await page.locator('a[href*="label-management"]').click();
+  await page.getByLabel("Label Name").fill("Batch");
+  await button("blue").click();
+  await expect(button("Save")).toBeDisabled();
+  await page
+    .getByText(/Batch Already used/)
+    .or(page.getByRole("button", { name: /Batch/ }))
+    .first()
+    .click();
+  const sub = page.getByRole("textbox", { name: "Sub-label 1" });
+  await sub.fill("Edited");
+  await button("Save").click();
+  await expect(page.getByText(/Save failed/)).toBeVisible();
+  await expect(sub).toHaveValue("Old");
+  await sub.fill("Edited");
+  await button("Save").click();
+  await expect(page.getByRole("button", { name: "Remove Edited" })).toBeEnabled();
+  await button("Delete").click();
+  await expect(page.getByText(/Recordings will be kept/)).toBeVisible();
+  await capture("labels");
+  await button("Confirm").click();
+  await expect(page.getByText("No labels yet")).toBeVisible();
+  expect(writes).toEqual(["updateLabel", "updateLabel", "deleteLabel"]);
+  expect(errors).toEqual([]);
+});

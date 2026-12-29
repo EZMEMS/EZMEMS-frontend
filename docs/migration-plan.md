@@ -69,7 +69,7 @@ See [progress](migration-progress.md) for completion and partial scope. Dependen
 | M21 | M15 | Port GeneralView and 3D details. Verify status, firmware, connectivity modal, model orientation and disposal |
 | M22 | M19, M20, M21 | Port supported offsets, identify and priming for reachable devices. Enforce build and reachability at dispatch and timer completion. ABS contains no NTU-only commands. Defer spectrum offsets under Q04 without blocking other work |
 | M23 | M14, M13 | Port telemetry exports and backup controls. Verify file naming, status and permission handling with simulated files |
-| M24 | M14 | Port labels and recording associations. Validate mocked edits, confirmations, sublabel limits and optional cascade |
+| M24 | M14 | Port labels and recording associations. Validate mocked edits, confirmations, sublabel limits and recording preservation (D66) |
 | M25 | M24, M18 | Port recording and marker workflows. Verify range add, start/stop, edit, ZIP, drag/reposition, delete and refresh with mocks |
 | M26 | M12 | Port device management reducer, tree and details. Verify drag, unassign, search, node forms, cancellation and reload. Hide unreachable device controls while retaining historical access. Record monitor disposition |
 | M27 | M04, M12 | Review direct-only routes with Q07. Preserve scoped geo and user flows, record parity or approved disposition for each diagnostic and dormant path |
