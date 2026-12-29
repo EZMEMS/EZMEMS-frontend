@@ -14,7 +14,7 @@ import { statusOf } from "../../utils/hierarchy";
 import { tabs, tile, useChartData, type Tab } from "../../utils/hooks/useChartData";
 import { TabsNavIcon } from "../IconComponents/TabsNavIcon";
 import { TelemetryIcon } from "../IconComponents/TelemetryIcon";
-import { TelemetryFilters } from "./TelemetryFilters";
+import OpticalView from "@optical-view";
 import unselected from "../../../resources/images/telemetry/schema_notSelected.png";
 import disconnected from "../../../resources/images/telemetry/schema_notInserted.png";
 import "./TelemetryLayout.css";
@@ -120,11 +120,16 @@ function ChartArea({
         {message}
       </SingleView>
     );
+  if (tab.id !== "grid" && tab.id !== "compact")
+    return (
+      <OpticalView key={boardId + "/" + tab.id} id={tab.id} chart={chart} boardId={boardId}>
+        {message}
+      </OpticalView>
+    );
   if (message) return message;
   if (tab.id === "compact")
     return <CompactView chart={chart} boardId={boardId} changeTab={changeTab} />;
-  if (tab.id === "grid") return <GridView chart={chart} boardId={boardId} changeTab={changeTab} />;
-  return <div className="chart-space" data-view={tab.id} data-time-format={chart.timeFormat} />;
+  return <GridView chart={chart} boardId={boardId} changeTab={changeTab} />;
 }
 
 export function TelemetryLayout() {
@@ -184,9 +189,6 @@ export function TelemetryLayout() {
               tile(tab.id) ? "tiles" : tab.id === "list" ? "list-view" : "measurement-view"
             }
           >
-            {tab.id !== "grid" && tab.id !== "compact" && tab.id !== "list" && !isBasic(tab.id) && (
-              <TelemetryFilters key={tab.id} id={tab.id} boardId={selected} />
-            )}
             <ChartArea
               boardId={selected}
               tab={tab}

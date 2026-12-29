@@ -5,9 +5,8 @@ import type { Basic } from "./registry";
 import type { Property } from "./telemetryProperties";
 import type { Settings } from "./settings";
 
-export type Scalar = Exclude<Basic, "pH"> | "PH";
-export function traces(metric: Scalar) {
-  const lines = [{ field: metric as string, color: "var(--ink)", width: 3, dashed: false }];
+export function traces(metric: Property, field: string = metric) {
+  const lines = [{ field, color: "var(--ink)", width: field === metric ? 3 : 1.5, dashed: false }];
   if (metric === "PRS" || metric === "FLW") {
     const pressure = metric === "PRS";
     lines.push(

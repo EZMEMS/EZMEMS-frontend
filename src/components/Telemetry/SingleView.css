@@ -1,5 +1,6 @@
 .single-view,
-.list-plot {
+.list-plot,
+.turbidity {
   flex: 1;
   min-height: 0;
   position: relative;

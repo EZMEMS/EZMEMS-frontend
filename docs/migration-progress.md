@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 10 • M19
+
+Created phase10 from validated phase9 9872b31. [M19 NTU charts](architecture/m19.md) implemented. Initial Chrome optical and tiles workflows exposed missing optical window publication. Included visible dedicated tabs and both passed on rerun. Adjusted hover positioning on short panels after screenshot inspection. TypeScript, lint, formatting, 28 focused tests and optical plus SingleView Chrome passed across the checkpoint. NTU captures in review/m19. [Six-period measurements](performance/phase10.md) informed geometry reuse. No backend, hardware or new soak. Next M20 and integrated matrix.
+
 ## Phase 9 • M17 validated
 
 2026-12-29. Resumed 17c7c1d. Both owner soaks finished. D55 and [results](performance/m17.md) supersede the pauses below. Grid recovery confirmed, cause unverified, later investigation required. Logs preserved. No new soak, hardware or live backend. No merge.

@@ -223,6 +223,28 @@ try {
   } else if (profile) {
     await run("full", 32, 6);
     await run("burst", 64, 6, true);
+  } else if (process.argv[2] === "ntu") {
+    await button("Turbidity Direct");
+    const plot = page.locator(".turbidity .single-hit").first();
+    for (const seconds of [1800, 30, 60, 300, 600, 1200]) {
+      await combo("Period", String(seconds));
+      await plot.hover();
+      await run("Direct " + seconds, 64, seconds === 1800 ? 6 : 2, true);
+    }
+    partial = true;
+    await button("Realtime Static");
+    const end = page.getByRole("slider", { name: "Selection end" });
+    await end.waitFor();
+    const dense = await sample();
+    if (dense.points.length !== 3 || dense.points.some((n) => n !== 2000))
+      throw Error("Missing direct history");
+    await plot.hover();
+    const moved = await sample();
+    if (moved.paths) throw Error("Hover rewrote paths");
+    await end.press("ArrowLeft");
+    const zoom = await sample();
+    console.log("Direct history", dense.points, "hover edits", moved.paths, "zoom", zoom.points);
+    if (zoom.points.some((n) => n !== 1999) || errors) throw Error("Direct selection or traffic");
   } else if (list) {
     await button("List view");
     const plot = page.locator(".list-overlay");

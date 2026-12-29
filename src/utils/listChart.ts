@@ -64,7 +64,9 @@ export function listSeries(data: Data, units: Required<Units>, domain: Domain | 
 
 // Only the static brush needs distinct, ordered snap positions. Keep references
 // to existing points and expose only time, never a merged measurement.
-export function brushTimes(series: readonly ListSeries[]): readonly { timestamp: number }[] {
+export function brushTimes(
+  series: readonly { points: Point[] }[],
+): readonly { timestamp: number }[] {
   if (series.length === 1) return series[0]!.points;
   const times = new Map<number, Point>();
   for (const s of series) for (const p of s.points) times.set(p.timestamp, p);

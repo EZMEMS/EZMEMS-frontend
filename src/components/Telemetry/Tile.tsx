@@ -12,6 +12,10 @@ export type ViewProps = {
   boardId: string;
   changeTab: (tab: Tab) => void;
 };
+export type OpticalProps = Pick<ViewProps, "chart" | "boardId"> & {
+  id: import("../../utils/settings").Measurement;
+  children: import("react").ReactNode;
+};
 export type Graph = (typeof graphs)[number];
 export function destination(graph: Graph) {
   return tabs.find((t) => t.id === graph.tab)!;

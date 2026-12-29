@@ -1,5 +1,9 @@
 # Decision record
 
+## Phase 10
+
+- D56 Use the build-selected optical view and shared SVG for [M19](architecture/m19.md). Preserve per-wavelength panels with one explicit historical selection. The assignment adds brush interaction to the active reference behavior.
+
 ## Phase 9 • M17
 
 - D55 Owner decision, 2026-12-29. Extended soaks are non-blocking. Preserve running processes, logs and active output. Isolate builds and avoid port and browser conflicts during concurrency. Record possible interference. Both [overnight workloads](performance/m17.md) completed before validation. The grid investigation is separate.

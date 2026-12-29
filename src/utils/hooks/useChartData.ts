@@ -9,7 +9,7 @@ import { type Property } from "../telemetryProperties";
 import { formatHistory, type Point } from "../formatTelemetry";
 import type { Timed } from "../telemetryRows";
 
-import { isBasic, metricUnit, propertyByParam, type Units, type TabId } from "../registry";
+import { metricUnit, propertyByParam, type Units, type TabId } from "../registry";
 
 const formatted = new WeakMap<readonly Timed[], { unit: string | undefined; points: Point[] }>();
 function historyPoints(rows: readonly Timed[], units: Units) {
@@ -88,8 +88,7 @@ export function useChartData(
   const generation = useSyncExternalStore(subscribe, () =>
     isStatic ? undefined : session?.getTelemetry().generation,
   );
-  const moving =
-    visible && !isStatic && (tab.id === "grid" || tab.id === "list" || isBasic(tab.id));
+  const moving = visible && !isStatic && tab.id !== "compact";
   const liveWindow = useSyncExternalStore(moving ? subscribe : idle, () =>
     moving ? session?.getTelemetry().window : null,
   );

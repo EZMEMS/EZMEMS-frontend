@@ -19,11 +19,11 @@ import {
   singleScale,
   traces,
   yPercent,
-  type Scalar,
 } from "../../utils/singleChart";
 import { temperatureBars, type TemperatureBar } from "../../utils/temperatureBars";
 import { TelemetryFilters } from "./TelemetryFilters";
-import { stats, tileNumber, type ViewProps } from "./Tile";
+import type { Property } from "../../utils/telemetryProperties";
+import { stats, chartNumber, type ViewProps } from "./Tile";
 import { TimeBrush } from "./TimeBrush";
 import "./SingleView.css";
 
@@ -113,7 +113,9 @@ export function SingleView({ chart, boardId, id, title, children }: Props) {
 
 interface ChartProps {
   title: string;
-  metric: Scalar;
+  metric: Property;
+  field?: string;
+  wavelength?: string;
   unit: string;
   series: Point[];
   window: Window;
@@ -123,7 +125,9 @@ interface ChartProps {
   zoomed: boolean;
   dates: boolean;
 }
-function SingleChart({
+export function SingleChart({
+  field,
+  wavelength,
   title,
   metric,
   unit,
@@ -138,7 +142,7 @@ function SingleChart({
   const { mode, scope } = window;
   const { from, to } = domain;
   const duration = to - from;
-  const lines = useMemo(() => traces(metric), [metric]);
+  const lines = useMemo(() => traces(metric, field), [metric, field]);
   const policy = useMemo(() => singleScale(metric, unit), [metric, unit]);
   const target = useMemo(
     () =>
@@ -182,7 +186,7 @@ function SingleChart({
   return (
     <div className="single-plot" data-low={low} data-high={high} data-from={from} data-to={to}>
       {Array.from({ length: 6 }, (_, i) => {
-        const label = tileNumber(high - ((high - low) * i) / 5, unit, true);
+        const label = chartNumber(high - ((high - low) * i) / 5, unit, true);
         if (labels.has(label)) return null;
         labels.add(label);
         return (
@@ -204,6 +208,7 @@ function SingleChart({
         high={high}
       />
       <Readout
+        wavelength={wavelength}
         tooltip={tooltip}
         series={series}
         domain={domain}
@@ -221,7 +226,7 @@ function SingleChart({
 
 type Marks = {
   series: Point[];
-  metric: Scalar;
+  metric: Property;
   lines: ReturnType<typeof traces>;
   columns: TemperatureBar[] | null;
 };
@@ -237,6 +242,11 @@ const Geometry = memo(function Geometry({
   high,
 }: Marks & Domain & Bounds & { mode: Mode }) {
   const bounds = { low, high };
+  // Like List, translate unchanged wavelength geometry as the live clock advances.
+  const origin =
+    mode === "live" && !columns && lines[0]?.field !== metric && to > from
+      ? series[0]!.timestamp
+      : from;
   const base = yPercent(Math.max(low, Math.min(0, high)), bounds);
   const width = 100 / presentation.temperature.full;
   return (
@@ -246,44 +256,53 @@ const Geometry = memo(function Geometry({
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      {columns
-        ? columns.map(({ index, value }) => {
-            // Clip the signed interval between zero and the value to the manual axis.
-            if (Math.max(0, value) < low || Math.min(0, value) > high) return null;
-            const top = yPercent(Math.min(high, Math.max(low, value)), bounds);
-            const height = Math.max(0.4, Math.abs(top - base));
-            return (
-              <rect
-                key={index}
-                data-slot={index}
-                data-value={value}
-                x={to === from ? 50 - width * 0.4 : (index + 0.1) * width}
-                width={width * 0.8}
-                y={Math.min(100 - height, Math.min(top, base))}
-                height={height}
-                fill="var(--ink)"
-                rx=".12"
-              />
-            );
-          })
-        : lines.map((line) => (
+      {columns ? (
+        columns.map(({ index, value }) => {
+          // Clip the signed interval between zero and the value to the manual axis.
+          if (Math.max(0, value) < low || Math.min(0, value) > high) return null;
+          const top = yPercent(Math.min(high, Math.max(low, value)), bounds);
+          const height = Math.max(0.4, Math.abs(top - base));
+          return (
+            <rect
+              key={index}
+              data-slot={index}
+              data-value={value}
+              x={to === from ? 50 - width * 0.4 : (index + 0.1) * width}
+              width={width * 0.8}
+              y={Math.min(100 - height, Math.min(top, base))}
+              height={height}
+              fill="var(--ink)"
+              rx=".12"
+            />
+          );
+        })
+      ) : (
+        <g
+          transform={
+            origin === from ? undefined : "translate(" + timePercent(origin, { from, to }) + " 0)"
+          }
+        >
+          {lines.map((line) => (
             <LineTrace
               key={line.field}
               {...line}
               series={series}
               property={metric}
               mode={mode}
-              from={from}
-              to={to}
+              from={origin}
+              to={origin + (to - from)}
               low={low}
               high={high}
             />
-          ))}{" "}
+          ))}
+        </g>
+      )}
     </svg>
   );
 });
 
 function Readout({
+  wavelength,
   series,
   metric,
   lines,
@@ -295,7 +314,10 @@ function Readout({
   zoomed,
   tooltip,
 }: Marks &
-  Pick<ChartProps, "tooltip" | "title" | "unit" | "domain" | "zoomed"> & { scale: Bounds }) {
+  Pick<ChartProps, "tooltip" | "title" | "unit" | "domain" | "zoomed"> & {
+    scale: Bounds;
+    wavelength: string | undefined;
+  }) {
   const [pointer, move] = useState<{ x: number; y: number } | null>(null);
   const { from, to } = domain;
   const fraction = pointer?.x ?? 1;
@@ -308,8 +330,9 @@ function Readout({
   const reading =
     active && !columns ? series[closest(series, from + (to - from) * fraction)]! : series.at(-1)!;
   const extra = metric === "PRS" || metric === "FLW";
-  const value = (v: unknown, u = unit) => (tileNumber(v, u) || "_") + " " + u;
-  const time = (t: number) => localLabel(t, "full", to - from < 8000 || !!bar);
+  const value = (v: unknown, u = unit) => (chartNumber(v, u) || "_") + " " + u;
+  const time = (t: number) =>
+    localLabel(t, "full", to - from < 8000 || !!bar || (!!wavelength && t % 1000 !== 0));
   const style = active
     ? {
         left: 100 * pointer.x + "%",
@@ -318,7 +341,7 @@ function Readout({
           "translate(" +
           (pointer.x > 0.5 ? "calc(-100% - 12px)" : "12px") +
           "," +
-          (pointer.y > 0.5 ? "-100%" : "0") +
+          (wavelength ? -pointer.y * 100 + "%" : pointer.y > 0.5 ? "-100%" : "0") +
           ")",
       }
     : undefined;
@@ -364,13 +387,16 @@ function Readout({
           <h3>
             {active
               ? title + (bar ? " · " + presentation.temperature.aggregation : "")
-              : zoomed
+              : zoomed || wavelength
                 ? "Latest visible value"
                 : "Latest measured value"}
           </h3>
           <div>{time(bar?.firstTime ?? reading.timestamp)}</div>
           {bar && bar.firstTime !== bar.lastTime && <div>– {time(bar.lastTime)}</div>}
-          <strong>{value(bar?.value ?? reading.values[metric])}</strong>
+          <strong>
+            {value(bar?.value ?? reading.values[lines[0]!.field])}
+            {wavelength && <small>{wavelength}</small>}
+          </strong>
           {extra &&
             stats.map(([field, label]) => (
               <p key={field}>
