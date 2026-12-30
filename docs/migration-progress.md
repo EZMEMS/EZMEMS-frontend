@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 18 • final checkpoint and pause • phase18
+
+Review of merged main 55d1e42 completed. [Engineering evidence](phase18-review.md), [owner comparison](owner-comparison.md), [release gates](release-readiness.md) and [117 local captures](../review/phase18/run-1798611458854/index.html). Full npm check, 246/246 tests per variant, 17/17 default Chrome workflows per variant and 2/2 per Renolit build. All four builds and asset checks passed. ABS six periods, dense List, four retention windows, 3D, short Grid, CSS and observer controls passed. Initial lazy gallery verification stalled, stopped its process and checked all 117 image loads eagerly in Chrome. The sustained Grid finding is still open. Offline npm metadata was insufficient for registry currency. No release, multihour soak, original execution, live backend or hardware. Next owner comparison on port 9203 and phase18 PR review. Keep external qualification separate.
+
 ## Phase 18 • Grid and owner workflow checkpoint
 
 Corrected benchmark gaps across reports and refreshed connectivity at polls. A one-minute Grid run reported zero errors and no long tasks. No reproduction of the long slowdown. Added explicit 3D and instrumentation controls. Both Chrome usability tests failed first on focus loss and offscreen navigation at 1024×576, then passed after fixes. Unified Sensor ID validation, fixed a numeric dictionary type error and passed 39 targeted tests plus types. Both comparison modes served on isolated 9203 with the intended modules and closed cleanly. Next complete the matrix, technical review and readiness update.
