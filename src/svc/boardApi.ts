@@ -8,7 +8,8 @@ export interface Station {
   placeId: PlaceId | null;
 }
 
-export type SensorTypes = Readonly<Record<string, unknown>> | readonly unknown[];
+// Both JSON arrays and keyed dictionaries support the numeric fluidic lookup.
+export type SensorTypes = Readonly<Record<number, unknown>>;
 
 function isSensorTypes(value: unknown): value is SensorTypes {
   return value !== null && typeof value === "object";

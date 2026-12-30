@@ -4,7 +4,7 @@ import type { Point } from "../utils/formatTelemetry";
 import { config } from "../config";
 import type { Auth } from "../context/AuthContext";
 import { averagingPreferences } from "../utils/averaging";
-import { connectivityRows } from "../utils/connectivity";
+import { connectivityRows, validSensor } from "../utils/connectivity";
 import {
   boardId,
   epochMs,
@@ -132,10 +132,7 @@ export function createSocketSession(
       epochMs(row.receivedAt) &&
       Date.now() - row.receivedAt < offlineMs &&
       row.sensorConnected === true &&
-      typeof row.wire.SENSOR_ID === "number" &&
-      Number.isSafeInteger(row.wire.SENSOR_ID) &&
-      row.wire.SENSOR_ID > 0 &&
-      row.wire.SENSOR_ID !== 0xffffffff &&
+      validSensor(row.wire.SENSOR_ID) !== undefined &&
       auth.isAuthenticated &&
       auth.can("device-command")
     );
@@ -205,14 +202,6 @@ export function createSocketSession(
       publication = window.setInterval(() => {
         if (!disposed && generation === telemetry.state.generation) dispatch({ type: "tick" });
       }, 100);
-  }
-  function validSensor(value: unknown) {
-    return typeof value === "number" &&
-      Number.isSafeInteger(value) &&
-      value > 0 &&
-      value !== 0xffffffff
-      ? value
-      : undefined;
   }
   function dispatch(action: Action, recalculate = false) {
     const previous = telemetry.state;

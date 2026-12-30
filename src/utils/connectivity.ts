@@ -1,6 +1,16 @@
 import { config } from "../config";
 import { boardId, epochMs, record, type Wire } from "./telemetryRows";
 
+// D23. Keep firmware and controller status fields independent of identity.
+export function validSensor(value: unknown) {
+  return typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value !== 0xffffffff
+    ? value
+    : undefined;
+}
+
 // Pure envelope projection. Fresh receipt, board status and insertion are independent.
 export function connectivityRows(
   message: unknown,
