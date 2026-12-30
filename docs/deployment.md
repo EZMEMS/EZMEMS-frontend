@@ -25,6 +25,15 @@ Docker accepts BUILD_PROFILE (build_onprem or build_onprem_abs), APP_BRAND, ROOT
 
 Use positive integer milliseconds up to 2147483647, with zero allowed only for timeline delay. Query limit 1000, export limit 500000 and initial period 30000 ms are source settings in src/config/index.ts. The averaging dictionary is required at build time.
 
+## Docker examples
+
+Use a disposable build host and the repository root. Select the build profile and brand independently.
+
+```sh
+docker build -t ezmems-frontend .
+docker build --build-arg BUILD_PROFILE=build_onprem_abs --build-arg APP_BRAND=renolit -t ezmems-frontend:abs-renolit .
+```
+
 ## Owner-run isolated Docker verification
 
 Run from the repository root on a disposable Docker host with approved image and package access. The Compose project uses a temporary internal network, a fixture named web-api, read-only test script mounts and no host ports. Do not attach the real API. Repeat for all four pairs. The standalone node bench/proxy-check.mjs command checks only the loopback fixture.
@@ -51,7 +60,7 @@ Expect the static, API and upgrade checks to pass. Verify Chrome refresh at /#/t
 
 ## Site handoff and rollback
 
-- Build with the selected arguments using [Docker examples](../README.md#docker). Record the Git SHA, build values, image digest, current working image and network settings. Use an immutable site tag. The final image needs the backend DNS name web-api on the approved Docker network. Publish port 80 through the site's existing localhost or LAN ingress at the root. For HTTPS terminate TLS at the approved proxy and forward upgrades.
+- Build with the selected arguments using [Docker examples](#docker-examples). Record the Git SHA, build values, image digest, current working image and network settings. Use an immutable site tag. The final image needs the backend DNS name web-api on the approved Docker network. Publish port 80 through the site's existing localhost or LAN ingress at the root. For HTTPS terminate TLS at the approved proxy and forward upgrades.
 - Verify the backend's session, sensor types, hierarchy, Board directory, connectivity, live, history, alert and record contracts using the [owner checklist](manual-verification.md). Keep the host clock synchronized.
 - If 9202 is busy, leave the running process alone and use npm.cmd run dev -- --port 49203. Preview lacks the production proxy. For 502 or socket failures check network membership, service readiness, session validity and upgrade forwarding. For a blank screen check the entry page and matching hashed files. For 3D check GLB MIME, GPU and WebGL support.
 - On failure restore the previous whole image and its network mapping using the site procedure. Refresh open tabs and recheck session and read-only history. A frontend rollback cannot undo server writes or device actions. Reconcile them separately before retrying.

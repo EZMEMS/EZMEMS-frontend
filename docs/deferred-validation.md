@@ -1,6 +1,6 @@
 # Deferred validation
 
-The [owner checklist](manual-verification.md) consolidates all outstanding backend, mutation, controller and physical hardware checks from Phases 11–16. These remain unexecuted. Record sanitized results before release.
+The [owner handover](owner-handover.md) prioritizes the remaining checks. The [manual checklist](manual-verification.md) covers backend, mutation, controller and physical hardware verification. These remain unexecuted. Record sanitized results before release.
 
 - M28 requires matched original captures and actual panel scaling. Include both themes, long names and deep trees, crowded markers, sparse optical data, Settings, 3D, commands, threshold editing and dialogs. Review explicit Device Manager row actions, selection alternative to drag and elapsed-day formatting.
 - M29 needs matching B05/B09 examples including disabled definitions, unselected Board events and snoozes. Historical alerts lack a verified service.

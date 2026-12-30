@@ -1,6 +1,10 @@
-import { generalSvc, ApiError } from "./general";
+import { generalSvc, ApiError, failedResponse } from "./general";
+import { record } from "../utils/telemetryRows";
 
 export type Id = string | number;
+export function validId(value: unknown): value is Id {
+  return typeof value === "string" ? !!value.trim() : Number.isSafeInteger(value);
+}
 export interface Child {
   id: Id;
   name: string;
@@ -38,11 +42,10 @@ export async function post(
 ) {
   signal.throwIfAborted();
   const data = await generalSvc.postSvc(body, token, path, signal);
+  signal.throwIfAborted();
   if (
-    data === false ||
-    (data &&
-      typeof data === "object" &&
-      (("error" in data && data.error) || ("success" in data && data.success === false)))
+    failedResponse(data) ||
+    (path === "/api/markers/getMarkers" ? !Array.isArray(data) : data !== true && !record(data))
   )
     throw new ApiError("invalid-response");
   return data;
@@ -50,7 +53,7 @@ export async function post(
 function list<T>(data: unknown): T[] {
   if (
     !Array.isArray(data) ||
-    !data.every((row) => row && row.id != null && typeof row.name === "string")
+    !data.every((row) => row && validId(row.id) && typeof row.name === "string")
   )
     throw new ApiError("invalid-response");
   return data;
@@ -66,18 +69,39 @@ export async function catalog({ token, signal }: RequestContext) {
     if (label.subLabels != null) list<Child>(label.subLabels);
   }
   const recordings = list<Recording>(records);
-  for (const record of recordings) {
+  for (const recording of recordings) {
+    const { label, description, startedAt, boards, boardId } = recording;
     if (
-      !Array.isArray(record.boards) ||
-      !record.boards.every(
-        (board) => board && typeof board.boardId === "string" && board.boardId.length > 0,
-      )
+      typeof startedAt !== "string" ||
+      (description != null && typeof description !== "string") ||
+      (boardId != null && (typeof boardId !== "string" || !boardId.trim())) ||
+      !Array.isArray(boards) ||
+      !boards.every((board) => board && typeof board.boardId === "string" && board.boardId.trim())
     )
       throw new ApiError("invalid-response");
-    for (const item of [record, ...record.boards]) {
+    if (label != null) {
       if (
-        (item.startedAt != null && !Number.isFinite(Date.parse(item.startedAt))) ||
-        (item.stoppedAt != null && !Number.isFinite(Date.parse(item.stoppedAt)))
+        !record(label) ||
+        (label.labelId != null && !validId(label.labelId)) ||
+        (label.sublabelId != null && !validId(label.sublabelId))
+      )
+        throw new ApiError("invalid-response");
+      for (const item of [label, label.label, label.sublabel]) {
+        if (
+          item != null &&
+          (!record(item) ||
+            (item.name != null && typeof item.name !== "string") ||
+            ("color" in item && item.color != null && typeof item.color !== "string"))
+        )
+          throw new ApiError("invalid-response");
+      }
+    }
+    for (const item of [recording, ...boards]) {
+      if (
+        (item.startedAt != null &&
+          (typeof item.startedAt !== "string" || !Number.isFinite(Date.parse(item.startedAt)))) ||
+        (item.stoppedAt != null &&
+          (typeof item.stoppedAt !== "string" || !Number.isFinite(Date.parse(item.stoppedAt))))
       )
         throw new ApiError("invalid-response");
     }
@@ -98,12 +122,7 @@ export async function saveLabel(ctx: RequestContext, original: Label | undefined
   let id = original?.id;
   if (id === undefined) {
     const result = await post(ctx, "/api/labels/addLabel", { name, color });
-    if (
-      !result ||
-      typeof result !== "object" ||
-      !("id" in result) ||
-      (typeof result.id !== "number" && typeof result.id !== "string")
-    )
+    if (!result || typeof result !== "object" || !("id" in result) || !validId(result.id))
       throw new ApiError("invalid-response");
     id = result.id;
   } else if (name !== original?.name || color !== original.color)

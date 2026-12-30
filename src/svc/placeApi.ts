@@ -1,4 +1,4 @@
-import { ApiError, generalSvc } from "./general";
+import { ApiError, failedResponse, generalSvc } from "./general";
 import { record } from "../utils/telemetryRows";
 
 export type PlaceId = string | number;
@@ -33,7 +33,7 @@ export const placeApi = {
       signal,
     );
     // B01: data.places is incomplete.
-    if (!record(data) || !Array.isArray(data.assetHierarchy))
+    if (!record(data) || failedResponse(data) || !Array.isArray(data.assetHierarchy))
       throw new ApiError("invalid-response");
     return data.assetHierarchy.map(readPlace);
   },

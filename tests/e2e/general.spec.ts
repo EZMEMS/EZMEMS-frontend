@@ -124,5 +124,18 @@ test("General diagnostics and live model follow only the selected sensor", async
   await expect(panel.getByRole("img")).toBeVisible();
   await select(other);
   await expect(panel).not.toContainText("00000014");
+  // A missing lazy chunk must leave the rest of the application operational.
+  const oldConnection = conn;
+  const oldLive = live;
+  await page.route("**/assets/MultisensorRenderer-*.js", (route) => route.abort());
+  await page.reload();
+  await expect.poll(() => conn !== oldConnection && live !== oldLive).toBe(true);
+  report(true);
+  await select(id);
+  await expect(panel).toContainText("00000013");
+  send(0);
+  await expect(panel).toContainText("3D model unavailable");
+  await button("Pressure").click();
+  await expect(page.locator(".telemetry-header")).toBeVisible();
   expect(errors).toEqual([]);
 });

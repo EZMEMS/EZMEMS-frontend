@@ -10,6 +10,7 @@ export default defineConfig(
     ".npm-cache/",
     "coverage/",
     "playwright-report/",
+    "review/",
     "test-results/",
   ]),
   js.configs.recommended,

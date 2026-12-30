@@ -1,5 +1,5 @@
 import { createTelemetryQuery, history, type Query } from "./telemetryMgmt";
-import { ApiError } from "./general";
+import { ApiError, failedResponse } from "./general";
 import { record, historyStreams, type Timed } from "../utils/telemetryRows";
 import type { Property } from "../utils/telemetryProperties";
 import type { Auth } from "../context/AuthContext";
@@ -20,9 +20,10 @@ export type Coverage = "requested" | "returned" | "empty" | "incomplete" | "unkn
 async function fetchStreams(auth: Auth, query: ChartQuery, signal: AbortSignal) {
   const token = await auth.getAccessTokenSilently(signal);
   signal.throwIfAborted();
-  const { results, error } = await history(query, token, signal);
+  const response = await history(query, token, signal);
+  const { results } = response;
   signal.throwIfAborted();
-  if (error || !record(results)) throw new ApiError("invalid-response");
+  if (failedResponse(response) || !record(results)) throw new ApiError("invalid-response");
   const incomplete = new Set<Property>();
   const raw: Partial<Record<Property, unknown[]>> = {};
   for (const p of query.propNames) {

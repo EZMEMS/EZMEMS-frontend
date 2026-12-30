@@ -8,6 +8,7 @@ async function fixture(
   baseURL: string | undefined,
   handle: (route: Route, url: URL) => Promise<void> | undefined,
   results: object = tileFixture(),
+  receipt?: number,
 ) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -18,7 +19,7 @@ async function fixture(
           JSON.stringify({
             boardInfo: ids.map((BOARD_ID) => ({
               BOARD_ID,
-              ts: Date.now(),
+              ts: receipt ?? Date.now(),
               SENSOR_CONNECTED: true,
               SENSOR_ID: 5,
             })),
@@ -352,6 +353,7 @@ test("sparse history ignores stale markers during device and period changes", as
         { UT64: start + 25000, TEMP: 23 },
       ],
     },
+    start + 30000,
   );
   await button("Temperature").click();
   await expect.poll(() => !!stale).toBe(true);

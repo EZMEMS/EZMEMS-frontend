@@ -1,6 +1,20 @@
 # Migration plan
 
-> Through Phase 17, see [release readiness](release-readiness.md) and [outstanding evidence](deferred-validation.md). M26–27 follow D68–71. M29 follows D72. M28–32 have external validation gates. Earlier estimates and reassessments below are historical.
+The plan records migration history. For ordinary maintenance use [AGENTS](../AGENTS.md) and [owner handover](owner-handover.md). The first audit was offline documentation only on destination main. Later implementation required a separate assignment.
+
+## Operating commands
+
+These apply only on explicit request. Phase 19 ends autonomous development. Never infer a new assignment from the historical backlog.
+
+- **Migration status** inspects progress and working state without implementation.
+- **Resume migration** follows persistent progress to the next authorized task.
+- **Checkpoint and pause** records incomplete work and validation, commits where appropriate and stops safely.
+- **Continuous migration** validates and checkpoints each eligible unit.
+- **Weekend migration** uses a development branch, avoids unattended live APIs, checkpoints frequently and defers ambiguous, externally gated and hardware work. Respect stop times where possible. Never promise unattended persistence or merge to main.
+- **Sync reference** checks branch and HEAD, compares the reviewed and current commits with read-only Git and updates the baseline only after documenting affected work.
+- **Review migration** compares implementation to the reference and reports omissions, regressions and unresolved differences.
+
+> Through Phase 19, see [release readiness](release-readiness.md) and [outstanding evidence](deferred-validation.md). M26–27 follow D68–71. M29 follows D72. M28–32 have external validation gates. Earlier estimates and reassessments below are historical.
 
 > Phase 11 covers D58–D64, M21 and M22. See [progress](migration-progress.md) and the [deferred validation register](deferred-validation.md). Phase 12 covers M23–M25 under D65–D67. See the checkpoint log for validation.
 

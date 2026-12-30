@@ -1,62 +1,51 @@
 # EZMEMS frontend
 
-The on-premises application supports hash navigation, theme, session bootstrap, device hierarchy and default settings. Open Telemetry, select a board and use List view or a measurement tab to switch between Realtime and Static. Offline boards also offer History. Use Settings to choose units, period, scale and backup preferences. Grid and compact readings and the Pressure, Flow, Temperature, EC and pH charts are available. Hover for details or toggle the eye to hide the readout. In Static, drag the handles or the selected range to zoom. Use the arrow keys for individual observations and Escape to restore the full range. Reload selection queries the previewed interval. Opening either date picker also commits the preview in individual charts. In List view, use Reload selection to commit it. Backup settings are preferences only. Information is disabled.
-
-In [Combined List view](docs/architecture/m17.md), use View legend to choose traces. The browser remembers these choices separately for each application variant. Switch to Custom Y axis to edit the limits of one measurement group at a time. The readout shows each sensor's observation time when it differs from the selected time.
-
-[NTU charts](docs/architecture/m19.md) show 90°, direct and backscattered groups. Each eye hides one readout. A shared brush selects a static interval. In the [ABS build](docs/architecture/m20.md), open a spectrum from Grid or its tab. Select a wavelength on the plot or with a button. Drag the historical ruler or use its arrow keys. Hollow markers are retained measurements with their own original times. Spectrum offsets remain unavailable.
-
-See [M18 benchmarks and separate overnight grid and chart commands](docs/performance/m18.md).
-
-## Navigation
-
-Opening / or clicking the logo opens #/telemetry. Device Manager and Label Management use #/device-manager and #/label-management. #/alerts edits Board thresholds. Use Alarm sets to copy to selected Stations. ALERT_HIGHLIGHT_MS configures Grid highlighting (default 15000). Old default and Renolit bookmarks for supported screens redirect to the same unbranded routes. Unknown paths return to Telemetry.
-
-## Owner comparison
-
-Use the [side-by-side checklist](docs/owner-comparison.md) to compare the original with the rewrite on 127.0.0.1:9203. Run `npm.cmd run show:profile -- onprem` to inspect the selected settings and `npm.cmd run dev:compare -- --mode onprem` to start the rewrite.
-
-For a fast change run `npm.cmd run typecheck` and `npm.cmd test -- session chartHistory` with the relevant file names. Use `npm.cmd run check` for the full static and unit gate. After a production build run `npm.cmd run verify:build -- ntu default` with the matching variant and brand. Use `npm.cmd run bench:ranges` for history clipping, `npm.cmd run bench:grid` for short Grid profiles and `npm.cmd run bench:model` for Grid with 3D.
+React and TypeScript application for on-premises Station telemetry, history, recordings, labels, Places and Board alarms. The frontend builds independently. Live use requires the EZMEMS API. Tests use intercepted services.
 
 ## Run locally
 
-Use Node 26.15.1 LTS (see .nvmrc), npm 11.11.0 and Chrome. The package also accepts Node 24.11+ within 24 LTS. Run `npm ci` then `npm run dev`. Open http://localhost:9202/ with a local backend on port 3000. Opening the app requests a session and sensor types. Tests use isolated responses.
+Use Node 26.15.1 (`.nvmrc`), npm 11.11.0 and Chrome. In a fresh PowerShell terminal at the repository root, install once and start one variant.
 
-| Command                                                                       | Purpose                                                        |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `npm run dev`                                                                 | NTU development                                                |
-| `npm.cmd run dev -- --mode onprem_abs`                                        | ABS development in PowerShell                                  |
-| `npm.cmd run dev -- --mode onprem_local_panel_pc`                             | Panel PC backend                                               |
-| `npm run build`                                                               | Production with build_onprem defaults                          |
-| `npm run build:ntu` or `npm run build:abs`                                    | Select a production profile and replace dist/                  |
-| `npm run preview`                                                             | Preview dist/ locally. No Nginx proxy                          |
-| `npm run check`                                                               | Type checking, ESLint, Prettier check and Vitest               |
-| `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run format` | Individual checks or formatting                                |
-| `npm test`, `npm run test:e2e`                                                | Unit/component tests or production build and Chrome smoke test |
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open [Telemetry](http://localhost:9202/#/telemetry). Stop with Ctrl+C. For ABS use `npm.cmd run dev:abs`. The default backend is `http://localhost:3000`. Opening the app creates a session. Use only an approved backend.
 
 ## Build settings
 
-Set ROOT_PLACE_NAME to change the displayed name of the real root Place (default Root). Device Manager changes directory membership even for offline Stations. Place removal unassigns Stations before deleting empty Places. Check the refreshed directory if interrupted.
-
-Profiles live in cfg/env. See [addresses](docs/build-variants.md). In PowerShell use `npm.cmd` for argument forwarding. Public environment overrides take precedence over the selected profile. Omit APP_VARIANT for NTU or set it to Absorbance. APP_BRAND accepts default or renolit independently. BE_URL is an HTTP(S) origin including port, empty for same-origin. DEBUG_WS_TELEMETRY accepts true or false. Never place secrets in client configuration.
+Profiles live in [cfg/env](cfg/env) and are loaded by [cfg/profile.ts](cfg/profile.ts). Environment overrides take precedence. Restart Vite or rebuild after changes. Keep APP_VARIANT unset for NTU or when selecting ABS by profile. Its only supported value is `Absorbance`. APP_BRAND accepts `default` or `renolit` independently. BE_URL accepts a public HTTP(S) origin with optional port. Never include credentials, a path, a query or secrets.
 
 ```powershell
+$env:APP_VARIANT = $null
 $env:APP_BRAND = "renolit"
-npm run build:abs
-$env:APP_BRAND = $null
+$env:BE_URL = "http://localhost:3000"
+npm.cmd run show:profile -- onprem_abs
+npm.cmd run dev:compare -- --mode onprem_abs
 ```
 
-For development from another machine, use a trusted LAN, set BE_URL to the reachable backend origin and run `npm.cmd run dev -- --host 0.0.0.0`. The backend must permit that development origin. Production uses same-origin requests through Nginx.
+Use [127.0.0.1:9203](http://127.0.0.1:9203/#/telemetry) for [side-by-side comparison](docs/owner-comparison.md). Substitute `onprem` for NTU. Clear overrides with `$env:BE_URL = $null` and `$env:APP_BRAND = $null` before using [worker or panel profiles](docs/build-variants.md) or same-origin production builds.
 
-See [deployment and verification](docs/deployment.md) for profile settings, isolated proxy tests, troubleshooting and rollback.
+## Development
 
-## Docker
+[App.tsx](src/App.tsx) owns hash routes. [Components](src/components) consume [services](src/svc) and [telemetry utilities](src/utils). See [domain rules](docs/domain-knowledge.md), [architecture](docs/architecture.md) and [owner handover](docs/owner-handover.md) before changing processing or device commands.
 
-```sh
-docker build -t ezmems-frontend .
-docker build --build-arg BUILD_PROFILE=build_onprem_abs --build-arg APP_BRAND=renolit -t ezmems-frontend:abs-renolit .
-```
+| Task                                                   | PowerShell command                                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Fast checks                                            | `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd test -- session chartHistory`                       |
+| Static checks, formatting and all unit/component tests | `npm.cmd run check`                                                                                       |
+| Build and run intercepted Chrome workflows             | `npm.cmd run test:e2e`                                                                                    |
+| Production build, replacing dist                       | `npm.cmd run build:ntu` or `npm.cmd run build:abs`                                                        |
+| Check the matching output                              | `npm.cmd run verify:build -- ntu default` with `ntu` or `abs`, then `default` or `renolit`                |
+| Processing and retention                               | `npm.cmd run bench:processing`, `npm.cmd run bench:ranges`, `npm.cmd run bench:memory`                    |
+| Short production Chrome profiles, one at a time        | `npm.cmd run bench:grid`, `npm.cmd run bench:list`, `npm.cmd run bench:model`, `npm.cmd run bench:charts` |
 
-Run on a Docker network where `web-api` resolves to the backend on port 3000. Publish container port 80 at the site root. Nginx proxies /api and /ws including WebSocket upgrades. Rebuild to change configuration.
+For full regression run `check` and `test:e2e` in a fresh shell, then set `$env:APP_VARIANT = "Absorbance"` and repeat `npm.cmd test` and `npm.cmd run test:e2e`. Clear the variable afterward. Set APP_BRAND separately for branded checks. See [deployment](docs/deployment.md) for production configuration, Docker, proxy verification and rollback.
 
-See [migration progress](docs/migration-progress.md) for remaining work.
+## Troubleshooting
+
+- Check Node and npm versions, then run `npm.cmd ci` if dependencies are missing. For a busy port use `npm.cmd run dev -- --port 49203`.
+- For an unexpected build run `npm.cmd run show:profile -- onprem` with the intended mode. Check inherited environment values and restart.
+- If startup fails, check API availability and allowed origins, then choose **Retry startup**. For socket denial check the backend session and WebSocket upgrades before reloading. Preview serves static files without the Nginx proxy.
+- Use current Chrome with WebGL enabled. Check storage permissions if defaults disappear. Settings are separate per origin. After an interrupted write, check saved state before retrying.

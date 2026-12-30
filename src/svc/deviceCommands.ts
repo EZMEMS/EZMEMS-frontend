@@ -6,7 +6,7 @@ import { paramByProperty, units } from "../utils/registry";
 import { steps, type Unit } from "../utils/settings";
 import type { Property } from "../utils/telemetryProperties";
 import { record } from "../utils/telemetryRows";
-import { ApiError, generalSvc } from "./general";
+import { ApiError, failedResponse, generalSvc } from "./general";
 import type { SocketSession } from "./socketSession";
 
 const limits: Partial<Record<Property, OffsetLimits>> = {
@@ -83,11 +83,7 @@ function request(boardId: string, command: Command): Request | undefined {
 
 export type Outcome = "accepted" | "rejected" | "uncertain" | "blocked" | "busy";
 function outcome(response: unknown): Outcome {
-  if (
-    response === false ||
-    (record(response) && (response.error || response.success === false || response.ok === false))
-  )
-    return "rejected";
+  if (response === false || failedResponse(response)) return "rejected";
   if (
     response === true ||
     (record(response) && (response.success === true || response.ok === true))

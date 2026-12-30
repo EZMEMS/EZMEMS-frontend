@@ -21,6 +21,10 @@ The profile command reports public build inputs. Confirm #root data-variant, hea
 
 Use identical Chrome zoom, Windows scaling, theme, time zone and viewport. Settings are separate per origin. Start in Static with the same Board, local dates, units, scales and legend. Compare actual UT64 timestamps, since two live windows may advance differently.
 
+Open List or a measurement tab to switch between Realtime and Static. Offline Boards also offer History. In Static drag the handles or the selected interval, use the arrow keys for individual observations and Escape to restore the full range. Reload selection requests the previewed interval. Opening a date picker also commits the preview in individual charts.
+
+In [List](architecture/m17.md), View legend selects traces per variant. Custom Y axis edits one group at a time. Readings show their own observation time when different from the selected time. [NTU groups](architecture/m19.md) share a historical brush. For [ABS](architecture/m20.md), choose a wavelength on the plot or with a button. Move the historical ruler by dragging or using arrow keys. Hollow markers retain earlier measurements with their original times.
+
 | Screen | Owner observations |
 |---|---|
 | Hierarchy and General | Long names, scrolling, connection from receipt ts, Sensor identity, firmware, orientation and offline History access. |

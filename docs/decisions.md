@@ -1,5 +1,11 @@
 # Decision record
 
+## Phase 19 client recovery safeguards
+
+Implementation choices pending field evidence. D23, D33, D41 and D63 still apply. Startup attempts time out after 15 seconds. Explicit retry requests only the failed resources. A socket denial stays terminal. A polling gap of at least two intervals and one offline window in either direction triggers reconnection of open transports with the existing UUID. A connectivity receipt at least one offline window ahead of the PC is unsafe for command eligibility. Check synchronized site clocks before diagnosing disconnection. Keep both original timestamps. No automatic session renewal or write replay.
+
+An explicit envelope error overrides its payload. Alarm saves need true, success true or ok true without a failure flag. Otherwise verify against the server before retrying. Empty object responses remain supported for metadata writes followed by refresh and Place writes followed by verification. Confirm actual acknowledgements under B07–B09 and Q31.
+
 ## Phase 14 • Owner decisions • 2026-12-30
 
 - D72 M29. Both variants receive backend-triggered events for all Boards. Board thresholds survive Sensor changes. Match by prop and valueType. Preserve the legacy save field in the adapter only. Keep editor, copying, snooze and notifications. Grid alone highlights for a configurable 15 seconds by default.

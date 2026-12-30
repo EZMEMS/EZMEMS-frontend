@@ -12,6 +12,16 @@ const base = {
   value: 3,
 };
 const defs = definitions([base, { ...base, id: 13, valueType: "max", value: 9 }]);
+it.each([{}, null, { success: true, ok: false }, { errors: ["failed"], ok: true }])(
+  "requires a positive alarm acknowledgement %j",
+  async (data) => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ data }));
+    await expect(
+      saveAlerts(defs, "b", defs.merge({ alerts: [] }), true, "", new AbortController().signal),
+    ).rejects.toThrow();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  },
+);
 it("keeps wire fields isolated and preserves disabled copy fallback, zero and precision", async () => {
   const rows = defs.merge({ alerts: [{ prop: "FLW", valueType: "min", value: 0, psid: 1 }] });
   expect(rows[0]).not.toHaveProperty("psid");

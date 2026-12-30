@@ -86,7 +86,7 @@ test("List keeps each sensor clock across legend edits, recovery, zoom and offli
   await expect.poll(() => !!conn && !!live).toBe(true);
   conn!.send(
     JSON.stringify({
-      boardInfo: [{ BOARD_ID: board, SENSOR_CONNECTED: true, SENSOR_ID: 1, ts: Date.now() }],
+      boardInfo: [{ BOARD_ID: board, SENSOR_CONNECTED: true, SENSOR_ID: 1, ts: start + 33000 }],
     }),
   );
   await button("List view").click();

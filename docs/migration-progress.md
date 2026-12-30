@@ -1,5 +1,23 @@
 # Migration checkpoint
 
+## Phase 19 • final autonomous checkpoint • phase19
+
+Autonomous migration and engineering are concluded. M01–32 have been addressed. Start with the [owner handover](owner-handover.md) for application use, comparison, manual acceptance and merge review. [Release readiness](release-readiness.md) records failures, retries, measurements and external gates. No automatic continuation. Main remains at the owner's Phase 18 merge 3a7c8d2.
+
+Final application f3fb41b. Strict TypeScript, ESLint, formatting, 271 tests per variant, four builds and asset isolation passed. After the full 18/18 Chrome runs per default variant, the final denial guard passed targeted Chrome checks on all four combinations (5/5 default and 3/3 Renolit per variant). Cold install, launch profiles, accelerated cleanup, short Grid, List and 3D checks and Git whitespace passed. Evidence in review/phase19/run-1798625298008. No release, deployment, extended soak or live services. Owner-only mutations, hardware verification, matched original comparison, site performance, Docker and rollback remain unexecuted. B01 and intermittent Grid slowdown remain open.
+
+## Phase 19 • terminal denial checkpoint
+
+The c1a3c55 clean build passed 18/18 Chrome workflows per default variant after correcting the five clock fixtures. Renolit passed 3/3 per variant. A separate regression test reproduced a live socket moving from denied to connecting on Sensor replacement. M11 now rotates only an open live connection and preserves terminal denial and existing retry ownership. NTU check passed all 271 tests. Next confirm the ABS and production reruns, publish the handover and stop.
+
+## Phase 19 • acceptance checkpoint • phase19
+
+After 88223a3, corrected wavelength holds during rewind, rejected malformed recording and marker metadata and isolated failure to load the lazy model. Added intercepted startup and missing renderer coverage. Strict types, ESLint, formatting and 270 tests per variant passed. Four accelerated retention cycles reset to empty counters. The first Chrome matrix exposed synthetic Board receipts from the host clock paired with a fixed 2024 browser date. Corrected the fixtures without relaxing assertions. Recheck affected workflows. Discarded a single-pass chart gap experiment after paired production List p95 of 50.0 vs 50.2 ms. No extended soak or external tests. Next finish production validation and owner documentation.
+
+## Phase 19 • reliability checkpoint • phase19
+
+Branch from 583dced, identical to merged main 3a7c8d2. M05–06, M11, M13, M22–26 and M29 follow-up. Added explicit retry for failed startup resources with a 15 s timeout, rejection of conflicting envelopes, storage failure feedback and recovery after missed polls. A receipt a full offline interval ahead of the PC cannot authorize commands. Reopen apparently open channels after a polling gap of at least the offline interval and two poll periods, preserving explicit denial. No renewal or write retries. Typecheck and 90 focused tests passed before the wake changes, then 74 recovery, state and command tests passed. Offline clean install of 208 packages succeeded. Next verify final builds, performance and handover. No live or hardware checks.
+
 ## Phase 18 • final checkpoint and pause • phase18
 
 Review of merged main 55d1e42 completed. [Engineering evidence](phase18-review.md), [owner comparison](owner-comparison.md), [release gates](release-readiness.md) and [117 local captures](../review/phase18/run-1798611458854/index.html). Full npm check, 246/246 tests per variant, 17/17 default Chrome workflows per variant and 2/2 per Renolit build. All four builds and asset checks passed. ABS six periods, dense List, four retention windows, 3D, short Grid, CSS and observer controls passed. Initial lazy gallery verification stalled, stopped its process and checked all 117 image loads eagerly in Chrome. The sustained Grid finding is still open. Offline npm metadata was insufficient for registry currency. No release, multihour soak, original execution, live backend or hardware. Next owner comparison on port 9203 and phase18 PR review. Keep external qualification separate.

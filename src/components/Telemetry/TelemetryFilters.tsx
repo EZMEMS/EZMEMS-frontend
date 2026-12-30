@@ -214,6 +214,7 @@ export const TelemetryFilters = memo(function TelemetryFilters({
   const store = useSettingsStore();
   const isStatic = useSetting("isStatic");
   const period = useSetting("period");
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const spectrum = id === "ABS" || id === "T90";
   const mode = (
@@ -261,10 +262,11 @@ export const TelemetryFilters = memo(function TelemetryFilters({
           <div className="filter-column">
             <div>
               {mode}
-              <button className="save-default" onClick={() => store.saveTab(id)}>
+              <button className="save-default" onClick={() => setSaveFailed(!store.saveTab(id))}>
                 <TelemetryIcon name="check" />
                 Save as default settings
               </button>
+              {saveFailed && <span role="alert">Could not save settings</span>}
             </div>
             <div>
               {control}

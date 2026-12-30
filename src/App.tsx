@@ -1,7 +1,7 @@
 import { DeviceManager } from "./components/DeviceManager/DeviceManager";
 import { Labels } from "./components/Labels";
 import { TelemetryLayout } from "./components/Telemetry/TelemetryLayout";
-import { WSMgr } from "./components/WSMgr";
+import { WSMgr, useConnections } from "./components/WSMgr";
 import { Alerts } from "./components/Alerts";
 import { Notifications } from "./components/Notifications";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
@@ -9,7 +9,24 @@ import { AppHeader } from "./components/AppHeader/AppHeader";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeWrapper } from "./ThemeWrapper";
-import { UserContextProvider } from "./UserContext";
+import { UserContextProvider, useUser } from "./UserContext";
+
+function StartupStatus() {
+  const { errors, retryFailed } = useUser();
+  const channels = useConnections();
+  const denied = channels?.live.phase === "denied" || channels?.connectivity.phase === "denied";
+  if (!denied && !errors.session && !errors.sensorTypes) return null;
+  return (
+    <div className="startup-status" role="alert">
+      {denied && <span>Socket access denied. Check the backend and reload the page.</span>}
+      {errors.session && <span>Unable to start the live session.</span>}
+      {errors.sensorTypes && <span>Unable to load sensor types.</span>}
+      {(errors.session || errors.sensorTypes) && (
+        <button onClick={retryFailed}>Retry startup</button>
+      )}
+    </div>
+  );
+}
 
 const screens = [
   { path: "/telemetry", element: <TelemetryLayout /> },
@@ -27,6 +44,7 @@ export function App() {
             <ThemeWrapper>
               <HashRouter>
                 <AppHeader />
+                <StartupStatus />
                 <Routes>
                   {screens.map(({ path, element }) => (
                     <Route key={path} path={path} element={element} />

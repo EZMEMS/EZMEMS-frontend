@@ -34,7 +34,7 @@ export function connectivityRows(
       sensorConnected:
         typeof wire.SENSOR_CONNECTED === "boolean" ? wire.SENSOR_CONNECTED : undefined,
       receivedAt: receipt,
-      fresh: epochMs(receipt) && nowMs - receipt < offlineMs,
+      fresh: epochMs(receipt) && Math.abs(nowMs - receipt) < offlineMs,
     };
   });
 }

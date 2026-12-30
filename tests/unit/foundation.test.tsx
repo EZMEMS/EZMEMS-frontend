@@ -1,6 +1,6 @@
 import { mockSockets } from "./mockSockets";
 import { StrictMode } from "react";
-import { render, screen, renderHook, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, renderHook, fireEvent, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { App } from "../../src/App";
 import { config } from "../../src/config";
@@ -66,6 +66,75 @@ it("retains sensor types when the session response is malformed", async () => {
   await waitFor(() => expect(result.current.errors.session?.kind).toBe("invalid-response"));
   expect(result.current.sessionUUID).toBeNull();
   expect(result.current.sensorTypes).toEqual([]);
+});
+
+it.each(["session", "sensorTypes"])(
+  "retries only a failed %s on explicit request",
+  async (resource) => {
+    const { sockets } = mockSockets();
+    const calls = { session: 0, sensorTypes: 0 };
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      const path = String(url);
+      if (path.endsWith("getMyBoards")) return Response.json({ data: { boards: [] } });
+      if (path.endsWith("getSensorGroupHierarchyById"))
+        return Response.json({ data: { assetHierarchy: [] } });
+      const key = path.endsWith("getSensorTypes") ? "sensorTypes" : "session";
+      calls[key]++;
+      const data = key === "session" ? { sessionUUID: "fixture" } : {};
+      return Response.json({ data, ok: key !== resource || calls[key] > 1 });
+    });
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    const retry = await screen.findByRole("button", { name: "Retry startup" });
+    expect(calls).toEqual({ session: 1, sensorTypes: 1 });
+    expect(sockets).toHaveLength(resource === "session" ? 0 : 2);
+    fireEvent.click(retry);
+    await waitFor(() => expect(calls[resource as keyof typeof calls]).toBe(2));
+    await waitFor(() => expect(sockets).toHaveLength(2));
+    expect(calls).toEqual({ session: 1, sensorTypes: 1, [resource]: 2 });
+    expect(screen.queryByText("Retry startup")).toBeNull();
+    act(() => sockets[0]!.disconnect(4403));
+    expect(screen.getByText(/Socket access denied/)).toBeTruthy();
+    expect(sockets).toHaveLength(2);
+  },
+);
+
+it("expires a stalled session without accepting a late result or renewing automatically", async () => {
+  vi.useFakeTimers();
+  try {
+    let late!: (value: Response) => void;
+    vi.mocked(fetch)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          late = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ data: [] }))
+      .mockResolvedValueOnce(Response.json({ data: { sessionUUID: "current" } }));
+    const { result, unmount } = renderHook(useUser, {
+      wrapper: ({ children }) => (
+        <AuthProvider>
+          <UserContextProvider>{children}</UserContextProvider>
+        </AuthProvider>
+      ),
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
+    expect(result.current.errors.session).toBeDefined();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(fetch).mock.calls[0]![1]?.signal?.aborted).toBe(true);
+    await act(async () => result.current.retryFailed!());
+    await act(async () => late(Response.json({ data: { sessionUUID: "expired" } })));
+    expect(result.current.sessionUUID).toBe("current");
+    expect(fetch).toHaveBeenCalledTimes(3);
+    unmount();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("keeps GET and POST response envelopes distinct and preserves server errors", async () => {

@@ -1,16 +1,22 @@
-# EZMEMS release readiness • Phase 18
+# EZMEMS release readiness • Phase 19
 
-Phase 17 merged through PR 11 at 55d1e42. The [engineering review](phase18-review.md) covers the current branch. Start with the [owner comparison](owner-comparison.md) on port 9203. Phase 18 passed strict TypeScript, ESLint, formatting, 246 tests per variant, 17 Chrome workflows per default build, two per Renolit build, four production builds and asset checks. [Local gallery of 117 final captures](../review/phase18/run-1798611458854/index.html) with logs alongside. No full original comparison, Windows scaling, real service, Docker or physical acceptance in this phase.
+**Hold production release.** The owner merged Phase 18 through PR 12 at 3a7c8d2. Phase 19 starts at its second parent 583dced with an identical file tree. Use the [owner handover](owner-handover.md) for startup, outstanding questions, manual acceptance order and merge procedure. Development review and site release are separate decisions.
 
-**Hold production release.** The development branches are cumulative. Automated evidence uses synthetic data, intercepted Chrome traffic and a loopback fixture. No live backend, database, hardware or deployment activity.
+## Phase 19 evidence
 
-## Owner checklist in priority order
+**Autonomous engineering concluded. Ready for owner review.** Final application source f3fb41b. Node 26.15.1, npm 11.11.0, Chrome 159 on Windows. Local evidence in review/phase19/run-1798625298008. All browser traffic used fixtures. No live services, physical operations, Docker changes, release or deployment.
 
-1. [ ] Obtain sanitized matched samples using [manual verification](manual-verification.md). First resolve Place deletion and label preservation, ambiguous command acknowledgements, alert EC/flow units, disabled settings and delivery for unselected Boards. Verify session restart and historical clock boundaries. See [server contracts](backend-todos.md).
-2. [ ] Run the [isolated Compose check](deployment.md#owner-run-isolated-docker-verification) on a disposable host for all four builds. Verify ingress and refresh on Windows 11 Pro/IoT and rehearse rollback before site use.
-3. [ ] Owner only, verify moves, interrupted deletion, records and alarms with restorable disposable data. Hardware team only, verify each controller and firmware, status masks, physical readback, timed steps, target changes and cancellation. Record the outcomes separately. Never assume a cancelled request was undone.
-4. [ ] Compare [local gallery](../review/phase15/desktop-1798583802569/index.html) against matched original captures at actual panel scaling. Include Grid/Compact, dense and sparse charts, spectrum and 3D, alert and marker overlays, tree and edit dialogs. Confirm revised Device Manager controls and elapsed-day formatting.
-5. [ ] Qualify sustained Grid, dense List and 3D on the minimum shared i5/16 GB host. Confirm cold startup, memory, frame pacing and recovery with normal co-resident workloads. Review the remaining [owner choices](pending-questions.md), fix verified discrepancies and record acceptance before release.
+- A focused test reproduced the client reconnecting after a terminal denial when a Sensor changed. The fix preserves denial and pending retry state. Final strict types, lint, formatting, 271/271 tests per variant, all four production builds and isolation checks passed. Targeted Chrome reruns passed 5/5 per default variant and 3/3 per Renolit variant. The full intercepted runs below preceded only this socket guard.
+
+- Strict TypeScript, ESLint, formatting and both 270-test suites passed at c1a3c55. Covered startup timeout and explicit retry, stale responses, contradictory errors, partial changes, storage failure, suspended transports, command cancellation, clock jumps, optical rewind and 250 disconnect cycles. Four accelerated 115200-message turnovers retained 53.6, 54.9, 54.8 and 54.9 MB after GC. Reset reached 19.3 MB with empty counters.
+- Offline npm ls and clean lockfile install passed. A tracked export with its own 208 installed packages builds independently. All four production combinations passed brand, variant, local fonts, CSS, icons, fallback image, lazy renderer and GLB checks. The 626 kB renderer warning remains. No dependency changes or registry audit.
+- Searched production code for unfinished handlers, mocks, disabled controls, development addresses and debug output. Empty and loading states, model fallback, optional subscriptions and disabled Information are intentional. No accidental active stub identified. No reference checkout or developer path required.
+- In paired production NTU runs with 11 staggered 4000-point traces, a single-pass gap experiment gave 50.2 ms p95 versus 50.0 ms before, including two frame waits. Both rewrote 385 paths in 35 moves. Discarded the change. Earlier controls varied from 149.9 to 284 ms. The first 3D burst had no sampled frames, so its frame statistics are invalid. A repeat recorded 33.3 ms p95 with 332 frames. Long cold tasks and host variation preclude general speed claims. No extended soak. The tracked export measured Grid and 3D burst p95 of 16.8 ms each over six seconds at 64/s. The initial 3D block included a 104 ms long task. The 1800 s processing replay measured 11.55 ms median and 18.57 ms p95. Retain existing rendering and replay policies.
+- Both default Chrome suites initially passed 13/18. Five fixed-clock fixtures per build sent host-time connectivity reports years ahead of their simulated browsers. Aligned only the fixture clocks and refreshed the ABS report on its time jump. The clean export passed 18/18 per default build, including startup retry and missing 3D module recovery. Both Renolit builds passed 3/3 intercepted checks. Verified the dev and comparison server arguments from package.json on ports 9202 and 9203 for both variants using only local HTML and transformed module reads.
+
+## Earlier evidence
+
+The [Phase 18 engineering review](phase18-review.md) and [117 local captures](../review/phase18/run-1798611458854/index.html) remain available. Phase 18 passed static checks, 246 tests per variant, 17 Chrome workflows per default build, two per Renolit build and four production builds. See the [comparison checklist](owner-comparison.md), [manual verification](manual-verification.md), [backend contracts](backend-todos.md) and [deployment guide](deployment.md).
 
 ## Scope and confidence
 
@@ -46,9 +52,3 @@ $log = "grid-" + [guid]::NewGuid().ToString("N") + ".log"
 npm.cmd run bench:soak *> $log
 $env:SOAK_HOURS = $null
 ```
-
-## Review and merge
-
-The owner merged Phase 17. Both ancestry and file equality with 4f476d8 were verified on main. Review only phase18 → main. Confirm the Sensor guard, history isolation, panel layout and representative paired screens before owner merge. Revalidate any intervening main changes. Deployment remains a separate decision.
-
-**Next assignment** — qualify the accepted Phase 18 SHA on an isolated Docker host, add sanitized contract fixtures and run the owner and hardware checklist. Attach matched captures and a target Grid trace. Correct evidenced discrepancies only, revalidate and update this decision.

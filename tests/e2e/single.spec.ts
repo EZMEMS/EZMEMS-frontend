@@ -90,7 +90,7 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   await expect.poll(() => !!conn && !!live).toBe(true);
   conn!.send(
     JSON.stringify({
-      boardInfo: [{ BOARD_ID: board, SENSOR_ID: 1, SENSOR_CONNECTED: true, ts: Date.now() }],
+      boardInfo: [{ BOARD_ID: board, SENSOR_ID: 1, SENSOR_CONNECTED: true, ts: start + 33000 }],
     }),
   );
   const select = (id: string) => page.locator(".board").getByText(id, { exact: true }).click();

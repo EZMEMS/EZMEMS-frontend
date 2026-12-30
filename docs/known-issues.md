@@ -55,5 +55,5 @@ Original offline audit only. See [current measurements](performance/m30.md). Tel
 
 ## M13 follow-up
 
-- Reference defaults may disagree between TEMP and TMP, or between the saved tab mode and the initial global mode. See D24. Failed storage writes may leave partial persistence across keys. Changes remain in memory for the current session. No new error banner.
+- D24 and D26 resolve mode and temperature precedence. Failed storage writes may leave partial persistence across keys. Changes remain in memory for the current session. Phase 19 displays a warning when saving defaults fails.
 - Backup preferences do not schedule backups. The reference timer writes test text. D65 retains only preferences. Chrome picker validation used a synthetic handle only. Compare the modal, scroll area and dropdowns against approved runtime captures under Q10.
