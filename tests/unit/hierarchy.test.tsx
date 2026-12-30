@@ -177,7 +177,7 @@ it("measures hierarchy commits and builds during live traffic and changing recei
       }),
     );
   act(() => f.session().dispatch({ type: "tick" }));
-  expect(f.session().getTelemetry().updatedTS).toBeGreaterThan(0);
+  expect(f.session().getTelemetry().latestLiveTime).toBeGreaterThan(0);
   expect(f.renderCount).toHaveBeenCalledTimes(before);
   const now = Date.now();
   for (let i = 0; i < 20; i++)

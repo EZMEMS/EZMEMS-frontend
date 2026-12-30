@@ -33,7 +33,6 @@ function sameBoard(a: BoardInfo | undefined, b: BoardInfo) {
     keys.every((key) => Object.hasOwn(b.wire, key) && a.wire[key] === b.wire[key])
   );
 }
-type AlertListener = (alert: Wire) => void;
 type ConsumerAction = Exclude<Action, { type: "live" | "select" }>;
 export type SocketSession = ReturnType<typeof createSocketSession>;
 
@@ -101,7 +100,6 @@ export function createSocketSession(
     highlights.set(key, timer);
     notify();
   }
-  const alertListeners = new Set<AlertListener>();
   let recovering = false;
   let connections: Connections = {
     recovery: 0,
@@ -387,7 +385,6 @@ export function createSocketSession(
       } else if (record(wire.alert) && wire.alert.prop) {
         if (!notifications.accept(wire.alert)) return;
         highlight(wire.alert);
-        for (const listener of alertListeners) listener(wire.alert);
       }
     },
   });
@@ -468,12 +465,6 @@ export function createSocketSession(
     },
     notifications,
     hasAlert: (id: string, prop: string) => highlights.has(highlightKey(id, prop)),
-    onAlert(listener: AlertListener) {
-      alertListeners.add(listener);
-      return () => {
-        alertListeners.delete(listener);
-      };
-    },
     getConnections: (): Readonly<Connections> => connections,
     getBoards: () => boards,
     getTelemetry: () => telemetry.state,
@@ -507,7 +498,6 @@ export function createSocketSession(
       listeners.clear();
       metrics.clear();
       notifications.clear();
-      alertListeners.clear();
       for (const timer of highlights.values()) window.clearTimeout(timer);
       highlights.clear();
       members.clear();

@@ -113,7 +113,7 @@ it("runs the real app with StrictMode and two authenticated sockets across unmou
     });
     expect(connectionRender).toHaveBeenCalledTimes(before);
     expect(boards?.get("001")?.fresh).toBe(true);
-    await waitFor(() => expect(data?.updatedTS).toBe(base + 100));
+    await waitFor(() => expect(data?.latestLiveTime).toBe(base + 100));
     expect(owner!.read({ boardId: "001" }, "TEMP").raw[0]?.receivedAt).toBe(0);
     act(() => l.disconnect());
     expect(owner!.getConnections().sentBoardId).toBeNull();
