@@ -2,6 +2,16 @@ import { expect, test, vi, afterEach } from "vitest";
 import { generalSvc } from "../../src/svc/general";
 import { deleteLabel, saveLabel } from "../../src/svc/metadata";
 const ctx = { token: "fixture", signal: new AbortController().signal };
+test.each([{ ok: false }, { errors: ["failed"] }, null, [], "failed"])(
+  "halts the child sequence on an invalid reply %j",
+  async (data) => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ data }));
+    await expect(
+      saveLabel(ctx, label, { ...label, name: "Revised", subLabels: [] }),
+    ).rejects.toThrow();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  },
+);
 const label = {
   id: 5,
   name: "Batch",

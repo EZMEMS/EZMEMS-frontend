@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { failedResponse } from "./general";
 import type { Auth } from "../context/AuthContext";
 import { record, type Wire } from "../utils/telemetryRows";
 
@@ -115,7 +116,7 @@ export function createSocketChannel<C extends Channel>(options: Options<C>) {
       } catch {
         return;
       }
-      if (record(message) && !message.error) options.onMessage(message);
+      if (record(message) && !failedResponse(message)) options.onMessage(message);
     };
     ws.onerror = () => {
       if (id !== generation || errored) return;

@@ -130,7 +130,9 @@ export function createSocketSession(
       connections.live.phase === "open" &&
       row?.fresh === true &&
       epochMs(row.receivedAt) &&
-      Date.now() - row.receivedAt < offlineMs &&
+      navigator.onLine &&
+      !pollOverdue() &&
+      Math.abs(Date.now() - row.receivedAt) < offlineMs &&
       row.sensorConnected === true &&
       validSensor(row.wire.SENSOR_ID) !== undefined &&
       auth.isAuthenticated &&
@@ -225,6 +227,7 @@ export function createSocketSession(
       if (
         previous &&
         epochMs(previous.receivedAt) &&
+        previous.receivedAt < now + offlineMs &&
         epochMs(row.receivedAt) &&
         row.receivedAt < previous.receivedAt
       ) {
@@ -232,7 +235,8 @@ export function createSocketSession(
         rows.push(current ?? { ...previous, fresh: false });
         continue;
       }
-      if (epochMs(row.receivedAt)) lastKnown.set(row.boardId, row);
+      if (epochMs(row.receivedAt) && row.receivedAt < now + offlineMs)
+        lastKnown.set(row.boardId, row);
       if (
         connections.requestedBoard === row.boardId &&
         current?.wire.SENSOR_ID !== row.wire.SENSOR_ID
@@ -281,7 +285,7 @@ export function createSocketSession(
     const now = Date.now();
     let changed: Map<string, BoardInfo> | undefined;
     for (const [id, row] of boards) {
-      if (row.fresh && epochMs(row.receivedAt) && now - row.receivedAt >= offlineMs) {
+      if (row.fresh && epochMs(row.receivedAt) && Math.abs(now - row.receivedAt) >= offlineMs) {
         if (id === connections.requestedBoard) clearDetails();
         changed ??= new Map(boards);
         changed.set(id, { ...row, fresh: false });
@@ -292,10 +296,35 @@ export function createSocketSession(
     if (changed) notify();
   }
 
+  // A suspended browser can wake with both sockets still reporting OPEN.
+  // Rebind only after missing a whole freshness window and at least two polls.
+  let lastPoll: number | undefined;
+  function pollOverdue() {
+    return (
+      lastPoll !== undefined && Math.abs(Date.now() - lastPoll) >= Math.max(offlineMs, 2 * pollMs)
+    );
+  }
+  function recoverSuspension() {
+    if (!pollOverdue()) return false;
+    expire();
+    connectivity.stop();
+    if (connections.live.phase === "open") {
+      live.stop();
+      live.start(navigator.onLine);
+    }
+    connectivity.start(navigator.onLine);
+    return true;
+  }
   function restorePolling() {
     window.clearInterval(poll);
+    lastPoll = undefined;
     if (connections.connectivity.phase !== "open") return;
-    if (connectivity.send([])) poll = window.setInterval(() => connectivity.send([]), pollMs);
+    if (connectivity.send([])) {
+      lastPoll = Date.now();
+      poll = window.setInterval(() => {
+        if (!recoverSuspension() && connectivity.send([])) lastPoll = Date.now();
+      }, pollMs);
+    }
   }
   const connectivity = createSocketChannel({
     sessionUUID,
@@ -405,10 +434,12 @@ export function createSocketSession(
 
   function resume() {
     if (disposed) return;
-    expire();
+    if (!navigator.onLine) cancelCommands();
+    if (!recoverSuspension()) expire();
     dispatch({ type: "tick" });
     connectivity.resume(navigator.onLine);
     live.resume(navigator.onLine);
+    notify();
   }
   function visibility() {
     if (!document.hidden) resume();

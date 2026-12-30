@@ -180,6 +180,16 @@ it("rejects stale receipt at dispatch even before the expiry timer fires", async
   expect(await op.send(identify)).toBe("blocked");
   expect(fetch).not.toHaveBeenCalled();
 });
+it("stops priming on a conflicting acknowledgement without replaying the write", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ error: "failed", data: { success: true } }),
+  );
+  const done = vi.fn();
+  startPriming(op, 1, vi.fn(), done);
+  await tick(35000);
+  expect(done).toHaveBeenCalledWith("uncertain");
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
 it("blocks duplicate submission and reports timeout without retry", async () => {
   vi.mocked(fetch).mockImplementationOnce(
     (_, options) =>

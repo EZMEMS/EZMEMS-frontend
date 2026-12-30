@@ -1,4 +1,4 @@
-import { generalSvc, ApiError } from "./general";
+import { generalSvc, ApiError, failedResponse } from "./general";
 import { record } from "../utils/telemetryRows";
 
 export type Limit = "min" | "max";
@@ -56,7 +56,7 @@ export function definitions(data: unknown) {
   });
   return {
     merge(data: unknown) {
-      check(record(data));
+      check(record(data) && !failedResponse(data));
       const enabled = new Map(conditions(data.alerts).map((a) => [a.key, a.wire]));
       // Never silently drop a saved condition the definition set cannot represent.
       check([...enabled.keys()].every((k) => bases.some((b) => b.key === k)));
@@ -112,7 +112,9 @@ export async function saveAlerts(
     signal,
   );
   check(
-    result !== false &&
-      !(record(result) && (result.error || result.success === false || result.ok === false)),
+    result === true ||
+      (record(result) &&
+        !failedResponse(result) &&
+        (result.success === true || result.ok === true)),
   );
 }

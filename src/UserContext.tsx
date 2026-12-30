@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useReducer, type PropsWithChildren } from "react";
+import { createContext, useContext, useEffect, useState, type PropsWithChildren } from "react";
 import { useAuth, type Auth } from "./context/AuthContext";
 import { boardApi, type SensorTypes } from "./svc/boardApi";
 import { userMgmtSvc } from "./svc/userMgmt";
@@ -8,74 +8,71 @@ interface UserState {
   sessionUUID: string | null;
   sensorTypes: SensorTypes | null;
   errors: Partial<Record<"session" | "sensorTypes", ApiError>>;
+  retryFailed?: () => void;
 }
 const initialState: UserState = { sessionUUID: null, sensorTypes: null, errors: {} };
-
-type Action =
-  | { type: "reset"; adapter: Auth }
-  | { type: "setSessionUUID"; payload: string }
-  | { type: "updateSensorTypes"; payload: SensorTypes }
-  | { type: "failed"; resource: "session" | "sensorTypes"; error: ApiError };
-
-interface Bootstrap {
-  user: UserState;
-  adapter: Auth | null;
-}
-function reducer(state: Bootstrap, action: Action): Bootstrap {
-  switch (action.type) {
-    case "reset":
-      return { user: initialState, adapter: action.adapter };
-    case "setSessionUUID":
-      return { ...state, user: { ...state.user, sessionUUID: action.payload } };
-    case "updateSensorTypes":
-      return { ...state, user: { ...state.user, sensorTypes: action.payload } };
-    case "failed":
-      return {
-        ...state,
-        user: { ...state.user, errors: { ...state.user.errors, [action.resource]: action.error } },
-      };
-  }
-}
 
 export const UserContext = createContext<UserState>(initialState);
 export const useUser = () => useContext(UserContext);
 
-export function UserContextProvider({ children }: PropsWithChildren) {
+// Independent attempts keep a working session alive if only the type lookup failed.
+function useStartup<T>(load: (signal: AbortSignal) => Promise<T>) {
   const auth = useAuth();
-  const [state, dispatch] = useReducer(reducer, { user: initialState, adapter: null });
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ auth: Auth; value?: T; error?: ApiError }>();
   useEffect(() => {
-    dispatch({ type: "reset", adapter: auth });
+    setResult(undefined);
     if (!auth.isAuthenticated) return;
     const controller = new AbortController();
     const { signal } = controller;
-    function failed(resource: "session" | "sensorTypes", error: unknown) {
-      if (!signal.aborted)
-        dispatch({
-          type: "failed",
-          resource,
-          error: error instanceof ApiError ? error : new ApiError("network"),
-        });
-    }
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setResult({ auth, error: new ApiError("network") });
+    }, 15000);
     // Avoid opening an extra session during StrictMode's initial effect replay.
-    queueMicrotask(() => {
+    queueMicrotask(async () => {
       if (signal.aborted) return;
-      void userMgmtSvc.getNewSessionUUID(signal).then(
-        (payload) => {
-          if (!signal.aborted) dispatch({ type: "setSessionUUID", payload });
-        },
-        (error) => failed("session", error),
-      );
-      // The reference omits the token argument on this first lookup.
-      void boardApi.getSensorTypes(undefined, signal).then(
-        (payload) => {
-          if (!signal.aborted) dispatch({ type: "updateSensorTypes", payload });
-        },
-        (error) => failed("sensorTypes", error),
-      );
+      try {
+        const value = await load(signal);
+        if (!signal.aborted) setResult({ auth, value });
+      } catch (error) {
+        if (!signal.aborted)
+          setResult({ auth, error: error instanceof ApiError ? error : new ApiError("network") });
+      } finally {
+        window.clearTimeout(timeout);
+      }
     });
-    return () => controller.abort();
-  }, [auth, auth.isAuthenticated]);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [auth, auth.isAuthenticated, attempt, load]);
   // Never pair an old session with a replacement authentication adapter.
-  const current = state.adapter === auth && auth.isAuthenticated ? state.user : initialState;
-  return <UserContext.Provider value={current}>{children}</UserContext.Provider>;
+  const current = result?.auth === auth && auth.isAuthenticated ? result : undefined;
+  return {
+    ...current,
+    retry: () => {
+      if (current?.error) setAttempt(attempt + 1);
+    },
+  };
+}
+
+const loadTypes = (signal: AbortSignal) => boardApi.getSensorTypes(undefined, signal);
+
+export function UserContextProvider({ children }: PropsWithChildren) {
+  const session = useStartup(userMgmtSvc.getNewSessionUUID);
+  const types = useStartup(loadTypes);
+  const errors: UserState["errors"] = {};
+  if (session.error) errors.session = session.error;
+  if (types.error) errors.sensorTypes = types.error;
+  const user = {
+    sessionUUID: session.value ?? null,
+    sensorTypes: types.value ?? null,
+    errors,
+    retryFailed() {
+      session.retry();
+      types.retry();
+    },
+  };
+  return <UserContext.Provider value={user}>{children}</UserContext.Provider>;
 }

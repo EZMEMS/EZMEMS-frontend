@@ -1,6 +1,6 @@
 import { boardApi, type Station } from "./boardApi";
 import { placeApi, type PlaceId } from "./placeApi";
-import { generalSvc } from "./general";
+import { failedResponse, generalSvc } from "./general";
 import { buildTree, type PlaceNode } from "../utils/hierarchy";
 import { record } from "../utils/telemetryRows";
 
@@ -88,10 +88,7 @@ export async function changeDirectory(
   ) {
     signal.throwIfAborted();
     const result = await generalSvc.postSvc(args, token, `/api/admin/${operation}`, signal);
-    requireMatch(
-      result !== false &&
-        !(record(result) && (result.error || result.success === false || result.ok === false)),
-    );
+    requireMatch(result === true || (record(result) && !failedResponse(result)));
   }
   async function assign(s: Station, assetId: PlaceId | null) {
     await write("assignBoardToAsset", { boardId: s.id, assetId });

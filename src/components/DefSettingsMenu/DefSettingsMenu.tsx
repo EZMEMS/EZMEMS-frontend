@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSettingsStore } from "../../context/SettingsContext";
 import { backupDirectory, pickDirectory } from "../../svc/autoBackupDB";
@@ -191,11 +191,14 @@ export function DefSettingsMenu({ close }: { close: () => void }) {
   const [draft, update] = useState(store.getDefaults);
   const [existing, setExisting] = useState<FileSystemDirectoryHandle>();
   const [chosen, choose] = useState<FileSystemDirectoryHandle>();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const active = useRef(false);
   useEffect(() => {
-    let active = true;
+    active.current = true;
     void backupDirectory().then(
       (dir) => {
-        if (active && dir?.kind === "directory") setExisting(dir);
+        if (active.current && dir?.kind === "directory") setExisting(dir);
       },
       () => {},
     );
@@ -204,14 +207,27 @@ export function DefSettingsMenu({ close }: { close: () => void }) {
     };
     window.addEventListener("keydown", escape);
     return () => {
-      active = false;
+      active.current = false;
       window.removeEventListener("keydown", escape);
     };
   }, [close]);
   async function save() {
-    store.save(draft);
-    if (chosen) await backupDirectory(chosen).catch(() => {});
-    close();
+    if (saving) return;
+    setSaving(true);
+    const persisted = store.save(draft);
+    const savedDirectory =
+      !chosen ||
+      (await backupDirectory(chosen).then(
+        () => true,
+        () => false,
+      ));
+    if (!active.current) return;
+    setSaving(false);
+    if (persisted && savedDirectory) close();
+    else
+      setError(
+        "Settings applied for this session. Some preferences could not be saved. Check browser storage.",
+      );
   }
   return createPortal(
     <div
@@ -278,10 +294,11 @@ export function DefSettingsMenu({ close }: { close: () => void }) {
           </div>
         </div>
         <div className="actions">
+          {error && <span role="alert">{error}</span>}
           <button type="button" className="cancel" onClick={close}>
             Cancel
           </button>
-          <button type="submit" className="submit">
+          <button type="submit" className="submit" disabled={saving}>
             Set as default
           </button>
         </div>

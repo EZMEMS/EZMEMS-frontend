@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 19 • reliability checkpoint • phase19
+
+Branch from 583dced, identical to merged main 3a7c8d2. M05–06, M11, M13, M22–26 and M29 follow-up. Added explicit retry for failed startup resources with a 15 s timeout, rejection of conflicting envelopes, storage failure feedback and recovery after missed polls. A receipt a full offline interval ahead of the PC cannot authorize commands. Reopen apparently open channels after a polling gap of at least the offline interval and two poll periods, preserving explicit denial. No renewal or write retries. Typecheck and 90 focused tests passed before the wake changes, then 74 recovery, state and command tests passed. Offline clean install of 208 packages succeeded. Next verify final builds, performance and handover. No live or hardware checks.
+
 ## Phase 18 • final checkpoint and pause • phase18
 
 Review of merged main 55d1e42 completed. [Engineering evidence](phase18-review.md), [owner comparison](owner-comparison.md), [release gates](release-readiness.md) and [117 local captures](../review/phase18/run-1798611458854/index.html). Full npm check, 246/246 tests per variant, 17/17 default Chrome workflows per variant and 2/2 per Renolit build. All four builds and asset checks passed. ABS six periods, dense List, four retention windows, 3D, short Grid, CSS and observer controls passed. Initial lazy gallery verification stalled, stopped its process and checked all 117 image loads eagerly in Chrome. The sustained Grid finding is still open. Offline npm metadata was insufficient for registry currency. No release, multihour soak, original execution, live backend or hardware. Next owner comparison on port 9203 and phase18 PR review. Keep external qualification separate.

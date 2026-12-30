@@ -1,4 +1,5 @@
-import { generalSvc, ApiError } from "./general";
+import { generalSvc, ApiError, failedResponse } from "./general";
+import { record } from "../utils/telemetryRows";
 
 export type Id = string | number;
 export interface Child {
@@ -38,11 +39,10 @@ export async function post(
 ) {
   signal.throwIfAborted();
   const data = await generalSvc.postSvc(body, token, path, signal);
+  signal.throwIfAborted();
   if (
-    data === false ||
-    (data &&
-      typeof data === "object" &&
-      (("error" in data && data.error) || ("success" in data && data.success === false)))
+    failedResponse(data) ||
+    (path === "/api/markers/getMarkers" ? !Array.isArray(data) : data !== true && !record(data))
   )
     throw new ApiError("invalid-response");
   return data;

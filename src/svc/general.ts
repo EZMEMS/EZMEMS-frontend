@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { record } from "../utils/telemetryRows";
 
 export class ApiError extends Error {
   constructor(
@@ -11,6 +12,18 @@ export class ApiError extends Error {
 }
 
 type Path = `/api/${string}`;
+
+export function failedResponse(value: unknown) {
+  return (
+    record(value) &&
+    !!(
+      value.error ||
+      value.success === false ||
+      value.ok === false ||
+      (Array.isArray(value.errors) ? value.errors.length : value.errors)
+    )
+  );
+}
 
 async function request(
   method: "GET" | "POST",
@@ -27,7 +40,12 @@ async function request(
     if (signal?.aborted) throw error;
     throw new ApiError("invalid-response", response.status);
   }
-  if (result && typeof result === "object" && "data" in result) return result.data;
+  // An explicit failure on the envelope takes precedence over an apparent payload.
+  if (record(result) && "data" in result) {
+    if (failedResponse(result) || (method === "GET" && failedResponse(result.data)))
+      throw new ApiError("invalid-response", response.status);
+    return result.data;
+  }
   if (method === "POST") return result;
   throw new ApiError("invalid-response", response.status);
 }
@@ -44,7 +62,12 @@ export async function fetchResponse(
   const options: RequestInit = { method, headers, signal: signal ?? null };
   if (
     method === "GET" &&
-    (path.startsWith(config.api.history + "?") || path === "/api/admin/getMyBoards")
+    (path.startsWith(config.api.history + "?") ||
+      path === "/api/admin/getMyBoards" ||
+      path === "/api/admin/getNewSessionUUID" ||
+      path === "/api/admin/getSensorTypes" ||
+      path === "/api/labels/getLabels" ||
+      path === "/api/recordings/getRecordings")
   )
     options.cache = "no-store";
   if (jsonHeader) headers.set("Content-Type", "application/json");

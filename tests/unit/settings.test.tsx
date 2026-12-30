@@ -236,6 +236,25 @@ it("keeps unit consumers isolated from period changes", () => {
   act(() => store.selectUnit("PRS", "PSI"));
   expect(renders).toHaveBeenCalledTimes(2);
 });
+it("reports partial persistence and allows saving again when storage recovers", async () => {
+  const store = createSettings();
+  const close = vi.fn();
+  render(
+    <SettingsContext.Provider value={store}>
+      <DefSettingsMenu close={close} />
+    </SettingsContext.Provider>,
+  );
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+    throw new DOMException("Quota exceeded");
+  });
+  const submit = screen.getByRole("button", { name: "Set as default" });
+  fireEvent.click(submit);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(close).not.toHaveBeenCalled();
+  expect(write.mock.calls.length).toBeGreaterThan(1);
+  fireEvent.click(submit);
+  expect(close).toHaveBeenCalledOnce();
+});
 it("discards a draft on close including a mocked directory selection", async () => {
   const store = createSettings();
   const close = vi.fn();

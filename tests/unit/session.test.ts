@@ -265,6 +265,55 @@ it("handles sleep and offline recovery without replacing open sockets or restart
   expect(sockets).toHaveLength(4);
   expect(vi.getTimerCount()).toBe(0);
 });
+it.each([3600000, -3600000])(
+  "rebinds once after a %i ms clock jump and revokes pending writes",
+  async (delta) => {
+    const { c, l, connectivity, live } = await setup();
+    const id = board.boardId;
+    session.setMembers([id]);
+    session.selectBoard(id);
+    c.open();
+    l.open();
+    const report = { BOARD_ID: id, SENSOR_CONNECTED: true, SENSOR_ID: 8, ts: Date.now() };
+    c.receive({ boardInfo: [report] });
+    const write = vi.fn();
+    expect(session.scheduleCommand(id, 500, write)).toBe(true);
+    vi.setSystemTime(Date.now() + delta);
+    expect(session.canCommand(id)).toBe(false);
+    window.dispatchEvent(new Event("pageshow"));
+    window.dispatchEvent(new Event("pageshow"));
+    await tick();
+    expect(c.handlers + l.handlers).toBe(0);
+    expect(connectivity).toHaveLength(2);
+    expect(live).toHaveLength(2);
+    connectivity[1]!.open();
+    live[1]!.open();
+    expect(session.getConnections().recovery).toBe(1);
+    expect(live[1]!.sent).toEqual([JSON.stringify(board)]);
+    connectivity[1]!.receive({ boardInfo: [report] });
+    expect(session.canCommand(id)).toBe(false);
+    connectivity[1]!.receive({ boardInfo: [{ ...report, ts: Date.now() }] });
+    expect(session.canCommand(id)).toBe(true);
+    await tick(10000);
+    expect(connectivity[1]!.sent).toEqual(["[]", "[]"]);
+    expect(write).not.toHaveBeenCalled();
+    session.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  },
+);
+
+it("expires a suspended poll even without a visibility event and respects live denial", async () => {
+  const { c, l, connectivity, live } = await setup();
+  c.open();
+  l.disconnect(4403);
+  vi.setSystemTime(Date.now() + 86400000);
+  await tick(10000);
+  expect(c.handlers).toBe(0);
+  expect(connectivity).toHaveLength(2);
+  expect(live).toHaveLength(1);
+  expect(session.getConnections().live.phase).toBe("denied");
+});
+
 it("survives 250 dual-channel disconnect cycles without accumulating resources or replaying commands", async () => {
   const { connectivity, live, sockets } = await setup();
   session.selectBoard("0001");
