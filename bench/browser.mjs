@@ -9,6 +9,7 @@ const spectrum = process.argv[2] === "spectrum";
 const profile = process.argv[2] === "profile";
 const soak = process.argv[2] === "soak";
 const charts = process.argv[2] === "charts" || (soak && process.argv[3] === "charts");
+const steadyGrid = soak && !charts;
 const hours = Number(process.env.SOAK_HOURS ?? 4);
 if (!Number.isFinite(hours) || hours <= 0) throw Error("Invalid SOAK_HOURS");
 const browser = await chromium.launch({ channel: "chrome" });
@@ -40,7 +41,10 @@ try {
   await page.routeWebSocket("**/*", (s) => {
     if (s.url().includes("/connectivity/")) {
       conn = s;
-      s.onMessage(() => polls++);
+      s.onMessage(() => {
+        polls++;
+        if (steadyGrid) connect();
+      });
     } else if (s.url().includes("/live/")) {
       live = s;
       opens++;
@@ -121,15 +125,17 @@ try {
     new PerformanceObserver((list) =>
       b.long.push(...list.getEntries().map((e) => e.duration)),
     ).observe({ entryTypes: ["longtask"] });
-    let last;
+    b.hidden = 0;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) b.hidden++;
+    });
     function tick(t) {
-      if (last) b.frames.push(t - last);
-      last = t;
+      if (b.last !== undefined) b.frames.push(t - b.last);
+      b.last = t;
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
   });
-  await page.goto("http://127.0.0.1:49202/#/telemetry");
   const connect = () =>
     conn.send(
       JSON.stringify({
@@ -141,6 +147,7 @@ try {
         })),
       }),
     );
+  await page.goto("http://127.0.0.1:49202/#/telemetry");
   const select = (id) => page.locator(".board").getByText(id, { exact: true }).click();
   const button = (name) => page.getByRole("button", { name, exact: true }).click();
   const combo = (name, value) =>
@@ -158,6 +165,8 @@ try {
       ].map((p) => p.getAttribute("d"));
       const result = {
         frames: b.frames,
+        hidden: document.hidden,
+        hiddenTransitions: b.hidden,
         react: b.react,
         paths: b.paths,
         commits: b.commits,
@@ -165,34 +174,56 @@ try {
         points: paths.map((d) => d.match(/[MCL]/g)?.length ?? 0),
         bars: document.querySelectorAll(".tile-plot rect,.single-geometry rect").length,
       };
-      Object.assign(b, { frames: [], paths: 0, commits: 0, long: [], react: [] });
+      Object.assign(b, {
+        last: undefined,
+        hidden: 0,
+        frames: [],
+        paths: 0,
+        commits: 0,
+        long: [],
+        react: [],
+      });
       return result;
     });
+  // Keep one acquisition clock across reporting blocks. Resetting the epoch
+  // after CDP sampling introduced a synthetic gap every 30 seconds.
+  let origin, wall;
   async function run(view, hz, seconds, burst = false) {
     sequence = Math.ceil((sequence * hz) / rate);
     rate = hz;
-    connect();
-    await wait(350);
-    await sample();
+    if (!steadyGrid || origin === undefined) {
+      connect();
+      await wait(350);
+      await sample();
+    }
     const a = await metrics(),
       start = performance.now();
-    const pcStart = Date.now();
+    origin ??= start;
+    wall ??= Date.now();
+    const offset = steadyGrid ? (1000 * sequence) / hz : 0;
+    const blockStart = steadyGrid ? origin + offset : start;
+    const pcStart = steadyGrid ? wall + offset : Date.now();
+    let maxLagMs = 0;
     for (let i = 0; i < hz * seconds; i++) {
-      const due = start + ((burst ? Math.floor(i / 16) * 16 : i) * 1000) / hz;
+      const due = blockStart + ((burst ? Math.floor(i / 16) * 16 : i) * 1000) / hz;
       const remaining = due - performance.now();
       if (remaining > 0) await wait(remaining);
+      maxLagMs = Math.max(maxLagMs, performance.now() - due);
       const message = frame(sequence++, hz);
       message.UT64 = pcStart - 100 + Math.floor((i * 1000) / hz);
       message.ts = message.UT64 + 8;
       live.send(JSON.stringify(message));
     }
-    await wait(Math.max(0, start + seconds * 1000 - performance.now()) + 100);
+    await wait(
+      Math.max(0, blockStart + seconds * 1000 - performance.now()) + (steadyGrid ? 0 : 100),
+    );
     const z = await metrics(),
       b = await sample();
     console.log(
       view,
       JSON.stringify({
         sent: seconds * hz,
+        maxLagMs: Math.round(maxLagMs),
         ms: Math.round(performance.now() - start),
         cpuMs: ["TaskDuration", "ScriptDuration", "LayoutDuration", "RecalcStyleDuration"].map(
           (k) => Math.round(1000 * (z[k] - a[k])),
@@ -227,7 +258,7 @@ try {
     await button("Grid view");
     await temp.locator(".measure").waitFor();
     const { isolate } = await import("./isolate.mjs");
-    await page.screenshot({ path: "review/grid-" + Date.now() + "/benchmark.png" });
+    await page.screenshot({ path: "review/phase18/grid-" + Date.now() + "/benchmark.png" });
     await isolate(page, cdp, metrics);
   } else if (profile) {
     await run("full", 32, 6);
@@ -371,7 +402,10 @@ try {
     }
   } else if (soak) {
     const stop = Date.now() + hours * 3600000;
-    while (Date.now() < stop) await run("soak", 64, 30);
+    while (Date.now() < stop) {
+      await run("soak", 64, 30);
+      if (errors) throw Error("Unexpected Grid traffic or application error");
+    }
   } else {
     await run("full", 32, 6);
     await run("burst", 64, 6, true);
