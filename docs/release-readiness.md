@@ -1,4 +1,6 @@
-# EZMEMS release readiness • Phase 17
+# EZMEMS release readiness • Phase 18
+
+Phase 17 merged through PR 11 at 55d1e42. The [engineering review](phase18-review.md) covers the current branch. Start with the [owner comparison](owner-comparison.md) on port 9203. Phase 18 passed strict TypeScript, ESLint, formatting, 246 tests per variant, 17 Chrome workflows per default build, two per Renolit build, four production builds and asset checks. [Local gallery of 117 final captures](../review/phase18/run-1798611458854/index.html) with logs alongside. No full original comparison, Windows scaling, real service, Docker or physical acceptance in this phase.
 
 **Hold production release.** The development branches are cumulative. Automated evidence uses synthetic data, intercepted Chrome traffic and a loopback fixture. No live backend, database, hardware or deployment activity.
 
@@ -47,6 +49,6 @@ $env:SOAK_HOURS = $null
 
 ## Review and merge
 
-At branch creation origin/main was c37860b (Phase 12). Phase 14 was created there and fast-forwarded to verified phase13 0401dcc before M29. Inspect current ancestry and any squash equivalents first. Review phase13 through phase17 in order. If main still lacks Phase 13, prefer one reviewed cumulative phase17 → main PR including 13–17. Otherwise integrate only missing changes on a review branch. Preserve ancestry if merging incrementally. Validate the resulting tree again and require separate deployment approval. No merge or release was performed.
+The owner merged Phase 17. Both ancestry and file equality with 4f476d8 were verified on main. Review only phase18 → main. Confirm the Sensor guard, history isolation, panel layout and representative paired screens before owner merge. Revalidate any intervening main changes. Deployment remains a separate decision.
 
-**Next assignment** — qualify the Phase 17 SHA on an isolated Docker host, add sanitized contract fixtures and run the owner and hardware checklist. Attach matched captures and a target Grid trace. Correct evidenced discrepancies only, revalidate and update this decision.
+**Next assignment** — qualify the accepted Phase 18 SHA on an isolated Docker host, add sanitized contract fixtures and run the owner and hardware checklist. Attach matched captures and a target Grid trace. Correct evidenced discrepancies only, revalidate and update this decision.

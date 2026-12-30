@@ -162,7 +162,7 @@ export function TelemetryLayout() {
           <header className="telemetry-header">
             {selected ? (
               <>
-                <h2>Docking station {selected}</h2>
+                <h2 title={selected}>Docking station {selected}</h2>
                 <p
                   className={status === "CONNECTED" ? "success" : ""}
                   title={connected ? label : "Connectivity socket unavailable"}

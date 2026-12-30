@@ -146,18 +146,43 @@ it("merges partial boardInfo, ages receipt through disconnection and preserves h
   });
   expect(entry()).toMatchObject({ sensorConnected: false, fresh: true });
 });
+it("does not let a rejected clock jump pin offset readouts or General sensor time", async () => {
+  const { c, l } = await setup();
+  session.selectBoard("0001");
+  c.open();
+  l.open();
+  c.receive({ boardInfo: [{ BOARD_ID: "0001", SENSOR_ID: 9, SENSOR_CONNECTED: true, ts: 5000 }] });
+  const wire = { BOARD_ID: "0001", SENSOR_ID: 9, propNames: ["TEMP", "PH"], PH: 7, ts: 4999 };
+  l.receive({ ...wire, UT64: 4500, TEMP: 1 });
+  l.receive({ ...wire, UT64: 50000, TEMP: 100 });
+  expect(session.sensorTime("0001")).toBe(4500);
+  expect(session.latestSample("0001", "TEMP")?.wire.TEMP).toBe(1);
+  l.receive({ ...wire, UT64: 4800, TEMP: 0 });
+  expect(session.latestSample("0001", "TEMP")).toMatchObject({
+    deviceTime: 4800,
+    receivedAt: 4999,
+    wire: { TEMP: 0 },
+  });
+  expect(session.latestSample("0001", "PH")?.deviceTime).toBe(4800);
+  expect(session.diagnostics().future).toBe(1);
+});
 it("processes rapid multi-property frames without metadata routing, bogus frames or receipt ordering", async () => {
   const { l } = await setup();
   session.selectBoard("0001");
   l.open();
-  const notify = vi.fn(),
-    alert = vi.fn();
+  const notify = vi.fn();
   session.subscribe(notify);
-  const off = session.onAlert(alert);
   const wire = {
     BOARD_ID: "0001",
     propNames: ["TEMP", "PH", "ACC"],
-    alert: { prop: "PH" },
+    alert: {
+      BOARD_ID: "0001",
+      prop: "PH",
+      valueType: "max",
+      when: 1,
+      value: 6,
+      payload: { PH: 7 },
+    },
     TEMP: 0,
     PH: 7,
     ACC_X: 3,
@@ -175,7 +200,8 @@ it("processes rapid multi-property frames without metadata routing, bogus frames
     l.receive(frame);
   expect(notify).not.toHaveBeenCalled();
   for (let i = 0; i < 1010; i++) l.receive({ ...wire, PSID: i, UT64: i, ts: 2000 - i });
-  expect(alert).not.toHaveBeenCalled();
+  expect(session.notifications.get()).toHaveLength(0);
+  expect(session.hasAlert("0001", "PH")).toBe(false);
   expect(notify).not.toHaveBeenCalled();
   await tick(100);
   expect(notify).toHaveBeenCalledTimes(1);
@@ -186,9 +212,9 @@ it("processes rapid multi-property frames without metadata routing, bogus frames
     expect(stream.display[0]?.point.timestamp).toBe(0);
   }
   l.receive({ alert: wire.alert });
-  off();
   l.receive({ alert: wire.alert });
-  expect(alert).toHaveBeenCalledTimes(1);
+  expect(session.notifications.get()).toMatchObject([{ board: "0001", prop: "PH", reading: 7 }]);
+  expect(session.hasAlert("0001", "PH")).toBe(true);
 });
 it("retains completed data and outstanding history across reconnect and releases the final acquisition batch", async () => {
   const { l, live } = await setup();

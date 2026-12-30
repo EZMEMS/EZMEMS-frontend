@@ -9,6 +9,7 @@ import { metricUnit, paramByProperty, type Units } from "./registry";
 import type { Property } from "./telemetryProperties";
 import {
   historyStreams,
+  futureDeviceTime,
   liveSamples,
   record,
   timed,
@@ -23,8 +24,8 @@ interface State {
   periodMs: number;
   units: Units;
   opticalClock?: number | undefined;
-  updatedTS: number | null;
-  latestHistoryTS: number | null;
+  latestLiveTime: number | null;
+  latestHistoryTime: number | null;
   window: { from: number; to: number } | null;
 }
 export type Action =
@@ -125,14 +126,14 @@ export function createTelemetryStore(options: {
     mode: "live",
     periodMs: validatePeriod(options.periodMs),
     units: {},
-    updatedTS: null,
-    latestHistoryTS: null,
+    latestLiveTime: null,
+    latestHistoryTime: null,
     window: null,
   };
 
   function bounds(now: number) {
     return state.mode === "live" && state.selection
-      ? liveWindow(liveTimeline, now, latest ?? state.latestHistoryTS, state.periodMs)
+      ? liveWindow(liveTimeline, now, latest ?? state.latestHistoryTime, state.periodMs)
       : null;
   }
   function reset() {
@@ -145,8 +146,8 @@ export function createTelemetryStore(options: {
       ...state,
       generation: state.generation + 1,
       opticalClock: undefined,
-      updatedTS: null,
-      latestHistoryTS: null,
+      latestLiveTime: null,
+      latestHistoryTime: null,
       window: null,
     };
     state.window = bounds(lastClock);
@@ -177,7 +178,7 @@ export function createTelemetryStore(options: {
     const now = clock();
     // A synchronized device can lead the *display*. Reject implausible forward
     // jumps before they can evict a freeze window. Never infer a reset from lag.
-    if (time > now + state.periodMs || time > 8640000000000000) {
+    if (futureDeviceTime(time, now, state.periodMs)) {
       issues.future++;
       return;
     }
@@ -220,7 +221,7 @@ export function createTelemetryStore(options: {
     if (rewind) issues.pcRegressions++;
     lastClock = now;
     let changed =
-      rebuild || rewind || window?.to !== state.window?.to || latest !== state.updatedTS;
+      rebuild || rewind || window?.to !== state.window?.to || latest !== state.latestLiveTime;
     let optical = false;
     for (const s of streams.values()) {
       const rule = options.preferences.rules[s.property];
@@ -254,12 +255,12 @@ export function createTelemetryStore(options: {
     }
     const opticalClock = optical ? to : undefined;
     if (changed || state.opticalClock !== opticalClock)
-      state = { ...state, window, updatedTS: latest, opticalClock };
+      state = { ...state, window, latestLiveTime: latest, opticalClock };
   }
 
   function merge(results: Streams) {
     if (state.mode === "static") streams.clear();
-    let high = state.mode === "static" ? null : state.latestHistoryTS;
+    let high = state.mode === "static" ? null : state.latestHistoryTime;
     const ceiling = state.mode === "live" ? clock() + state.periodMs : Infinity;
     // Replace each reduction as a unit. Interleaving two limits or ranges could
     // present multiple aggregates over the same measurements.
@@ -275,7 +276,7 @@ export function createTelemetryStore(options: {
         s.historyChannels = new Map();
       s.points = undefined;
     }
-    state = { ...state, latestHistoryTS: high };
+    state = { ...state, latestHistoryTime: high };
     publish();
   }
 

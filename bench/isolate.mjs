@@ -11,18 +11,20 @@ export async function isolate(page, cdp, metrics) {
   const bars = await page.locator('[data-param="TEMP"] .tile-plot rect').count();
   const events = [];
   cdp.on("Tracing.dataCollected", ({ value }) => events.push(...value));
-  for (const mode of ["full", "hidden", "33 bars", "no TEMP", "no SVG", "full"]) {
+  for (const mode of ["full", "flat", "hidden", "33 bars", "no TEMP", "no SVG", "full"]) {
     if (mode === "33 bars" && bars <= 33) continue;
     const css =
-      mode === "hidden"
-        ? '[data-param="TEMP"] .tile-plot svg{visibility:hidden}'
-        : mode === "33 bars"
-          ? '[data-param="TEMP"] rect:nth-of-type(n+34){display:none}'
-          : mode === "no TEMP"
-            ? '[data-param="TEMP"] .tile-plot svg{display:none}'
-            : mode === "no SVG"
-              ? ".tile-plot svg{display:none}"
-              : "";
+      mode === "flat"
+        ? ".grid-view * {filter:none!important;box-shadow:none!important;background-image:none!important} .tile-plot [fill^='url']{fill:#ddd!important}"
+        : mode === "hidden"
+          ? '[data-param="TEMP"] .tile-plot svg{visibility:hidden}'
+          : mode === "33 bars"
+            ? '[data-param="TEMP"] rect:nth-of-type(n+34){display:none}'
+            : mode === "no TEMP"
+              ? '[data-param="TEMP"] .tile-plot svg{display:none}'
+              : mode === "no SVG"
+                ? ".tile-plot svg{display:none}"
+                : "";
     const node = await page.addStyleTag({ content: css || "/* full */" });
     await wait(150);
     events.length = 0;

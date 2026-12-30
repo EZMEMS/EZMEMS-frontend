@@ -1,3 +1,4 @@
+import { validSensor } from "./connectivity";
 import type { Place } from "../svc/placeApi";
 import type { Station } from "../svc/boardApi";
 import type { BoardInfo } from "../svc/socketSession";
@@ -62,9 +63,7 @@ export function statusOf(info: BoardInfo | undefined): Status | undefined {
   return info.sensorConnected ? "CONNECTED" : "OUTSERTED";
 }
 export function sensorName(id: unknown) {
-  return typeof id === "number" && id > 0 && id !== 0xffffffff
-    ? id.toString(16).toUpperCase().padStart(8, "0")
-    : "No sensor found";
+  return validSensor(id)?.toString(16).toUpperCase().padStart(8, "0") ?? "No sensor found";
 }
 export function indicators(
   root: PlaceNode,

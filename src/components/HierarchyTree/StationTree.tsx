@@ -68,7 +68,9 @@ const StationItem = memo(function StationItem({
                 <TreeIcon name="station" />
               </div>
               <div className="title-container">
-                <h5 className="node-title">{id}</h5>
+                <h5 className="node-title" title={id}>
+                  {id}
+                </h5>
               </div>
             </div>
             <div className="sensor-details">

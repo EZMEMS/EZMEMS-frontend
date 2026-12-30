@@ -414,11 +414,16 @@
       aspect-ratio: 1;
     }
 
+    .node-card,
+    .title-wrapper,
     .title-container {
-      height: fit-content;
+      min-width: 0;
     }
 
     .node-title {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
       font-weight: 400;
       font-size: min(1.6rem, 1.481481vh);
       line-height: min(2.4rem, 2.222222vh);

@@ -10,6 +10,8 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   let connectivity: WebSocketRoute | undefined;
   let empty = false;
   let large = false;
+  const longBoard = "Station-" + "1234567890".repeat(9);
+  const longPlace = "ProductionLine".repeat(8);
   let loads = 0;
   page.on("pageerror", () => unexpected.push("page error"));
   await page.routeWebSocket("**/*", (socket) => {
@@ -48,7 +50,7 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
             ? [{ id: "x", name: "Empty plant", parentPlaceId: null }]
             : [
                 { id: 1, name: "Plant 1", parentPlaceId: null },
-                { id: 2, name: "Line A", parentPlaceId: 1 },
+                { id: 2, name: large ? longPlace : "Line A", parentPlaceId: 1 },
                 { id: 3, name: "Line B", parentPlaceId: 1 },
               ],
         });
@@ -56,7 +58,10 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
       if (path === "/api/admin/getMyBoards" && req.method() === "GET")
         return respond({
           boards: large
-            ? Array.from({ length: 250 }, (_, i) => ({ id: "SN" + i, parentId: 2 }))
+            ? Array.from({ length: 250 }, (_, i) => ({
+                id: i === 248 ? longBoard : "SN" + i,
+                parentId: 2,
+              }))
             : empty
               ? []
               : [
@@ -140,6 +145,15 @@ test("hierarchy, filters, offline selection and live recovery", async ({ page, b
   await page.getByText("SN249", { exact: true }).click();
   expect(await page.locator(".tree-wrapper").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expect(page.locator(".active.node")).toContainText("SN249");
+  await page.setViewportSize({ width: 1024, height: 576 });
+  await page.locator(".board").getByText(longBoard, { exact: true }).click();
+  await expect(page.locator(".telemetry-header h2")).toContainText(longBoard);
+  await capture("long-station-panel");
+  await expect(page.getByTitle(longPlace)).toHaveCount(1);
+  await expect(page.locator(".telemetry-header nav button").last()).toBeInViewport({ ratio: 0.95 });
+  expect(
+    await page.locator(".tree-wrapper").evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(2);
   expect(new Set(polls)).toEqual(new Set(["[]"]));
   expect(requests).not.toContain("/api/admin/getAllAccounts");
   expect(unexpected).toEqual([]);

@@ -271,7 +271,7 @@ it("replays storage changes, avoids cross-board resurrection and disposes listen
     });
     dispatch({ type: "flush" });
     expect(store.readPoints("001", "TEMP")).toEqual([]);
-    expect(store.state.latestHistoryTS).toBeNull();
+    expect(store.state.latestHistoryTime).toBeNull();
   } finally {
     preferences.dispose();
   }

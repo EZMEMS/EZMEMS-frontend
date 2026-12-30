@@ -4,6 +4,7 @@ import { StationAction } from "./Commands";
 import { lazy, memo, Suspense, useRef, useState, useSyncExternalStore } from "react";
 import type { BoardInfo } from "../../svc/socketSession";
 import { useUser } from "../../UserContext";
+import { validSensor } from "../../utils/connectivity";
 import { sensorName } from "../../utils/hierarchy";
 import { epochMs, record, type Wire } from "../../utils/telemetryRows";
 import { useSocketSession } from "../WSMgr";
@@ -157,15 +158,8 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
   const [tab, change] = useState("General");
   const shown = !list || expanded;
   const station = info?.wire;
-  const sensor = station?.SENSOR_ID;
-  const valid =
-    typeof sensor === "number" &&
-    Number.isSafeInteger(sensor) &&
-    sensor > 0 &&
-    sensor !== 0xffffffff;
-  const type = valid
-    ? (sensorTypes as Readonly<Record<number, unknown>> | null)?.[sensor & 15]
-    : null;
+  const sensor = validSensor(station?.SENSOR_ID);
+  const type = sensor === undefined ? undefined : sensorTypes?.[sensor & 15];
   const online = !!info?.fresh && connected;
   const inserted = info?.sensorConnected;
   return (
@@ -229,7 +223,7 @@ export const GeneralView = memo(function GeneralView({ id, list, info, connected
                 </p>
                 <p>
                   <span>Sensor ID: </span>
-                  {valid ? sensorName(sensor) : "No sensor found"}
+                  {sensorName(sensor)}
                 </p>
                 <LastSensorTime id={id} />
                 <StationAction id={id} kind="prime" />

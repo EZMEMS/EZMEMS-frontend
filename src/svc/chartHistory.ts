@@ -94,19 +94,21 @@ export function createChartHistory(auth: Auth) {
     }
     for (const job of jobs) job.readers++;
     for (const p of query.propNames) status.set(p, "requested");
-    const promise = Promise.all([...jobs].map((j) => j.promise)).then(
+    const batch = [...jobs];
+    const promise = Promise.all(batch.map((j) => j.promise)).then(
       (sources) => {
         const result = new Map<Property, readonly Timed[]>();
         for (const p of query.propNames) {
           const rows = sources.find((s) => s.has(p))?.get(p);
           if (rows) result.set(p, rows);
-          const partial = [...jobs].some((j) => j.incomplete.has(p));
+          const partial = batch.some((j) => j.incomplete.has(p));
           status.set(
             p,
             partial ? "incomplete" : !rows ? "unknown" : rows.length ? "returned" : "empty",
           );
         }
-        return sources.length === 1 ? sources[0]! : result;
+        // A single shared request can still be a superset of this reader's metrics.
+        return result;
       },
       (error: unknown) => {
         for (const p of query.propNames) status.set(p, "unknown");

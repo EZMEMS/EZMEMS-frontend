@@ -276,6 +276,40 @@ if (process.argv[2] === "compare") {
   await read(epoch - 1800008);
   log("sequential requests", calls);
   cache.clear();
+} else if (process.argv[2] === "ranges") {
+  const { visible } = await import("../src/utils/chartPresentation.ts");
+  const names = [
+    "TEMP",
+    "PRS",
+    "FLW",
+    "EC",
+    "PH",
+    "T90IR",
+    "T90VS",
+    "TDIR",
+    "TDVS",
+    "TDUV",
+    "TDBK",
+  ];
+  const streams = historyStreams(history(names, 4000, 0, 4000), selection);
+  const vectors = [...streams.values()].map((rows) => formatHistory(rows, {}));
+  if (vectors.length !== names.length) throw Error("missing series");
+  for (const width of [4000, 2000, 100]) {
+    const times = measure(
+      (_, j) => {
+        const from = (j * 79) % (4001 - width),
+          to = from + width - 1;
+        for (const points of vectors) {
+          const result = visible(points, { from, to });
+          if (result.length !== width || result[0] !== points[from] || result.at(-1) !== points[to])
+            throw Error("clipping");
+        }
+      },
+      50,
+      100,
+    );
+    log("11 x 4000 inclusive clip", width, "ms", times);
+  }
 } else if (process.argv[2] === "history") {
   const { createChartHistory } = await import("../src/svc/chartHistory.ts");
   const auth = { getAccessTokenSilently: async () => "" };

@@ -74,7 +74,8 @@ it("orders nested Places, root members and unassigned stations without changing 
     stations[2],
     stations[0],
   ]);
-  expect(hierarchy.sensorName(0xffffffff)).toBe("No sensor found");
+  for (const id of [0, null, "15", 0xffffffff, -1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1])
+    expect(hierarchy.sensorName(id)).toBe("No sensor found");
   expect(hierarchy.sensorName(15)).toBe("0000000F");
 });
 it("handles HTTP failure and rejects numeric board IDs without fabricating a selection", async () => {
@@ -177,7 +178,7 @@ it("measures hierarchy commits and builds during live traffic and changing recei
       }),
     );
   act(() => f.session().dispatch({ type: "tick" }));
-  expect(f.session().getTelemetry().updatedTS).toBeGreaterThan(0);
+  expect(f.session().getTelemetry().latestLiveTime).toBeGreaterThan(0);
   expect(f.renderCount).toHaveBeenCalledTimes(before);
   const now = Date.now();
   for (let i = 0; i < 20; i++)

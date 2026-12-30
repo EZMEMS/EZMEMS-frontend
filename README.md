@@ -12,6 +12,12 @@ See [M18 benchmarks and separate overnight grid and chart commands](docs/perform
 
 Opening / or clicking the logo opens #/telemetry. Device Manager and Label Management use #/device-manager and #/label-management. #/alerts edits Board thresholds. Use Alarm sets to copy to selected Stations. ALERT_HIGHLIGHT_MS configures Grid highlighting (default 15000). Old default and Renolit bookmarks for supported screens redirect to the same unbranded routes. Unknown paths return to Telemetry.
 
+## Owner comparison
+
+Use the [side-by-side checklist](docs/owner-comparison.md) to compare the original with the rewrite on 127.0.0.1:9203. Run `npm.cmd run show:profile -- onprem` to inspect the selected settings and `npm.cmd run dev:compare -- --mode onprem` to start the rewrite.
+
+For a fast change run `npm.cmd run typecheck` and `npm.cmd test -- session chartHistory` with the relevant file names. Use `npm.cmd run check` for the full static and unit gate. After a production build run `npm.cmd run verify:build -- ntu default` with the matching variant and brand. Use `npm.cmd run bench:ranges` for history clipping, `npm.cmd run bench:grid` for short Grid profiles and `npm.cmd run bench:model` for Grid with 3D.
+
 ## Run locally
 
 Use Node 26.15.1 LTS (see .nvmrc), npm 11.11.0 and Chrome. The package also accepts Node 24.11+ within 24 LTS. Run `npm ci` then `npm run dev`. Open http://localhost:9202/ with a local backend on port 3000. Opening the app requests a session and sensor types. Tests use isolated responses.

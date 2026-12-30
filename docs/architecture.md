@@ -44,7 +44,7 @@ Follow PrimingProcessModal and active step components over the inconsistent exte
 
 ## M21 • GeneralView
 
-Grid and Compact show General, List starts collapsed. Board ts and latest selected live UT64 are independent milliseconds, connectivity event fields use seconds per ConnectivityModal. No PC fallback or historical orientation. Clear the selected live snapshot on loss, replacement or switching. Only ACC changes drive model updates. Adapted reference MultisensorRenderer with three and @types/three 0.188.0 and original GLB blob cf190964. Dispose late loads, geometry, textures, materials and renderer. Markers and Recording remain later milestones.
+Grid and Compact show General, List starts collapsed. Board ts and latest selected live UT64 are independent milliseconds, connectivity event fields use seconds per ConnectivityModal. No PC fallback or historical orientation. Clear the selected live snapshot on loss, replacement or switching. Only ACC changes drive model updates. Adapted reference MultisensorRenderer with three and @types/three 0.188.0 and original GLB blob cf190964. Dispose late loads, geometry, textures, materials and renderer. Markers and Recording share the details panel under M25.
 
 ## Phase 11 • Current behavior
 

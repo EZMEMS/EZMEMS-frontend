@@ -1,5 +1,21 @@
 # Migration checkpoint
 
+## Phase 18 • final checkpoint and pause • phase18
+
+Review of merged main 55d1e42 completed. [Engineering evidence](phase18-review.md), [owner comparison](owner-comparison.md), [release gates](release-readiness.md) and [117 local captures](../review/phase18/run-1798611458854/index.html). Full npm check, 246/246 tests per variant, 17/17 default Chrome workflows per variant and 2/2 per Renolit build. All four builds and asset checks passed. ABS six periods, dense List, four retention windows, 3D, short Grid, CSS and observer controls passed. Initial lazy gallery verification stalled, stopped its process and checked all 117 image loads eagerly in Chrome. The sustained Grid finding is still open. Offline npm metadata was insufficient for registry currency. No release, multihour soak, original execution, live backend or hardware. Next owner comparison on port 9203 and phase18 PR review. Keep external qualification separate.
+
+## Phase 18 • Grid and owner workflow checkpoint
+
+Corrected benchmark gaps across reports and refreshed connectivity at polls. A one-minute Grid run reported zero errors and no long tasks. No reproduction of the long slowdown. Added explicit 3D and instrumentation controls. Both Chrome usability tests failed first on focus loss and offscreen navigation at 1024×576, then passed after fixes. Unified Sensor ID validation, fixed a numeric dictionary type error and passed 39 targeted tests plus types. Both comparison modes served on isolated 9203 with the intended modules and closed cleanly. Next complete the matrix, technical review and readiness update.
+
+## Phase 18 • data checkpoint • phase18
+
+Removed test-only alert forwarding and named the two store times. Clipping 11 × 4000 points to 100 per trace fell from 0.129 to 0.003 ms median. Three refinement tests exposed a reversed fixture. Corrected its direction, added order assertions and fixed a TypeScript literal error. All 37 focused tests and types passed. Shared the live future-time check with General and command readings so one bad frame cannot pin them. Session, state and command 54/54 passed. Next benchmark fidelity, usability, tooling and final matrix.
+
+## Phase 18 • review checkpoint • phase18
+
+Fetched origin/main 55d1e42 (PR 11). Verified ancestry and identical tree to 4f476d8. Branch created from merged main. Baselines and Grid isolation in review/phase18/run-1798611458854. Scoped coalesced history reads to each request, retaining shared row references. Chart history and refinement 15/15 passed. Offline dependency tree clean, offline outdated lookup lacked cache. Next simplify session and chart work, benchmark and verify edge cases. No live service or hardware.
+
 ## Phase 17 • M32 checkpoint and pause • phase17
 
 After 3a542d6 the bounded Grid run sent 11520 messages, zero reported errors, two long tasks and variable pacing. No running benchmark left. See [results and prioritized owner actions](release-readiness.md). Phase14–17 pushed cumulatively, main remained c37860b. Client work and local validation complete within available evidence. M28–32 external gates remain open. Resume with isolated Docker acceptance, sanitized contract examples, matched captures, controller verification and target-host profiling. No release, live operations or deployment.
