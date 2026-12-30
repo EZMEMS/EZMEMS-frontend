@@ -262,10 +262,13 @@ export function createSocketSession(
         cancelCommands();
         telemetry.dispatch({ type: "reset" });
         schedulePublication();
-        // Invalidate in-flight frames, even for devices that omit SENSOR_ID.
+        // Only an open transport can have a previous subscription. Preserve
+        // a terminal denial or a retry already owned by the channel.
         recovering = false;
-        live.stop();
-        live.start(navigator.onLine);
+        if (connections.live.phase === "open") {
+          live.stop();
+          live.start(navigator.onLine);
+        }
       }
     }
     scheduleExpiry(now);

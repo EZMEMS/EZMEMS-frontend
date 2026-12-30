@@ -441,6 +441,24 @@ it("renews a board property highlight and expires it after 15 seconds", async ()
   await tick(1);
   expect(session.hasAlert("0001", "FLW")).toBe(false);
 });
+it("does not bypass terminal live denial on a Sensor change", async () => {
+  const { c, l, live } = await setup();
+  session.selectBoard("0001");
+  c.open();
+  l.open();
+  const report = (sensor: number) =>
+    c.receive({
+      boardInfo: [{ BOARD_ID: "0001", SENSOR_ID: sensor, ts: Date.now(), SENSOR_CONNECTED: true }],
+    });
+  report(10);
+  l.disconnect(4403);
+  report(20);
+  window.dispatchEvent(new Event("pageshow"));
+  await tick(30000);
+  expect(session.getBoards().get("0001")?.wire.SENSOR_ID).toBe(20);
+  expect(session.getConnections().live.phase).toBe("denied");
+  expect(live).toHaveLength(1);
+});
 it("rotates the live source on confirmed sensor replacement and rejects earlier callbacks", async () => {
   const { c, l, live } = await setup();
   session.selectBoard("0001");

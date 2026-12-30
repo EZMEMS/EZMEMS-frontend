@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 19 • terminal denial checkpoint
+
+The c1a3c55 clean build passed 18/18 Chrome workflows per default variant after correcting the five clock fixtures. Renolit passed 3/3 per variant. A separate regression test reproduced a live socket moving from denied to connecting on Sensor replacement. M11 now rotates only an open live connection and preserves terminal denial and existing retry ownership. NTU check passed all 271 tests. Next confirm the ABS and production reruns, publish the handover and stop.
+
 ## Phase 19 • acceptance checkpoint • phase19
 
 After 88223a3, corrected wavelength holds during rewind, rejected malformed recording and marker metadata and isolated failure to load the lazy model. Added intercepted startup and missing renderer coverage. Strict types, ESLint, formatting and 270 tests per variant passed. Four accelerated retention cycles reset to empty counters. The first Chrome matrix exposed synthetic Board receipts from the host clock paired with a fixed 2024 browser date. Corrected the fixtures without relaxing assertions. Recheck affected workflows. Discarded a single-pass chart gap experiment after paired production List p95 of 50.0 vs 50.2 ms. No extended soak or external tests. Next finish production validation and owner documentation.
