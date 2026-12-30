@@ -24,7 +24,10 @@ test("Board thresholds, stale selection, copy and global notifications", async (
       prop,
       valueType,
       id: i * 2 + j,
-      name: ["Temperature", "Pressure", "Flow", "EC", "pH"][i] ?? prop,
+      name:
+        ["Process temperature at the treatment station discharge", "Pressure", "Flow", "EC", "pH"][
+          i
+        ] ?? prop,
       units: [
         ["°C", "mBar", "L/min", "mS/cm", "pH"][i] ??
           (["T90", "T90IR", "T90VS", "TDBK"].includes(prop) ? "NTU" : "AU"),
@@ -95,6 +98,7 @@ test("Board thresholds, stale selection, copy and global notifications", async (
     await click("Dark theme");
   }
   await click("Save");
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await expect(flow).toBeDisabled();
   expect(saves[0]).toMatchObject({
     boardId: boards[0],
@@ -122,6 +126,10 @@ test("Board thresholds, stale selection, copy and global notifications", async (
       expect.objectContaining({ enabled: false, value: "" }),
     ]),
   });
+  await click("Alarm sets");
+  await page.keyboard.press("Escape");
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Alarm sets", exact: true })).toBeFocused();
   await click("Alarm sets");
   const target = (i: number) => modal.getByRole("checkbox", { name: boards[i]! });
   await expect(target(0)).toBeDisabled();

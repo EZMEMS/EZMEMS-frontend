@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useSocketSession } from "./WSMgr";
 import { useHierarchy } from "./HierarchyTree/useHierarchy";
@@ -286,7 +286,8 @@ function AlarmSets({
   const [error, fail] = useState("");
   const [busy, setBusy] = useState(false);
   const writer = useRef<AbortController | null>(null);
-  useEffect(() => {
+  // Close before React removes the dialog so Chrome restores focus to its opener.
+  useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
     return () => {
