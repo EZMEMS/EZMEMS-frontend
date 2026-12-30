@@ -18,5 +18,6 @@ docs/**
 !src/**
 **/.env*
 **/*.local
+**/*.local.*
 **/*.pem
 **/*.key

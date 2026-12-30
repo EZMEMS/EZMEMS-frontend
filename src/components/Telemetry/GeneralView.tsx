@@ -10,7 +10,11 @@ import { epochMs, record, type Wire } from "../../utils/telemetryRows";
 import { useSocketSession } from "../WSMgr";
 import pic from "../../../resources/images/Image.svg";
 import "./GeneralView.css";
-const Renderer = lazy(() => import("./MultisensorRenderer"));
+const Renderer = lazy(() =>
+  import("./MultisensorRenderer").catch(() => ({
+    default: () => <span role="status">3D model unavailable</span>,
+  })),
+);
 const diagnostics = {
   WiFi_DISCONNECT_TIME: "WiFi Disconnection",
   WiFi_CONNECT_TIME: "WiFi Connection",

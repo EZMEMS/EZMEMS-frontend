@@ -12,9 +12,19 @@ test("optical readings, static selection, offline history and reconnection", asy
   const queries: URLSearchParams[] = [],
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  let receipt = start + 33000;
+  function report() {
+    conn!.send(
+      JSON.stringify({
+        boardInfo: [{ BOARD_ID: board, SENSOR_CONNECTED: true, SENSOR_ID: 1, ts: receipt }],
+      }),
+    );
+  }
   await page.routeWebSocket("**/*", (s) => {
-    if (s.url().includes("/connectivity/")) conn = s;
-    else if (s.url().includes("/live/")) live = s;
+    if (s.url().includes("/connectivity/")) {
+      conn = s;
+      s.onMessage(report);
+    } else if (s.url().includes("/live/")) live = s;
     else errors.push("socket");
   });
   const rows: Record<string, Array<{ UT64: number; [k: string]: unknown }>> = {
@@ -113,11 +123,7 @@ test("optical readings, static selection, offline history and reconnection", asy
   );
   await page.goto("/#/telemetry");
   await expect.poll(() => !!conn && !!live).toBe(true);
-  conn!.send(
-    JSON.stringify({
-      boardInfo: [{ BOARD_ID: board, SENSOR_CONNECTED: true, SENSOR_ID: 1, ts: Date.now() }],
-    }),
-  );
+  report();
   await select(board);
   await expect(page.locator("[data-param=TEMP] .measure")).toBeVisible();
   const recover = async () => {
@@ -219,7 +225,9 @@ test("optical readings, static selection, offline history and reconnection", asy
     await expect(band("445")).toHaveAttribute("data-time", String(start + 31000));
     await expect(band("880")).toHaveAttribute("data-time", String(start + 32000));
     await expect(band("415")).toHaveAttribute("data-time", String(start + 20000));
-    await page.clock.setFixedTime(start + 203000);
+    receipt = start + 203000;
+    await page.clock.setFixedTime(receipt);
+    report();
     await expect(band("415").locator("button")).toHaveCount(0);
     await expect(band("445")).toHaveAttribute("data-time", String(start + 31000));
     await expect(band("UV-A")).toHaveAttribute("data-time", String(start + 26000));

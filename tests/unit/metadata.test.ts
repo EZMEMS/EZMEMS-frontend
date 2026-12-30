@@ -1,6 +1,6 @@
 import { expect, test, vi, afterEach } from "vitest";
 import { generalSvc } from "../../src/svc/general";
-import { deleteLabel, saveLabel } from "../../src/svc/metadata";
+import { catalog, deleteLabel, saveLabel } from "../../src/svc/metadata";
 const ctx = { token: "fixture", signal: new AbortController().signal };
 test.each([{ ok: false }, { errors: ["failed"] }, null, [], "failed"])(
   "halts the child sequence on an invalid reply %j",
@@ -22,6 +22,22 @@ const label = {
   ],
 };
 afterEach(() => vi.restoreAllMocks());
+test.each([
+  { startedAt: null },
+  { label: { label: { color: {} } } },
+  { description: [] },
+  { id: {} },
+  { boards: [{ boardId: "x", stoppedAt: 0 }] },
+])("rejects malformed recording fields %j before rendering or editing", async (bad) => {
+  vi.mocked(fetch)
+    .mockResolvedValueOnce(Response.json({ data: [] }))
+    .mockResolvedValueOnce(
+      Response.json({
+        data: [{ id: 1, name: "Run", startedAt: "2026-01-01", boards: [], ...bad }],
+      }),
+    );
+  await expect(catalog(ctx)).rejects.toMatchObject({ kind: "invalid-response" });
+});
 test("keeps child IDs and deletes labels without modifying recordings", async () => {
   const post = vi.spyOn(generalSvc, "postSvc").mockResolvedValue({});
   await saveLabel(ctx, label, { ...label, subLabels: [{ id: 6, name: "c" }, { name: "d" }] });

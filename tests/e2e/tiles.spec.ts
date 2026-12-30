@@ -85,7 +85,7 @@ test("grid and compact telemetry and property updates", async ({ page, baseURL }
           BOARD_ID,
           SENSOR_CONNECTED: true,
           SENSOR_ID: 123,
-          ts: Date.now(),
+          ts: start + 33000,
         })),
       }),
     );

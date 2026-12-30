@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 19 • acceptance checkpoint • phase19
+
+After 88223a3, corrected wavelength holds during rewind, rejected malformed recording and marker metadata and isolated failure to load the lazy model. Added intercepted startup and missing renderer coverage. Strict types, ESLint, formatting and 270 tests per variant passed. Four accelerated retention cycles reset to empty counters. The first Chrome matrix exposed synthetic Board receipts from the host clock paired with a fixed 2024 browser date. Corrected the fixtures without relaxing assertions. Recheck affected workflows. Discarded a single-pass chart gap experiment after paired production List p95 of 50.0 vs 50.2 ms. No extended soak or external tests. Next finish production validation and owner documentation.
+
 ## Phase 19 • reliability checkpoint • phase19
 
 Branch from 583dced, identical to merged main 3a7c8d2. M05–06, M11, M13, M22–26 and M29 follow-up. Added explicit retry for failed startup resources with a 15 s timeout, rejection of conflicting envelopes, storage failure feedback and recovery after missed polls. A receipt a full offline interval ahead of the PC cannot authorize commands. Reopen apparently open channels after a polling gap of at least the offline interval and two poll periods, preserving explicit denial. No renewal or write retries. Typecheck and 90 focused tests passed before the wake changes, then 74 recovery, state and command tests passed. Offline clean install of 208 packages succeeded. Next verify final builds, performance and handover. No live or hardware checks.

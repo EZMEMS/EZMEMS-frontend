@@ -1,4 +1,4 @@
-import { post, type Id, type RequestContext } from "./metadata";
+import { post, validId, type Id, type RequestContext } from "./metadata";
 export interface Marker {
   id: Id;
   name: string;
@@ -15,7 +15,7 @@ export async function markers(ctx: RequestContext, boardId: string): Promise<Mar
       const ts = typeof m.ts === "string" ? Date.parse(m.ts) : NaN;
       if (
         !Number.isFinite(ts) ||
-        m.id == null ||
+        !validId(m.id) ||
         typeof (m.name ?? m.title) !== "string" ||
         typeof m.color !== "string"
       )

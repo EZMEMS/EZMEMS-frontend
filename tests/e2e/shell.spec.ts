@@ -1,6 +1,50 @@
 import { captureScreen } from "./review";
 import { expect, test } from "@playwright/test";
 
+test("recovers a failed startup without replacing the successful lookup", async ({
+  page,
+  baseURL,
+}) => {
+  let sessions = 0,
+    types = 0;
+  const channels: string[] = [];
+  const unexpected: string[] = [];
+  await page.routeWebSocket("**/*", (socket) => {
+    channels.push(new URL(socket.url()).pathname.split("/")[3] ?? "");
+  });
+  await page.route("**/*", (route) => {
+    const { origin, pathname } = new URL(route.request().url());
+    if (origin === baseURL) {
+      if (pathname === "/" || pathname.startsWith("/assets/") || pathname === "/emFavicon.png")
+        return route.continue();
+      const reply = (data: unknown) => route.fulfill({ json: { data } });
+      if (pathname.endsWith("/getNewSessionUUID")) {
+        sessions++;
+        return sessions === 1
+          ? route.fulfill({ status: 503 })
+          : reply({ sessionUUID: "local-fixture" });
+      }
+      if (pathname.endsWith("/getSensorTypes")) {
+        types++;
+        return reply({});
+      }
+      if (pathname.endsWith("/getSensorGroupHierarchyById"))
+        return reply({ assetHierarchy: [{ id: 0, name: "Plant", parentPlaceId: null }] });
+      if (pathname.endsWith("/getMyBoards")) return reply({ boards: [] });
+    }
+    unexpected.push("unexpected request");
+    return route.abort();
+  });
+  await page.goto("/");
+  await expect(page.getByText("Unable to start the live session.")).toBeVisible();
+  expect(channels).toEqual([]);
+  await page.getByRole("button", { name: "Retry startup" }).click();
+  await expect.poll(() => [...channels].sort()).toEqual(["connectivity", "live"]);
+  await expect(page.getByText("Retry startup")).toHaveCount(0);
+  expect([sessions, types]).toEqual([2, 1]);
+  expect(unexpected).toEqual([]);
+});
+
 test("production shell uses the selected build and keeps routing independent of branding", async ({
   page,
   baseURL,

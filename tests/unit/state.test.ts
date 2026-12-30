@@ -336,6 +336,48 @@ it("retains the boundary of a partially expired cohort across explicit replay", 
   expect(temp().display).toEqual(next);
 });
 
+it("restores earlier live and backfilled wavelengths on rewind and replays the retained originals", () => {
+  const { live, tick, store, dispatch } = setup();
+  for (const time of [99000, 100000]) live(time, { 415: time }, ["ABS"]);
+  dispatch({
+    type: "history",
+    generation: store.state.generation,
+    results: { ABS: [99000, 100000].map((UT64) => ({ UT64, ts: UT64 + 123, 445: UT64 })) },
+  });
+  for (const [now, expected] of [
+    [100500, 100000],
+    [99500, 99000],
+    [100500, 100000],
+  ] as const) {
+    tick(now);
+    expect(store.wavelength("ABS", "415")).toMatchObject({
+      source: "live",
+      deviceTime: expected,
+      value: expected,
+    });
+    expect(store.wavelength("ABS", "445")).toMatchObject({
+      source: "history",
+      deviceTime: expected,
+      value: expected,
+      receivedAt: expected + 123,
+    });
+  }
+});
+
+it("keeps optical holds outside the trimmed queues through a large rewind", () => {
+  const { live, history, tick, store } = setup();
+  live(99000, { 415: 0 }, ["ABS"]);
+  history({ ABS: [{ UT64: 99000, 445: 2 }] });
+  tick(100500);
+  tick(140000);
+  tick(1000);
+  expect(store.wavelength("ABS", "415")).toBeUndefined();
+  expect(store.wavelength("ABS", "445")).toBeUndefined();
+  tick(140000);
+  expect(store.wavelength("ABS", "415")?.value).toBe(0);
+  expect(store.wavelength("ABS", "445")?.value).toBe(2);
+});
+
 it("keeps the original observations when the PC clock regresses", () => {
   const { live, tick, temp, points, store } = setup();
   live(99900);

@@ -6,5 +6,6 @@ dist/
 .toolchain/
 coverage/
 playwright-report/
+review/
 test-results/
 .vscode/

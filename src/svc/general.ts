@@ -60,16 +60,8 @@ export async function fetchResponse(
 ): Promise<Response> {
   const headers = new Headers({ authorization: `Bearer ${token}` });
   const options: RequestInit = { method, headers, signal: signal ?? null };
-  if (
-    method === "GET" &&
-    (path.startsWith(config.api.history + "?") ||
-      path === "/api/admin/getMyBoards" ||
-      path === "/api/admin/getNewSessionUUID" ||
-      path === "/api/admin/getSensorTypes" ||
-      path === "/api/labels/getLabels" ||
-      path === "/api/recordings/getRecordings")
-  )
-    options.cache = "no-store";
+  // Session initialization and reconciliation reads must reach the service.
+  if (method === "GET") options.cache = "no-store";
   if (jsonHeader) headers.set("Content-Type", "application/json");
   if (method === "POST") {
     headers.set("Content-Type", "application/json");

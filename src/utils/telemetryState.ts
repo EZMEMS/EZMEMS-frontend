@@ -210,6 +210,12 @@ export function createTelemetryStore(options: {
     for (const [field, reading] of channels)
       if (to - reading.deviceTime >= opticalPersistenceMs) channels.delete(field);
   }
+  function rewindHolds(channels: Map<string, Reading>, queue: TimeQueue<Timed>, to: number) {
+    if (!queue.length) return;
+    const first = queue.at(queue.first).deviceTime;
+    for (const [field, reading] of channels)
+      if (reading.deviceTime > to && reading.deviceTime >= first) channels.delete(field);
+  }
 
   function publish(rebuild = false) {
     const now = clock();
@@ -225,6 +231,12 @@ export function createTelemetryStore(options: {
     let optical = false;
     for (const s of streams.values()) {
       const rule = options.preferences.rules[s.property];
+      // A newer optical hold would otherwise mask older retained observations on rewind.
+      // Only drop holds we can recover later from the original queues.
+      if (rewind) {
+        rewindHolds(s.live.channels, s.live.raw, to);
+        if (s.historyChannels) rewindHolds(s.historyChannels, s.history, to);
+      }
       const liveChanged = s.live.advance(now, from, to, state.periodMs, rule, rebuild || rewind);
       const previous = s.historyEnd;
       if (rewind || rebuild || to < (state.window?.to ?? -Infinity)) s.historyEnd = s.history.first;
