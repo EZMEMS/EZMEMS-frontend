@@ -5,7 +5,14 @@ import { config } from "../config";
 import type { Auth } from "../context/AuthContext";
 import { averagingPreferences } from "../utils/averaging";
 import { connectivityRows } from "../utils/connectivity";
-import { boardId, epochMs, record, type Wire, type Timed } from "../utils/telemetryRows";
+import {
+  boardId,
+  epochMs,
+  futureDeviceTime,
+  record,
+  type Wire,
+  type Timed,
+} from "../utils/telemetryRows";
 import { createTelemetryStore, type Action } from "../utils/telemetryState";
 import {
   createSocketChannel,
@@ -352,6 +359,7 @@ export function createSocketSession(
             report.sensorConnected &&
             connections.connectivity.phase === "open" &&
             epochMs(wire.UT64) &&
+            !futureDeviceTime(wire.UT64, Date.now(), telemetry.state.periodMs) &&
             Array.isArray(wire.propNames)
           ) {
             const previous = lastDeviceTime;

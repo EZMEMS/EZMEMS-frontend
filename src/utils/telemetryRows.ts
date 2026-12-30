@@ -20,6 +20,11 @@ export function boardId(value: unknown): value is string {
 export function epochMs(t: unknown): t is number {
   return typeof t === "number" && Number.isFinite(t) && Math.abs(t) <= Number.MAX_SAFE_INTEGER;
 }
+// A device may lead the delayed display, but a jump beyond the current
+// acquisition period must not pin either the chart or the device readout.
+export function futureDeviceTime(time: number, now: number, periodMs: number) {
+  return time > now + periodMs || time > 8640000000000000;
+}
 export function timed(sample: Sample): sample is Timed {
   return epochMs(sample.deviceTime);
 }

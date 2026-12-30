@@ -9,6 +9,7 @@ import { metricUnit, paramByProperty, type Units } from "./registry";
 import type { Property } from "./telemetryProperties";
 import {
   historyStreams,
+  futureDeviceTime,
   liveSamples,
   record,
   timed,
@@ -177,7 +178,7 @@ export function createTelemetryStore(options: {
     const now = clock();
     // A synchronized device can lead the *display*. Reject implausible forward
     // jumps before they can evict a freeze window. Never infer a reset from lag.
-    if (time > now + state.periodMs || time > 8640000000000000) {
+    if (futureDeviceTime(time, now, state.periodMs)) {
       issues.future++;
       return;
     }

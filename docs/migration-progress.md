@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 18 • data checkpoint • phase18
+
+Removed test-only alert forwarding and named the two store times. Clipping 11 × 4000 points to 100 per trace fell from 0.129 to 0.003 ms median. Three refinement tests exposed a reversed fixture. Corrected its direction, added order assertions and fixed a TypeScript literal error. All 37 focused tests and types passed. Shared the live future-time check with General and command readings so one bad frame cannot pin them. Session, state and command 54/54 passed. Next benchmark fidelity, usability, tooling and final matrix.
+
 ## Phase 18 • review checkpoint • phase18
 
 Fetched origin/main 55d1e42 (PR 11). Verified ancestry and identical tree to 4f476d8. Branch created from merged main. Baselines and Grid isolation in review/phase18/run-1798611458854. Scoped coalesced history reads to each request, retaining shared row references. Chart history and refinement 15/15 passed. Offline dependency tree clean, offline outdated lookup lacked cache. Next simplify session and chart work, benchmark and verify edge cases. No live service or hardware.

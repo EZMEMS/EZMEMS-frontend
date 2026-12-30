@@ -146,6 +146,26 @@ it("merges partial boardInfo, ages receipt through disconnection and preserves h
   });
   expect(entry()).toMatchObject({ sensorConnected: false, fresh: true });
 });
+it("does not let a rejected clock jump pin offset readouts or General sensor time", async () => {
+  const { c, l } = await setup();
+  session.selectBoard("0001");
+  c.open();
+  l.open();
+  c.receive({ boardInfo: [{ BOARD_ID: "0001", SENSOR_ID: 9, SENSOR_CONNECTED: true, ts: 5000 }] });
+  const wire = { BOARD_ID: "0001", SENSOR_ID: 9, propNames: ["TEMP", "PH"], PH: 7, ts: 4999 };
+  l.receive({ ...wire, UT64: 4500, TEMP: 1 });
+  l.receive({ ...wire, UT64: 50000, TEMP: 100 });
+  expect(session.sensorTime("0001")).toBe(4500);
+  expect(session.latestSample("0001", "TEMP")?.wire.TEMP).toBe(1);
+  l.receive({ ...wire, UT64: 4800, TEMP: 0 });
+  expect(session.latestSample("0001", "TEMP")).toMatchObject({
+    deviceTime: 4800,
+    receivedAt: 4999,
+    wire: { TEMP: 0 },
+  });
+  expect(session.latestSample("0001", "PH")?.deviceTime).toBe(4800);
+  expect(session.diagnostics().future).toBe(1);
+});
 it("processes rapid multi-property frames without metadata routing, bogus frames or receipt ordering", async () => {
   const { l } = await setup();
   session.selectBoard("0001");
