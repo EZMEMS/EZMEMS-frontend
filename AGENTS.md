@@ -1,71 +1,31 @@
-# EZMEMS frontend migration
+# EZMEMS frontend maintenance
 
-## Start here
-
-Read [progress](docs/migration-progress.md), [plan](docs/migration-plan.md), [decisions](docs/decisions.md) and [questions](docs/pending-questions.md). Use the baseline and topic documents for targeted comparisons. Record completed IDs, validations including failures/skips, remaining differences, blockers and next work at each checkpoint. Update decisions and questions as evidence changes. Do not mark work complete on inference alone.
+Start with [developer setup](README.md), [owner handover](docs/owner-handover.md) and the relevant [decisions](docs/decisions.md). Read [domain knowledge](docs/domain-knowledge.md) before changing behavior and the [clock and property audit](docs/telemetry-audit.md) for telemetry work. Distinguish owner decisions from observations, proposals and open contracts.
 
 ## Boundaries
 
-- Work and write only in `C:\projects\github\EZMEMS-frontend`. Verify location and branch first. Never follow filesystem links outside authorized paths, modify global configuration or external files, disable the sandbox or request unrestricted access. Keep credentials, tokens and secrets out of files, logs, screenshots, fixtures and reports.
-- `C:\projects\github\EZMEMS-mgmt-FE-reference` on `rewrite-reference` is strictly read-only. See [baseline](docs/source-baseline.md). Use only read-only Git with `--no-optional-locks`. Never write or probe writes, alter its index, configuration, branches, metadata, dependencies or files, execute its application code, install there or run its npm scripts. Avoid the original development directory except Git's necessary read-only shared worktree metadata. Stop and report blocked source access.
-- Destination local commits, development branches, merges and pushes to the destination are authorized subject to permissions and task scope. Never administer settings or permissions, modify another repository, force push or discard unrelated work. Keep unattended work on development branches. Never merge to main during unattended weekend work.
-- **Initial audit only** — destination main, offline documentation only. No scaffolding, implementation, installations, backend, network, external services, GitHub connectors, remote Git or pushes. Local documentation commit only if already permitted. Stop after reporting. Later implementation requires a subsequent assignment.
+- Verify location and branch first. Work and write only in `C:\projects\github\EZMEMS-frontend`. Never follow filesystem links outside authorized paths, change global configuration or external files, disable the sandbox or request unrestricted access. Keep credentials, tokens and session details out of files, fixtures, screenshots, logs and reports.
+- `C:\projects\github\EZMEMS-mgmt-FE-reference` on `rewrite-reference` is optional and strictly read-only. Follow the [source baseline](docs/source-baseline.md). Use only read-only Git with `--no-optional-locks`. Never write, probe writes, alter its files, Git state, dependencies or metadata, install there, run scripts or execute its code. Avoid the original development directory except necessary read-only shared Git metadata. Stop and report blocked source access.
+- Local commits, development branches, merges and pushes to the destination are authorized within task scope and permissions. Checkpoint incrementally. Never administer settings or permissions, modify another repository, force push or discard unrelated work or owner artifacts. Keep unattended work on development branches. Never merge to main during unattended weekend work.
 
 ## Independent reconstruction
 
-Reconstruct the application independently from confirmed functional requirements, UX specifications, domain knowledge and external contracts.
+D38 applies to both implementations. Derive behavior from confirmed requirements, UX, domain knowledge and [contracts](docs/api-contracts.md). Check parity with targeted evidence. Prefer simple maintainable designs, preserve recognizable workflows and reuse sound components. Significant architecture changes need owner review. Preserve appearance, routes, endpoints, payloads, WebSocket behavior, calculations, precision, units and hardware differences. Avoid silent fixes, speculative redesign and removal without evidence. Record uncertainties for review. Profile before optimizing and compare equivalent workloads.
 
-Use the legacy implementation to discover and verify required behavior.
+## Application and domain
 
-Existing algorithms, data structures, component boundaries, dependencies and processing pipelines carry no presumption of correctness or architectural suitability.
+- Windows 11 and Chrome, single-user on-premises at `/` via Docker and Nginx, localhost or LAN. Vite, strict TypeScript, React Router hash routes. Use npm and Active LTS Node. Verify stable React and compatible stable TypeScript and Vite for upgrades. Preserve replaceable allow-all authorization, placeholder token semantics and required session initialization. No login.
+- All application configuration is build-time. Keep [profiles](docs/build-variants.md), addresses and flags. Omit APP_VARIANT for NTU or set Absorbance for ABS. APP_BRAND selects default or renolit independently of URLs. Share the core. Select variant configuration, modules and capabilities at build time wherever practical. Exclude NTU-only commands, timers and priming paths from ABS. Hardware, controller, received data and interaction decisions are runtime concerns.
+- A Station has one Board and one replaceable Sensor at a time. Preserve exact Board strings. Never infer Sensor identity from a measurement. Use actual API property identifiers, never PSID abstractions or schema mappings. Isolate required legacy fields in the service adapter.
+- Keep UT64 (deviceTime) and receipt ts (receivedAt) independent with original wire names. Verify representation, units and precision before conversion. Never substitute, average away or give either clock global precedence. Document operation-specific ambiguity. Plot UT64 and age connectivity by ts. Preserve zeros, gaps and all valid history across replacements.
+- The backend owns historical reduction. The frontend owns live processing, display conversion and formatting. Follow the [architecture](docs/architecture.md), [averaging dictionary](docs/averaging-defaults.json) and [storage rules](docs/architecture.md#parameter-specific-averaging). Parameterize exceptions. Never average arbitrary metadata. Restore subscriptions and handlers, reject stale events and release resources.
 
-This applies equally to the legacy project and the implementation already completed in the destination.
+## Safety and verification
 
-Prefer the simplest maintainable architecture satisfying confirmed product requirements, correctness and measured performance targets.
+- Keep offline history, dates and visualization available. Hide device controls, block commands and cancel pending actions on loss of eligibility. Apply D23 and D63 at dispatch. Never retry ambiguous writes. Preserve the real root, Station data and recordings during Place or label changes.
+- Use synthetic data and intercepted services. Attended read-only backend checks require scope and sandbox permission. Judge side effects by behavior. Never automatically change backend data or device state. Automated CRUD requires separate approval for isolated data and cleanup. Prepare [manual mutation tests](docs/manual-verification.md). Keep physical manipulation, power cycling and hardware-dependent tests disabled and report skips separately.
+- Follow [testing strategy](docs/testing-strategy.md) and D58. Ignore legacy tests. Extend Vitest, Testing Library and Playwright coverage without weakening assertions. Run strict types, relevant lint, calculations, transitions, command safeguards and affected builds. Test both clocks and actual metric routing. Use `npm run check` and `npm run test:e2e` for foundation changes. Cover differing variants and brands, controllers, contracts, mocked sockets and visual workflows proportionately. Avoid redundant matrices during routine work. Record failures, retries and skips. Maintain [external validation gates](docs/deferred-validation.md).
 
-Preserve recognizable functional organization where practical.
+## Migration records
 
-Significant architectural decisions require owner review before implementation.
-
-## Domain and implementation rules
-
-Read [domain knowledge](docs/domain-knowledge.md) before migration work. Consult the [PSID and timestamp audit](docs/telemetry-audit.md) and keep user-confirmed facts separate from inferred behavior.
-
-- Use reference evidence to check intended UX and business behavior. Require behavioral evidence for simplification. Profile processing and rendering before performance changes. Record uncertain differences for user review.
-- Select variant-only configuration, capabilities, components and modules at build time wherever practical using APP_VARIANT. Share the application core. Keep hardware, controller capabilities, received data and interaction decisions at runtime.
-- Interpret telemetry by actual API property identifiers. Never map PSIDs to schemas or introduce PSID abstractions. Isolate any required legacy wire fields in the operation's service adapter. Preserve existing contracts pending confirmation. Never infer physical sensor identity from measurement type.
-- Preserve UT64 (deviceTime) and received telemetry ts (receivedAt) independently with original wire names. Verify representation, units and precision before conversion. Never silently substitute, average away or impose global precedence on these clocks. Document ambiguous operation-specific choices. Require regression tests for both clocks and metric routing by actual API identifiers.
-
-## Confirmed migration updates • 2026-12-23
-
-- Ignore legacy tests. Keep the new foundation suite and extend it from confirmed behavior.
-- Use the [per-property averaging dictionary](docs/averaging-defaults.json) and [storage rules](docs/architecture.md#parameter-specific-averaging). Parameterize special cases. Never average arbitrary numeric metadata.
-- Fix incomplete WebSocket handling during implementation. Restore handlers and subscriptions, clean up resources and reject stale events.
-- Keep spectrum offsets open for a later reference update. Exclude NTU-only commands from ABS at build time, including timers and priming paths.
-- Unreachable devices remain selectable for historical queries. Hide device controls, reject device commands and cancel pending actions when reachability is lost. Keep date, history and visualization controls usable.
-
-## Parity requirements
-
-Verify UX and appearance against the reference and confirmed owner decisions. Preserve required workflows, business logic, endpoints, payloads, response semantics, WebSocket behavior, calculations, formatting, units and all controller and device differences. Keep hash routing unless a justified change is approved. No silent UX fixes, speculative redesign or unnecessary abstractions. Preserve uncertain functions and record questions. Remove only demonstrated obsolete code. Optimize only measured bottlenecks with behavior checks.
-
-Use npm, latest Active LTS Node.js, latest stable React and latest compatible stable TypeScript (strict) and Vite replacing Webpack. Verify versions at implementation. Use React Router, Vitest, React Testing Library and Playwright. Prioritize Windows 11 and Chrome. Serve single-user on-premises at `/` with Docker and Nginx. Support localhost and LAN.
-
-All application configuration is build-time. Exactly NTU (omit APP_VARIANT) and ABS (APP_VARIANT=Absorbance). Controller type is independent. Preserve addresses and flags in [build profiles](docs/build-variants.md). build_* denotes production, others local development, *_abs* Absorbance, *_vok* remote worker, *_panel_pc* machine-specific. Replace URL branding with independent build-selected default or Renolit logos, extensible to more brands and properties. Keep placeholder token semantics and required API session initialization behind replaceable authentication and authorization allowing all initially. No login requirement. Keep future user management possible.
-
-## Accelerated development • Phase 11 onward
-
-Prioritize working features and preserved behavior. Keep D38. Reuse sound components directly where appropriate. Run strict TypeScript, relevant lint, focused calculations, transitions and command tests, affected variants and relevant builds. Capture representative screenshots where useful. Keep decisions and checkpoints concise. Avoid repeated full suites, brand matrices, profiling and technical reviews during routine implementation. Profile significant regressions or architecture changes. Never relax UX, business behavior, measurement or clock integrity, hardware safeguards, resource cleanup, build isolation, repository boundaries or incremental Git checkpoints. Maintain [deferred validation](docs/deferred-validation.md) through stabilization and release.
-
-## Testing and safety
-
-Follow [testing strategy](docs/testing-strategy.md). Use risk-based validation. Run TypeScript, lint and focused affected tests. Preserve meaningful assertions, parameterize equivalent cases, and broaden regression coverage for shared infrastructure. Use `npm run check` and `npm run test:e2e` for foundation changes. Exercise differing build paths, avoid duplicate runs across demonstrably shared brands and variants, and reserve exhaustive validation for A6. Benchmark processing and rendering changes on equivalent workloads. Record failures, retries and skips. Use [local setup](README.md). Cover units, components, API contracts, mocked sockets, telemetry, controllers, both variants, branding, visual regression and end-to-end workflows. Later read-only backend requests are authorized subject to sandbox permissions. Judge side effects by behavior. Never automatically modify backend data or device state. Prepare manual user-run mutation tests. Automated CRUD needs separate approval for isolated data and cleanup. Keep physical sensor manipulation, power cycling and hardware-dependent tests disabled placeholders. Report skipped hardware separately, never as passing.
-
-## Operating commands
-
-- **Migration status** — inspect progress and working state, report without implementation.
-- **Resume migration** — read persistent progress and continue the next authorized task.
-- **Checkpoint and pause** — reach a safe stop, record incomplete work and validation, commit where appropriate and stop.
-- **Continuous migration** — work autonomously through eligible tasks, validate and checkpoint each meaningful unit.
-- **Weekend migration** — continue eligible work independently on a development branch, avoid unattended live API operations, checkpoint frequently, maintain pending questions and defer ambiguity, external permissions, hardware and blockers. Respect requested stop times where possible. Never promise unattended persistence.
-- **Sync reference** — verify branch and HEAD, compare last reviewed commit to current reference read-only, document affected tasks and update reviewed baseline after review. Never modify the reference.
-- **Review migration** — compare implementation to reference and report omissions, regressions and unresolved differences.
+Autonomous migration ends with Phase 19. For explicit migration or reference work, read [progress](docs/migration-progress.md), [plan and operating commands](docs/migration-plan.md), [decisions](docs/decisions.md) and [open questions](docs/pending-questions.md). Record IDs, checks, differences, blockers and next work at each checkpoint. Update decisions and questions with evidence. Never infer acceptance. Respect D70 exclusions and [deferred functionality](docs/owner-handover.md).

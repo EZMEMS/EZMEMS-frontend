@@ -1,5 +1,11 @@
 # Migration checkpoint
 
+## Phase 19 • final autonomous checkpoint • phase19
+
+Autonomous migration and engineering are concluded. M01–32 have been addressed. Start with the [owner handover](owner-handover.md) for application use, comparison, manual acceptance and merge review. [Release readiness](release-readiness.md) records failures, retries, measurements and external gates. No automatic continuation. Main remains at the owner's Phase 18 merge 3a7c8d2.
+
+Final application f3fb41b. Strict TypeScript, ESLint, formatting, 271 tests per variant, four builds and asset isolation passed. After the full 18/18 Chrome runs per default variant, the final denial guard passed targeted Chrome checks on all four combinations (5/5 default and 3/3 Renolit per variant). Cold install, launch profiles, accelerated cleanup, short Grid, List and 3D checks and Git whitespace passed. Evidence in review/phase19/run-1798625298008. No release, deployment, extended soak or live services. Owner-only mutations, hardware verification, matched original comparison, site performance, Docker and rollback remain unexecuted. B01 and intermittent Grid slowdown remain open.
+
 ## Phase 19 • terminal denial checkpoint
 
 The c1a3c55 clean build passed 18/18 Chrome workflows per default variant after correcting the five clock fixtures. Renolit passed 3/3 per variant. A separate regression test reproduced a live socket moving from denied to connecting on Sensor replacement. M11 now rotates only an open live connection and preserves terminal denial and existing retry ownership. NTU check passed all 271 tests. Next confirm the ABS and production reruns, publish the handover and stop.
