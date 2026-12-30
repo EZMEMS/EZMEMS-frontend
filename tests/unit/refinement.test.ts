@@ -10,16 +10,18 @@ import { formatHistory } from "../../src/utils/formatTelemetry";
 const points = (n: number) =>
   formatHistory(
     Array.from({ length: n }, (_, deviceTime) => ({
-      property: "TEMP",
+      property: "TEMP" as const,
       receivedAt: undefined,
       deviceTime,
       boardId: "01",
       wire: { TEMP: 0, UT64: deviceTime },
-    })),
+    })).reverse(),
     {},
   );
 it.each([99, 100, 101])("counts %i actual measurements inside inclusive selection", (n) => {
   const rows = points(105);
+  expect(rows[0]!.timestamp).toBe(0);
+  expect(rows.at(-1)!.timestamp).toBe(104);
   expect(needsDetail({ TEMP: rows }, { from: 1, to: n })).toBe(n < 100);
   rows[6]!.values.TEMP = NaN;
   expect(needsDetail({ TEMP: rows }, { from: 0, to: 99 })).toBe(true);

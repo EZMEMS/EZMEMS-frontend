@@ -24,6 +24,18 @@ const rows = (values: unknown[]) =>
     ).get("EC")!,
     {},
   );
+it("clips sorted observations inclusively, including ties and empty intervals", () => {
+  const points = rows([0, -1, null, 4]);
+  points.splice(2, 0, points[1]!);
+  expect(visible(points, domain)).toBe(points);
+  for (const from of [0, 100, 225, 226, 475, 900]) {
+    for (const to of [99, 100, 225, 350, 474, 475, 900]) {
+      expect(visible(points, { from, to })).toEqual(
+        points.filter((p) => p.timestamp >= from && p.timestamp <= to),
+      );
+    }
+  }
+});
 it.each(periods)("resolves independent elapsed thresholds for %i s", (s) => {
   const live = gapPolicy("live", s * 1000, "EC");
   expect(live.style).toBe("dotted");

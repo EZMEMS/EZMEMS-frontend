@@ -4,7 +4,7 @@ import { config } from "../../config";
 import { historyZoomMinimum } from "../../config/presentation";
 import { formatHistory } from "../formatTelemetry";
 import { paramByProperty } from "../registry";
-import type { Domain } from "../chartPresentation";
+import { timeIndex, type Domain } from "../chartPresentation";
 import type { Streams } from "../../svc/chartHistory";
 
 type Chart = ReturnType<typeof useChartData>;
@@ -16,11 +16,11 @@ export function needsDetail(
   // One dense trace is enough for a combined plot. Count originals before bars or gap drawing.
   for (const points of Object.values(data)) {
     let count = 0;
-    for (const p of points) {
+    for (let i = timeIndex(points, from); i < points.length; i++) {
+      const p = points[i]!;
+      if (p.timestamp > to) break;
       if (
         p.sample.property !== "ACC" &&
-        p.timestamp >= from &&
-        p.timestamp <= to &&
         Number.isFinite(p.values[paramByProperty[p.sample.property]]) &&
         ++count >= minimum
       )
@@ -45,8 +45,11 @@ export function useRefinement({ history, data, units }: Chart, zoom: Domain | nu
   const selected = covered ? refined : data;
   // A sparse reply at the exact requested resolution is authoritative.
   const exact = covered && detail.range.from === zoom.from && detail.range.to === zoom.to;
-  const request =
-    zoom && completed === zoom && history && !exact && needsDetail(selected, zoom) ? zoom : null;
+  const request = useMemo(
+    () =>
+      zoom && completed === zoom && history && !exact && needsDetail(selected, zoom) ? zoom : null,
+    [zoom, completed, history, exact, selected],
+  );
   useEffect(() => {
     if (!request || !history) return;
     const lease = history.cache.acquire({

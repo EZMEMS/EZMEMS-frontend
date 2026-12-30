@@ -7,11 +7,27 @@ export function timePercent(timestamp: number, domain: Domain) {
     ? 50
     : (100 * (timestamp - domain.from)) / (domain.to - domain.from);
 }
-export function visible(points: Point[], domain: Domain) {
-  let start = 0,
-    end = points.length;
-  while (start < end && points[start]!.timestamp < domain.from) start++;
-  while (end > start && points[end - 1]!.timestamp > domain.to) end--;
+// Ascending device time. Skip ties at the upper edge to include both endpoints.
+export function timeIndex(
+  points: readonly { timestamp: number }[],
+  time: number,
+  edge: "lower" | "upper" = "lower",
+) {
+  let lo = 0,
+    hi = points.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const stamp = points[mid]!.timestamp;
+    if (stamp < time || (edge === "upper" && stamp === time)) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+export function visible(points: Point[], { from, to }: Domain) {
+  if (!points.length) return points;
+  const start = points[0]!.timestamp < from ? timeIndex(points, from) : 0;
+  const end =
+    points[points.length - 1]!.timestamp > to ? timeIndex(points, to, "upper") : points.length;
   return start === 0 && end === points.length ? points : points.slice(start, end);
 }
 export type Gap = {

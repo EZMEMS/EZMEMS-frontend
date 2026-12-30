@@ -1,5 +1,12 @@
 import { scalePolicy, singleMargins, type GapPolicy } from "../config/presentation";
-import { gaps, timePercent, validBounds, type Bounds, type Domain } from "./chartPresentation";
+import {
+  gaps,
+  timeIndex,
+  timePercent,
+  validBounds,
+  type Bounds,
+  type Domain,
+} from "./chartPresentation";
 import type { Point } from "./formatTelemetry";
 import type { Basic } from "./registry";
 import type { Property } from "./telemetryProperties";
@@ -39,13 +46,7 @@ export function manualBounds(range: NonNullable<Settings["ranges"][Basic]>[strin
   return validBounds(bounds) ? bounds : undefined;
 }
 export function closest(points: readonly { timestamp: number }[], time: number) {
-  let lo = 0,
-    hi = points.length;
-  while (lo < hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    if (points[mid]!.timestamp < time) lo = mid + 1;
-    else hi = mid;
-  }
+  const lo = timeIndex(points, time);
   if (
     lo === points.length ||
     (lo && time - points[lo - 1]!.timestamp <= points[lo]!.timestamp - time)
