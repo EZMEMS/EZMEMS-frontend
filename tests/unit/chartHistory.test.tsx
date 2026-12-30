@@ -198,7 +198,14 @@ it("batches compatible readers, shares in-flight subsets and only asks for missi
   const c = cache.acquire(query);
   a.release();
   b.release();
-  expect((await c.promise).size).toBe(2);
+  const combined = await c.promise;
+  expect(combined.size).toBe(2);
+  const temp = await a.promise,
+    pressure = await b.promise;
+  expect([...temp.keys()]).toEqual(["TEMP"]);
+  expect([...pressure.keys()]).toEqual(["PRS"]);
+  expect(temp.get("TEMP")).toBe(combined.get("TEMP"));
+  expect(pressure.get("PRS")).toBe(combined.get("PRS"));
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]![1]?.signal?.aborted).toBe(false);
   fetcher.mockResolvedValueOnce(Response.json({ results: { EC: [], TEMP: [row] } }));

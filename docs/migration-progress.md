@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 18 • review checkpoint • phase18
+
+Fetched origin/main 55d1e42 (PR 11). Verified ancestry and identical tree to 4f476d8. Branch created from merged main. Baselines and Grid isolation in review/phase18/run-1798611458854. Scoped coalesced history reads to each request, retaining shared row references. Chart history and refinement 15/15 passed. Offline dependency tree clean, offline outdated lookup lacked cache. Next simplify session and chart work, benchmark and verify edge cases. No live service or hardware.
+
 ## Phase 17 • M32 checkpoint and pause • phase17
 
 After 3a542d6 the bounded Grid run sent 11520 messages, zero reported errors, two long tasks and variable pacing. No running benchmark left. See [results and prioritized owner actions](release-readiness.md). Phase14–17 pushed cumulatively, main remained c37860b. Client work and local validation complete within available evidence. M28–32 external gates remain open. Resume with isolated Docker acceptance, sanitized contract examples, matched captures, controller verification and target-host profiling. No release, live operations or deployment.
