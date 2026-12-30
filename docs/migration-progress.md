@@ -1,5 +1,9 @@
 # Migration checkpoint
 
+## Phase 18 • Grid and owner workflow checkpoint
+
+Corrected benchmark gaps across reports and refreshed connectivity at polls. A one-minute Grid run reported zero errors and no long tasks. No reproduction of the long slowdown. Added explicit 3D and instrumentation controls. Both Chrome usability tests failed first on focus loss and offscreen navigation at 1024×576, then passed after fixes. Unified Sensor ID validation, fixed a numeric dictionary type error and passed 39 targeted tests plus types. Both comparison modes served on isolated 9203 with the intended modules and closed cleanly. Next complete the matrix, technical review and readiness update.
+
 ## Phase 18 • data checkpoint • phase18
 
 Removed test-only alert forwarding and named the two store times. Clipping 11 × 4000 points to 100 per trace fell from 0.129 to 0.003 ms median. Three refinement tests exposed a reversed fixture. Corrected its direction, added order assertions and fixed a TypeScript literal error. All 37 focused tests and types passed. Shared the live future-time check with General and command readings so one bad frame cannot pin them. Session, state and command 54/54 passed. Next benchmark fidelity, usability, tooling and final matrix.

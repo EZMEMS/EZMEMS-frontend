@@ -15,7 +15,7 @@ export async function isolate(page, cdp, metrics) {
     if (mode === "33 bars" && bars <= 33) continue;
     const css =
       mode === "flat"
-        ? ".tile-plot * {filter:none!important;box-shadow:none!important} .tile-plot [fill^='url']{fill:#ddd!important}"
+        ? ".grid-view * {filter:none!important;box-shadow:none!important;background-image:none!important} .tile-plot [fill^='url']{fill:#ddd!important}"
         : mode === "hidden"
           ? '[data-param="TEMP"] .tile-plot svg{visibility:hidden}'
           : mode === "33 bars"

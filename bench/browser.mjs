@@ -6,7 +6,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import { boardId, frame, history, stats } from "./fixture.mjs";
 const list = process.argv[2] === "list";
 const spectrum = process.argv[2] === "spectrum";
-const profile = process.argv[2] === "profile";
+const model = process.argv[2] === "model";
+const profile = model || process.argv[2] === "profile";
 const soak = process.argv[2] === "soak";
 const charts = process.argv[2] === "charts" || (soak && process.argv[3] === "charts");
 const steadyGrid = soak && !charts;
@@ -55,6 +56,8 @@ try {
       p = u.pathname;
     if (u.origin === "http://127.0.0.1:49202") {
       if (p === "/") return route.fulfill({ path: "dist/index.html" });
+      if (model && p === "/models/WMS_Multisensor_Aligned_Colored_m-1.glb")
+        return route.fulfill({ path: "dist" + p, contentType: "model/gltf-binary" });
       if (/^\/assets\/[\w.-]+$/.test(p) || p === "/emFavicon.png")
         return route.fulfill({ path: "dist" + p });
     }
@@ -103,25 +106,28 @@ try {
     errors++;
     return route.abort();
   });
-  await page.addInitScript(() => {
+  const instrument = !profile || process.argv[3] !== "light";
+  await page.addInitScript((instrument) => {
     localStorage.setItem(
       "INIT_DATES",
       JSON.stringify({ from: 1800000000000 - 1800000, to: 1800000000000 }),
     );
     const b = (window.b = { frames: [], paths: 0, commits: 0, long: [], react: [] });
-    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
-      supportsFiber: true,
-      inject: () => 1,
-      onCommitFiberRoot: (_, root) => {
-        b.commits++;
-        if (root.current.actualDuration > 0) b.react.push(root.current.actualDuration);
-      },
-      onCommitFiberUnmount: () => {},
-    };
-    new MutationObserver((records) => {
-      for (const r of records)
-        if (r.target.closest(".tile-plot,.single-geometry,.list-layer")) b.paths++;
-    }).observe(document, { attributes: true, attributeFilter: ["d"], subtree: true });
+    if (instrument) {
+      window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+        supportsFiber: true,
+        inject: () => 1,
+        onCommitFiberRoot: (_, root) => {
+          b.commits++;
+          if (root.current.actualDuration > 0) b.react.push(root.current.actualDuration);
+        },
+        onCommitFiberUnmount: () => {},
+      };
+      new MutationObserver((records) => {
+        for (const r of records)
+          if (r.target.closest(".tile-plot,.single-geometry,.list-layer")) b.paths++;
+      }).observe(document, { attributes: true, attributeFilter: ["d"], subtree: true });
+    }
     new PerformanceObserver((list) =>
       b.long.push(...list.getEntries().map((e) => e.duration)),
     ).observe({ entryTypes: ["longtask"] });
@@ -135,7 +141,7 @@ try {
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
-  });
+  }, instrument);
   const connect = () =>
     conn.send(
       JSON.stringify({
@@ -210,6 +216,10 @@ try {
       if (remaining > 0) await wait(remaining);
       maxLagMs = Math.max(maxLagMs, performance.now() - due);
       const message = frame(sequence++, hz);
+      if (model && message.propNames.includes("ACC")) {
+        message.ACC_Y = 1;
+        message.ACC_Z = -0.5;
+      }
       message.UT64 = pcStart - 100 + Math.floor((i * 1000) / hz);
       message.ts = message.UT64 + 8;
       live.send(JSON.stringify(message));
@@ -230,6 +240,8 @@ try {
         ),
         raf: stats(b.frames),
         ...b,
+        paths: instrument ? b.paths : null,
+        commits: instrument ? b.commits : null,
         frames: b.frames.length,
         react: b.react.length
           ? { n: b.react.length, ms: stats(b.react), total: b.react.reduce((a, x) => a + x, 0) }
@@ -245,6 +257,7 @@ try {
     if (errors) throw Error("Unexpected traffic or app error");
   }
   if (!soak) await run("typical", 16, 4);
+  if (model) await page.locator(".general canvas[data-rendered]").waitFor();
   count = 10;
   connect();
   await temp.locator("h3").click();
@@ -263,6 +276,7 @@ try {
   } else if (profile) {
     await run("full", 32, 6);
     await run("burst", 64, 6, true);
+    if (errors) throw Error("Unexpected profile traffic or application error");
   } else if (process.argv[2] === "ntu") {
     await button("Turbidity Direct");
     const plot = page.locator(".turbidity .single-hit").first();
