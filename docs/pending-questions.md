@@ -1,52 +1,21 @@
 # Pending decisions
 
-## Phase 9 • M17 approvals
+The [decision record](decisions.md) governs implementation. Capture evidence using the [owner checklist](manual-verification.md). Track server follow-up under [B01–B09](backend-todos.md).
 
-The owner approved Q29 in full and Q01 for M17 on 2026-12-29. See [D53 and D54](decisions.md#phase-9--m17) and the [List contract](architecture/m17.md#approved-list-behavior). Q28 subsequently resolved under D60.
-
-## Phase 7.13 presentation decisions
-
-[D49–D50](decisions.md) settle TEMP presentation and Q19–Q21. See the [current configuration and limitations](architecture/presentation.md). Only numerical gap thresholds remain provisional within the approved policies.
-
-[A0 decisions](architecture/requirements.md#decision-register-for-review) settle Q18–Q27 as qualified below. Q26 is resolved at about 1000 displayed points per metric. D41 resolves Q27 using PC epoch minus the system delay in continuous mode.
-
-See [owner decision options and short replies](design/owner-decisions.md) for every outstanding ID. Q02, Q03 and Q12 are resolved. Q04 remains deferred. Q13 clock units and roles, Q15 polling scope and Q16 temperature identity are settled. D30–D37 close terminology, root choice, hierarchy read authority, API keep/obsolete decisions, connectivity protocol, processing ownership and missing-value semantics. Remaining questions concern evidence and choices within those constraints.
-
-| ID | Question | Affected tasks |
+| ID | Remaining evidence or owner choice | Recommended interim behavior |
 |---|---|---|
-| Q01 | Resolved in Phase 11 under D60–61. | M17–M20 |
-| Q30 | Resolved in Phase 11 under D60–61. | M17–M20 |
-| Q02 | Resolved by D11. Use property defaults and recorded assumptions. | M09, M10 |
-| Q03 | Resolved by D12. Repair incomplete WebSocket handling. | M11 |
-| Q04 | Deferred until spectrum offset work is ready upstream. ABS excludes NTU-only commands under D13. | M20, M22 |
-| Q05 | Which controller models and firmware are deployed? Request sanitized example messages per model, expected ID masks, insertion flags and controller-specific diagnostics. | M12, M21, M22, M30 |
-| Q06 | Which hash should open at root or logo click? Should existing branded bookmarks redirect to unbranded hashes while ignoring URL brand? | M04, M27 |
-| Q07 | Which direct-only geo, user, diagnostics and draft routes remain supported? Is the monitor/soft station wizard intentionally hidden? Which legacy build profiles still ship? | M26, M27, M31 |
-| Q08 | D66 resolves editing and prohibits recording deletion. Owner confirmed updateLabel with label_id and name. No enforced count limit found in UI. Verify server limits later. | M24 |
-| Phase 12 backend verification | Confirm optional sub_label_id on start/edit, mixed per-board bounds, deleteRecording board scope, label detachment and child limits with sanitized evidence. See deferred validation. | Stabilization |
-| Q09 | D65 resolves originals, cancellation and backup. Request sanitized download response headers for exact fallback format. | M23 |
-| Q10 | Which Chrome viewport sizes, scaling and approved reference captures should be used for visual comparison? | M28, M32 |
-| Q11 | Does saveBoardAlerts require top-level psid 2 or nested definition fields? Do diagnostic reads, admin cache keys, MODBUS text and schema forms remain supported? M22 opens the property-based modal using the verified NTU metric. Recommend retaining this repair. | M06, M19, M22, M27, M29 |
-| Q12 | Resolved by owner captures and D18–D20. One sensor at a time per string board ID. Live propNames, history results keys and variant-selected FLW_MEAN. | M08, M09, M11, M12 |
-| Q13 | Resolved for Unix milliseconds, chart UT64 and connectivity ts. D43 confirms UT64 historical filtering. Which columns appear in each export? Confirm range endpoints, reset signals, same-time conflict resolution and asynchronous channel alignment. D44 preserves all Sensors on the Board for backfill. How do aggregate support intervals overlap live originals? | M06, M09, M10, M17, M20, M23 |
-| Q14 | Which WebSocket close codes are terminal authorization denials, and does a backend restart invalidate the existing session UUID? Confirm with sanitized server evidence before adding session renewal. | M11, M32 |
-| Q15 | Polling resolved by D33. Recommend retaining D23 with no inferred BOARD_STATUS veto pending controller captures. Confirm command checks, BOARD_STATUS veto and how to handle old discoveries and directory removals while preserving offline history. | M11, M12, M22, M26 |
-| Q31 | Confirm setZero alternate-unit strings and exact on-premises success bodies. Recommend keeping reference encoding and stopping on unrecognized responses pending captures. Confirm the final timed write at 30/60 s, ABS completion after pressure/flow and closing the modal stopping all further writes. | M22, M30 |
-| Q16 | Temperature resolved by D26. Confirm saved static mode over the former live-only UserContext initializer. Should intentionally blank scale bounds stay blank on reload? | M13, M14, M17 |
+| Q04 | Upstream spectrum offsets and baseline examples | Keep deferred under D13 and D61. |
+| Q05, Q15 | Deployed controller and firmware set, insertion, masks, BOARD_STATUS veto, stale discoveries and directory removals | Keep D23/D63 checks and preserve offline history. Require model-specific evidence before adding vetoes. |
+| Q10 | Original Chrome captures, scaling, viewport and acceptable differences | Compare the same data at 100% with the M28 gallery, then the actual panel settings. |
+| Q11, Q22 | B03/B05/B09. Confirm nested fields, disabled rows, save response, delivery scope, event identity, timestamp, EC and flow units | Retain full definitions and top-level psid 2 only at serialization. Convert display values once. Keep the repaired property-based NTU offset control. |
+| Q13, Q25 | B06. Export columns, range edges, resets, same-time conflicts, cross-channel alignment, aggregate overlaps and actual TEMP population field | D43–45 settle UT64, limit scope, processing ownership and multi-property reads. Keep originals, preserve both clocks and do not infer a count from missing TEMP_COUNT. |
+| Q14 | B07. Terminal codes and session survival on restart | Keep bounded backoff and current explicit denial handling. No speculative session renewal. |
+| Q16 | Confirm saved static mode and deliberately blank bounds on reload | Retain D24 mode restoration and current valid-bound fallback. TEMP identity is settled. |
+| Q17 | FRQ scaling despite Hz label and compact spectrum navigation | Preserve reference scaling and navigation pending matched examples. D72 settles Grid-only highlighting. |
+| Q31 | Alternate-unit command strings, positive acknowledgements, final timed writes, ABS completion and closing during priming | Retain D63–64 behavior. Stop scheduled work on close or ambiguity. No automatic retries. |
 
-## Further feature and design questions
+## Closed product choices
 
-| ID | Question | Affected tasks |
-|---|---|---|
-| Q17 | Confirm FRQ scaling despite Hz label, grid-only highlights and compact spectrum navigation. | M15, M16, M20, M29 |
-| Q18 | Confirm board membership aliases and root write encoding. | M12, M26 |
-| Q19 | Resolved by D50. Revisit provisional times only if field evidence warrants tuning. | M14–M20 |
-| Q20 | Resolved by D50. At the persistence limit remove the wavelength. | M10, M15, M16, M20 |
-| Q21 | D50 settles timing, hysteresis and manual precedence. Verify future auxiliary trace membership and metric span exceptions with those views. | M17–M20 |
-| Q22 | Confirm EC and flow definition, save and event units against telemetry. | M08, M29 |
-| Q23 | Defer getLabels, getMarkers and getBoardAlerts dispositions and load timing to their features. | M24, M25, M29 |
-| Q24 | Which SoftParams, dependency timing and customer definitions need support? | M26, M27 |
-| Q28 | Resolved in Phase 11 under D60–61. | M17–M20 |
-| Q25 | Verify resolution, boundaries and coverage, including the actual TEMP population field, count semantics and overlap between reduced rows. TEMP_COUNT support is unconfirmed. | M09, M10, M14 |
-
-See [issues](known-issues.md) and the [telemetry audit](telemetry-audit.md) for evidence. Record resolutions in [decisions](decisions.md) with task and verification changes.
+- Q01, Q28–30 follow D53–54 and D60–61. Q02–03, Q12, Q19–21 and Q26–27 follow D11–12, D18–20, D41 and D49–50. Numerical gap times remain provisional.
+- Q06–07 and Q24 follow D70–71, including exclusion of SoftParams. Q08–09 and Q18 follow D65–69. Server preservation, label limits, recording scope, ZIP and export evidence remain [manual gates](manual-verification.md).
+- Q23 is implemented. Labels, markers and Board alerts load with their consuming workflows. No additional global startup calls.

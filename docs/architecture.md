@@ -1,5 +1,25 @@
 # Architecture and telemetry
 
+## M29 • Thresholds and notifications
+
+AlertsPage, AlertsDetailsThresholds, AlertsSetsModal and deviceMgmt at 074105bd establish GET getAlertTypes (array), POST getBoardAlerts ({boardId} → alerts) and saveBoardAlerts (all definitions, boardId, psid 2). Match prop/valueType only. Editor keeps numeric values in units[0], including disabled rows. Copy disabled values as empty strings. Reject missing or unrepresentable settings rather than silently overwrite. Copy sequentially, excluding source, stop on error. Session snoozes clear for disabled conditions. No physical commands.
+
+WSMgr and ThresholdAlert receive alert.BOARD_ID, prop, alertType, valueType, when, value and payload[prop] independently of selection. Use the existing converter once on display of each number. No conversion on save. See B05. Preserve Grid highlighting during snooze. Keep up to five visible notifications, queuing the rest. Update by Board/property/type/direction. Suppress the most recent 256 identical timestamped signatures, including across reconnect. Acknowledge until the next event. Snooze 1/5/15/30/60 minutes. No local breach detection. No verified alert history API. ModelDetails AlertsView tab and demo email/settings were disabled. Header shows pending count. Event timing assumes epoch milliseconds or date string as in the reference.
+
+## Phase 13 • M27
+
+HashRouter keeps / as the deployment base. Canonical hashes are #/telemetry, #/device-manager, #/label-management and #/alerts (M29). Root, logo, unknown and retired paths open Telemetry. Preserve old default and Renolit bookmarks for supported screens through replace redirects. Only APP_BRAND selects the logo.
+
+Removed the geolocation placeholder and unused route generation. GeoDev, user-manager, DeviceHierarchyMgmt, svcdev, admin and draft remain excluded along with D70 configuration and wizard screens. No exclusive dependencies or cloud profiles were present. Keep all 11 on-prem profiles, including remote addresses. userMgmt only initializes the session. GeneralView connectivity, supported commands, alert delivery and measurement definitions remain. Ingress uses propNames and history keys. No schema UI or PSID routing.
+
+## Phase 13 • M26
+
+Device Manager and Telemetry use the same validated tree, directory loader and socket selection. Re-read on route entry. Connectivity updates affect status and details without rebuilding the directory. ROOT_PLACE_NAME changes only the displayed root. Use directory createdAt and connectivity ts for first and last connection as in DvcMngrRightSide. Keep FW_REV decimal formatting here. Missing fields remain unknown. Sort unassigned Stations by serial or creation time using the displayed options.
+
+NodeManagementForm and deviceMgmt verify addAsset and editAsset with parentId, assetName, description and assetId on edit. DragAndDropConfirmation verifies assignBoardToAsset with boardId and assetId, explicitly null for unassignment. Membership reads use boards[].parentId. No synthetic TOP_LEVEL. DeleteMachineConfirmation only establishes deleteAsset with assetId.
+
+One operation at a time. Recheck the confirmed directory before writing. Read back after each step, verify membership, identities, names, descriptions and parents. Unassign the entire affected set before deleting verified empty leaves in postorder. On failure stop and reload, disable writes on invalid refresh. Navigation aborts pending work. No rollback, retries, cascade assumption or server lock. See B08 for limitations.
+
 ## Phase 12 • M24 and M25
 
 Label Management loads labels and recordings together to show associations by ID. Parent edits preserve the ID. Owner-confirmed child rename posts label_id and name to updateLabel. Removal never fans out to recordings. Parent and child writes are sequential and can partially commit. Stop at the first failure, reload authoritative data, show the error and require explicit action before another write.
@@ -124,7 +144,7 @@ The on-premises routes in AuthRouteOnPrem.jsx use TelemetryLayout for telemetry,
 - buildDevicesHierarchy follows utils/usrMgmtHelpers/hierarchyBuilder.js. Preserve server order, groups before boards, missing parents at ROOT, unassigned last. Search only board IDs case insensitively. Groups start expanded. Status filters expand groups and hide empty branches, including ROOT when no status matches. Counts include the search subset before status filtering. Error is a reference option with no observed producer.
 - DevicesHierarchyTree renders one board with at most one sensor. As in DevicesHierarchyTree.jsx and converters.js, missing reports or explicit null SENSOR_ID give Unknown. A report aged at least 120000 ms by ts gives Not connected. Fresh reports use SENSOR_CONNECTED for Connected or Not inserted. Show the padded uppercase hex ID when inserted, excluding zero and 0xffffffff. Keep sensorTTL and reported BOARD_STATUS separate. New on-premises IDs with ts less than seven days old appear at root. A later absent snapshot does not remove a station. A successful directory removal overrides socket discovery of that previously listed ID for the session.
 - The socket session keeps the most recent timed report apart from the current snapshot. Discard older timed rows for the same ID within or across frames. Preserve same-time and untimed fragment merging within frames. No clock substitution. Disconnection preserves last observed insertion and the freshness timer. Selection starts empty and survives route changes and retries in the session, with no browser persistence. When the UUID is pending, local selection can transfer to the session. Generation checks reject old history after switching. History and committed readings survive transport loss. No marker, alert, recording or chart requests from selection in this phase.
-- DeviceControls gates future children, and runCommand and scheduleCommand recheck eligibility. Pass the abort signal to cancellable work. Changing selection, losing eligibility, replacing the sensor or disposing the session aborts pending work. No device command endpoint added. Consumers still need build and controller capability checks at each operation.
+- DeviceControls gates future children, and runCommand and scheduleCommand recheck eligibility. Pass the abort signal to cancellable work. Changing selection, losing eligibility, replacing the sensor or disposing the session aborts pending work. M22 applies build and controller capability checks to physical commands.
 - The tree subscribes to boards and connection state only. Memoize structure independently of reports, count descendants bottom up and pass primitive display props to memoized station rows. The original styled templates and icon paths are adapted to scoped CSS and JSX. Native scrolling replaces react-custom-scroll.
 
 ## M13 settings compatibility

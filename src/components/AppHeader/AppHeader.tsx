@@ -1,3 +1,4 @@
+import { AlertCount } from "../Notifications";
 import { Link, NavLink } from "react-router-dom";
 import { useState } from "react";
 import { DefSettingsMenu } from "../DefSettingsMenu/DefSettingsMenu";
@@ -13,7 +14,6 @@ const pages = [
   { path: "/device-manager", title: "Device Manager", icon: "device" },
 ] as const;
 const labels = { path: "/label-management", title: "Label Management", icon: "flag" } as const;
-export const navigation = [...pages, labels];
 
 export function AppHeader() {
   const [settings, showSettings] = useState(false);
@@ -24,7 +24,7 @@ export function AppHeader() {
   return (
     <header className="app-header">
       <div className="app-logo">
-        <Link to="/" aria-label="Home">
+        <Link to="/telemetry" aria-label="Home">
           <img src={brand.logo[isDarkTheme ? "dark" : "light"]} alt={brand.name} />
         </Link>
         <HeaderIcon name="home" />
@@ -36,6 +36,7 @@ export function AppHeader() {
             <NavLink key={item.path} to={item.path}>
               <HeaderIcon name={item.icon} />
               <span>{item.title}</span>
+              {item.path === "/alerts" && <AlertCount />}
             </NavLink>
           ))}
       </nav>

@@ -1,5 +1,18 @@
 # Decision record
 
+## Phase 14 • Owner decisions • 2026-12-30
+
+- D72 M29. Both variants receive backend-triggered events for all Boards. Board thresholds survive Sensor changes. Match by prop and valueType. Preserve the legacy save field in the adapter only. Keep editor, copying, snooze and notifications. Grid alone highlights for a configurable 15 seconds by default.
+
+## Phase 13 • Permanent owner decisions • 2026-12-29
+
+These supersede conflicting earlier assumptions.
+
+- D68 Device Manager may move and unassign offline Stations. Never permanently delete a Station or its data. Retain offline history and M22 physical command protections. Show unassigned Stations separately at the bottom.
+- D69 One real root, displayed as Root by default and configurable at build time. Preserve its identity and prevent deletion or reparenting. Prefer parentPlaceId for Places. Deleting a Place removes its descendants and unassigns all affected Stations while retaining telemetry, recordings, markers and other Station data.
+- D70 Q07. Exclude maps, location, user/account and legacy administration, standalone diagnostics, MODBUS configuration, unfinished monitor, schema administration, SoftParams and the monitor wizard. Retain regular Station information, connectivity diagnostics, supported commands, session UUID and future authentication integration.
+- D71 Q06. Default brandless and Renolit builds share canonical unbranded hash routes at /. Root and logo open Telemetry.
+
 ## Phase 12 • Owner decisions
 
 - D65 Q09. Export originals from the backend for all measurements with download=true and configurable default limit 500000. Keep opaque file bytes, prefer response names and use the reference UI fallback when headers give no guidance. Stop aborts client transfer only. Retain separate recording ZIP POST. Preserve backup settings only.

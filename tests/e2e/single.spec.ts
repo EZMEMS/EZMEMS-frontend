@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute } from "@playwright/test";
 import { start, tileFixture } from "../tileFixture";
 
@@ -74,13 +75,10 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
     unexpected.push("request");
     return route.abort();
   });
-  const variant = process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu";
+
   const capture = async (name: string) => {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({
-      path: "review/m18/" + variant + "-" + name + ".png",
-      animations: "disabled",
-    });
+    await captureScreen(page, name);
   };
   await page.clock.setFixedTime(start + 33000);
   await page.addInitScript(
@@ -139,6 +137,7 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
       localStorage.setItem(key, newValue);
       window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
     }, mode);
+  await capture("ec");
   await replay("mean");
   await expect(card).toContainText("4.50 mS/cm");
   await replay("raw");
@@ -147,10 +146,12 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   await button("Flow").click();
   await expect(card).toContainText("-2.123 L/min");
   await expect(card).toContainText("1.234 Hz");
+  await capture("flow");
   await button("Tooltip").click();
   await expect(card).toHaveCount(0);
   await button("pH").click();
   await expect(card).toContainText("7.13 pH");
+  await capture("ph");
   await button("Temperature").click();
   // Recovery requested through PC now, including the gated three-second tail.
   await expect(plot).toHaveAttribute("data-to", String(start + 32000));
@@ -226,6 +227,11 @@ test("individual charts, zoom, reload, recovery and offline history", async ({ p
   await expect(bars).toHaveCount(1);
   await expect(plot).toHaveAttribute("data-from", String(start + 21000));
   await expect(plot).toHaveAttribute("data-to", String(start + 21000));
+  // A singleton refinement collapses all fixture UT64s to the same time.
+  // Wait for the first retained response value (23 °C), not the preview.
+  await expect
+    .poll(async () => Number(await bars.first().getAttribute("data-value")))
+    .toBeCloseTo(73.4);
   const lastValue = Number(await bars.first().getAttribute("data-value"));
   await page.getByRole("combobox", { name: "Units", exact: true }).selectOption("°C");
   await expect(bars).toHaveCount(1);

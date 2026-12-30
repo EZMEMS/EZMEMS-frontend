@@ -75,7 +75,9 @@ registerHooks({
     };
   },
 });
+globalThis.__ROOT_PLACE_NAME__ = "Root";
 globalThis.__TELEMETRY__ = {
+  alertHighlightMs: 15000,
   liveTimeline: { mode: "continuous", delayMs: 3000 },
   opticalPersistenceMs: 180000,
 };

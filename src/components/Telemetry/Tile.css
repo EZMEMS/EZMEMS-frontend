@@ -9,6 +9,7 @@
   --blur: #fafafa80;
 }
 .tile-list,
+.alerts-page,
 .measurement-view {
   --axis: #0009;
   --grid: #0003;

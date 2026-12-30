@@ -96,7 +96,8 @@ it("ignores URL brand segments, switches original logos and persists theme", asy
   expect(screen.getByRole("img", { name: brand.name }).getAttribute("src")).toBe(brand.logo.light);
   const link = screen.getByRole("link", { name: "Telemetry" });
   expect(link.getAttribute("href")).toBe("#/telemetry");
-  fireEvent.click(link);
+  await waitFor(() => expect(window.location.hash).toBe("#/telemetry"));
+  expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("#/telemetry");
   await waitFor(() => expect(link.getAttribute("aria-current")).toBe("page"));
   fireEvent.click(screen.getByRole("button", { name: "Dark theme" }));
   expect(screen.getByRole("img").getAttribute("src")).toBe(brand.logo.dark);

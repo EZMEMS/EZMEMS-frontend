@@ -10,11 +10,13 @@ const options: Record<Filter, string> = {
   ERROR: "Error",
 };
 export function HierarchyFilters({
+  id = "node-search",
   query,
   filter,
   search,
   choose,
 }: {
+  id?: string;
   query: string;
   filter: Filter;
   search: (value: string) => void;
@@ -26,12 +28,13 @@ export function HierarchyFilters({
         <input
           className="search-input"
           type="search"
-          id="node-search"
+          id={id}
+          aria-label={id === "node-search" ? "Search hierarchy" : "Search unassigned"}
           placeholder="Search docking station..."
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <label htmlFor="node-search" className="search-icon">
+        <label htmlFor={id} className="search-icon">
           <TreeIcon name="search" />
         </label>
       </div>

@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { expect, test } from "@playwright/test";
 
 test("production shell uses the selected build and keeps routing independent of branding", async ({
@@ -59,6 +60,8 @@ test("production shell uses the selected build and keeps routing independent of 
         const data = path.endsWith("UUID") ? { sessionUUID: "local-fixture" } : {};
         return route.fulfill({ json: { data } });
       }
+      if (path === "/api/labels/getLabels" || path === "/api/recordings/getRecordings")
+        return route.fulfill({ json: { data: [] } });
       if (path === "/" || path === "/emFavicon.png" || path.startsWith("/assets/")) {
         return route.continue();
       }
@@ -68,7 +71,9 @@ test("production shell uses the selected build and keeps routing independent of 
   });
   const brand = process.env.APP_BRAND === "renolit" ? "Renolit" : "EZMEMS";
   const variant = process.env.APP_VARIANT?.trim().toLowerCase() === "absorbance" ? "abs" : "ntu";
-  await page.goto("/#/telemetry");
+  await page.goto("/");
+  await expect(page).toHaveURL(/#\/telemetry$/);
+  await expect(page.locator(".telemetry-header")).toBeVisible();
   await expect(page.locator("#root")).toHaveAttribute("data-variant", variant);
   const logo = page.getByRole("img", { name: brand });
   await expect(logo).toBeVisible();
@@ -98,5 +103,41 @@ test("production shell uses the selected build and keeps routing independent of 
     "#/label-management",
   );
   await expect.poll(() => ({ ...channels })).toEqual({ connectivity: 2, live: 3 });
+  await expect(page.locator(".manager")).toBeVisible();
+  await logo.click();
+  await expect(page).toHaveURL(/#\/telemetry$/);
+  await expect(page.locator(".telemetry-header")).toBeVisible();
+  for (const path of [
+    "geolocation",
+    "GeoDev",
+    "user-manager",
+    "DeviceHierarchyMgmt",
+    "svcdev",
+    "default/draft",
+    "admin",
+    "renolit/geolocation",
+    "modbus",
+    "renolit",
+    "unknown/path",
+  ]) {
+    await page.goto("/#/" + path);
+    await expect(page).toHaveURL(/#\/telemetry$/);
+    await expect(page.locator(".telemetry-header")).toBeVisible();
+  }
+  await page.goto("/#/default/alerts");
+  await expect(page).toHaveURL(/#\/alerts$/);
+  await expect(page.locator(".device-hierarchy")).toBeVisible();
+  await page.goto("/#/renolit/device-manager");
+  await expect(page).toHaveURL(/#\/device-manager$/);
+  await expect(page.locator(".manager")).toBeVisible();
+  await expect(logo).toBeVisible();
+  await page.goto("/#/label-management");
+  await expect(page.locator(".labels-page")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".labels-page")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("href", "#/telemetry");
+  await logo.click();
+  await expect(page.locator(".telemetry-header")).toBeVisible();
+  await captureScreen(page, "telemetry");
   expect(unexpected).toEqual([]);
 });

@@ -10,7 +10,7 @@
   position: relative;
   color: var(--axis);
   font-size: min(1.25rem, 1.22vh);
-  padding: 0 2.8rem 0 5.8rem;
+  padding: 0 2.8rem 0 7.8rem;
   font-variant-numeric: tabular-nums;
   .spectrum-axis {
     position: relative;
@@ -23,7 +23,7 @@
   .spectrum-axis > strong,
   .spectrum-axis > span {
     position: absolute;
-    right: calc(100% + 0.65rem);
+    right: calc(100% + 2.5rem);
     transform: translateY(-50%);
     font-weight: 400;
   }
@@ -100,14 +100,11 @@
     text-align: center;
   }
 }
-[data-spectrum="T90"] .spectrum-axis > span {
-  right: calc(100% + 2.5rem);
-}
-[data-spectrum="T90"] .spectrum-axis > strong {
-  right: calc(100% + 2.5rem);
-}
-[data-spectrum="T90"].spectrum-plot {
-  padding-left: 7.8rem;
+.compact-spectrum [data-spectrum="ABS"] {
+  padding-left: 5.8rem;
+  .spectrum-axis > :is(span, strong) {
+    right: calc(100% + 0.65rem);
+  }
 }
 .compact-spectrum .band-value {
   display: none;

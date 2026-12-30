@@ -1,5 +1,62 @@
 # Migration checkpoint
 
+## Phase 17 • M32 checkpoint and pause • phase17
+
+After 3a542d6 the bounded Grid run sent 11520 messages, zero reported errors, two long tasks and variable pacing. No running benchmark left. See [results and prioritized owner actions](release-readiness.md). Phase14–17 pushed cumulatively, main remained c37860b. Client work and local validation complete within available evidence. M28–32 external gates remain open. Resume with isolated Docker acceptance, sanitized contract examples, matched captures, controller verification and target-host profiling. No release, live operations or deployment.
+
+## Phase 17 • M32 local handover • phase17
+
+7434687 and this checkpoint. Final strict checks and both 244-test suites passed. Chrome 17/17 NTU and 17/17 ABS. All four production builds and isolation checks passed on the final application code. Accelerated memory rerun reset all counters at 19.25 MB. Loopback fixture passed. See [release readiness](release-readiness.md), [manual acceptance](manual-verification.md) and [deployment](deployment.md). Release remains on hold for external evidence. Next bounded Grid sample after push, verify remote synchronization and pause.
+
+## Phase 17 • M32 review in progress • phase17
+
+M31 pushed dd963cd. Reviewed implemented scope, retirement, contracts and resource cleanup. Consolidated external checks, closed resolved questions and added a partial Alarm sets failure assertion. Strict types, ESLint, formatting and NTU/ABS 244/244 each passed. Next finish both intercepted Chrome suites, retention and release-readiness handover. No container, backend or hardware use.
+
+## Phase 17 • M31 deployment prep • phase17
+
+From phase16 809e544. Included the imported averaging dictionary in Docker and exposed approved timings. Nginx now revalidates entry/model, handles GLB MIME and streams uncached API responses. Profile tests 24/24 and all four production builds and asset checks passed. Chrome used the same client at M30. Port 9202 was occupied, NTU and ABS Vite HTML passed on 49203 and servers closed. Loopback POST, missing path and three simulated WebSocket upgrades passed. No Docker daemon or infrastructure changes. Packaged proxy checks need an isolated Docker host. See [deployment](deployment.md) and review/phase17/run-1798585167425. Next M32 reliability review and final matrix.
+
+## Phase 16 • M30 checkpoint • phase16
+
+769f7ef, f4e9666, 5b72503 and this checkpoint. Fixed revoked storage access during notifications, 7 focused tests and types passed. Kept cleanup separate. Four production builds passed. Chrome 12/12 default per variant plus both Renolit shell checks passed after cleanup. Three reconnects, both six-period sweeps, dense history, navigation and retention passed with intercepted traffic. See [measurements and rejected optimization](performance/m30.md). Persistent Grid cause unknown. psid occurs only at alert serialization. [Owner checks](manual-verification.md) pending. Next phase17 M31 repair missing dictionary in Docker context, verify packaging and prepare isolated proxy tests. No external actions.
+
+## Phase 16 • M30 regression checkpoint • phase16
+
+Full check initially stopped at session test formatting. ABS passed 240/243 with two missing Settings providers and a stale startup request mock after the root redirect. Fixed fixtures, asserted the per-session startup paths and updated benchmark config and marker interception. Focused 13 passed, then npm run check and ABS 243/243 each passed. Grid, List, processing and four accelerated turnovers ran with production fixtures. Logs in review/phase16/run-1798584284337. Next verify both optical period sweeps, reconnects, production combinations, dense interactions and manual gates. No live operations.
+
+## Phase 15 • M28 checkpoint • 2026-12-30
+
+3cf9210 and this checkpoint. Local [offline gallery](../review/phase15/desktop-1798583802569/index.html) contains 290 distinct synthetic views, NTU/default and ABS/Renolit, both themes, 1920×1080, 1366×768 and 1280×720. Verified index filtering and image decoding. Compared source JSX, 94px header scaling, Settings layout, tile styles and Thresholds against destination structure and representative screenshots. Restored optical label colors and disabled threshold contrast. Separated first ABS wavelength value from axis labels in detail and Grid. Initial index flagged Grid at all three sizes. Final index has zero automated bounds or spectrum flags. Strict types and affected lint/format passed. Alerts, General, optical and tile reruns passed.
+
+Original-runtime and controller parity remain open. Request matched Grid/Compact, dense List and zoomed spectrum, 3D, Settings and command dialogs, marker and alarm overlays, Device Manager and label forms at identical zoom and measurements. No backend or hardware. Next phase16 M30 comprehensive validation.
+
+## Phase 15 • M28 capture pass • 2026-12-30
+
+From phase14 6baaf17. Fresh intercepted Chrome screenshots and geometry checks in review/phase15/desktop-1798583802569. NTU 15/17 first run. Scoped Settings controls to the dialog after M27 default navigation, and waited for singleton detail (23 °C) before checking conversion instead of sampling preview during refinement. Both and the updated alert fixture passed on retry. ABS/Renolit 17/17. Original runtime comparison pending. Next verify styling fixes, finish local index and push.
+
+## Phase 14 • M29 • 2026-12-30
+
+phase14 from main plus verified Phase 13. c3afd0d and this checkpoint implement D72, Board thresholds, Alarm sets, global notifications and Grid expiry. Updated a second profile expectation and narrowed the telemetry policy type after initial fixture failures. Strict types, changed lint/format and 64 focused tests passed. Intercepted Chrome passed alerts on NTU/default and ABS/Renolit plus ABS shell. Production builds passed with existing 3D warning. Local review/phase14/ntu-1798583664920 and abs-1798583695734. B05/B09 and dormant history remain unverified. No live or hardware. Next create phase15 and run M28.
+
+## Overnight • Phase 14 M29 in progress • 2026-12-30
+
+Both fetched main and ls-remote showed c37860b without Phase 13. Created phase14 there and fast-forwarded only phase14 to origin/phase13 0401dcc. Reference 074105bd unchanged. Added alert adapter, socket notifications and highlight timing. Next editor, copy, popups and mocked checks. No live or hardware work.
+
+## Phase 13 • 13.2 M27 and pause • 2026-12-29
+
+M26 in d3419f2, M27 in this checkpoint on phase13. Reference 074105bd. Removed the geolocation placeholder, brand-dependent matching and empty routes. Old supported bookmarks redirect. Root, logo and retired paths open Telemetry. No exclusive packages to remove. D70–D71 dispositions in [architecture](architecture.md). Added the Docker root-name build argument and clarified deletion counts.
+
+- Strict TypeScript, changed ESLint/Prettier and 48 focused foundation, profile, domain and session tests passed. The profile suite also ran at 13.1. No PSID or schema routing found. Production NTU/default and ABS/Renolit passed with the existing large renderer warning. Two intercepted Chrome workflows per build passed including direct entry, refresh, retired hashes, session, Device Manager, offline history and both themes. Corrected a PowerShell chaining syntax error before the final repeat with Root and Facility.
+- Local screenshots under review/phase13/ in ntu-default-1798576421261, abs-renolit-1798576438595, routes-ntu-EZMEMS-1798576434243 and routes-abs-Renolit-1798576447039. Prior artifacts retained.
+- Docker/Nginx reviewed statically. Runtime, proxy, full regression, benchmark and soak deferred. No live services or hardware. B01/B04/B08 and Phase 12 contracts still need evidence. Ready for owner review, no merge. Pause before M28 visual comparison with owner captures. M29 alerts and M30–M32 stabilization, packaging and release remain.
+
+## Phase 13 • 13.1 M26 • 2026-12-29
+
+phase13 from synchronized c37860b containing 7c1084c. Read-only rewrite-reference 074105bd unchanged. Implemented Device Manager, shared directory reads and guarded verified writes, configurable root and separate unassigned section. D68–D71 supersede prior scope. No Station delete, monitor or cloud Accounts. B04/B08 remain deployment checks.
+
+- Local Node 26.15.1. Fixed initial dialog union narrowing and optional timestamp types. Corrected test expectations for nested unassignment order and scoped an ambiguous All selector. Strict TypeScript, changed ESLint/Prettier, 66 focused tests, NTU production and two intercepted Chrome workflows passed. Existing renderer chunk warning. Captures under review/phase13/ntu-default-1798576151271 and hierarchy-1798576146286.
+- No live backend, hardware, exhaustive visuals or soak. ABS and branding follow in integration. Next M27.
+
 ## Phase 12 • 12.3 checkpoint and pause
 
 M23 and remaining M06 download scope shipped on phase12 in 6490397 and 27e0f48. M24 in 458ecc9 and e86584e. M25 in e9a0223, dff5309, 2d2de75, 93e029c and this integration checkpoint. Corrected metadata validation, kept historical sublabel association in edit, and used .gz when only gzip compression is known. D65–D67 stand. No backup jobs or unrequested backend work.

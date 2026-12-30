@@ -1,3 +1,4 @@
+import { captureScreen } from "./review";
 import { test, expect, type WebSocketRoute } from "@playwright/test";
 import { tileFixture, start } from "../tileFixture";
 const variant = process.env.APP_VARIANT === "Absorbance" ? "abs" : "ntu";
@@ -93,6 +94,7 @@ test("guarded identification, property offset, reset, priming and cancellation",
   );
   await offset("PRS").click();
   await expect(page.getByRole("dialog")).toContainText("79 mBar");
+  await captureScreen(page, "offset");
   await page.getByLabel("New value").fill("4001");
   await button("Apply new offset").click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -142,7 +144,7 @@ test("guarded identification, property offset, reset, priming and cancellation",
   await page.clock.runFor(5000);
   await expect.poll(() => writes.length).toBe(count + 2);
   await expect(dialog).toContainText("79 mBar");
-  await page.screenshot({ path: "review/phase11/" + variant + "-priming.png" });
+  await captureScreen(page, "priming");
   await button("Abort").click();
   await page.clock.runFor(6000);
   expect(writes).toHaveLength(count + 2);

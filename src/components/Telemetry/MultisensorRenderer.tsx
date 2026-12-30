@@ -69,24 +69,24 @@ const MultisensorRenderer = ({
 
     new GLTFLoader().load(
       modelUrl,
-      ({ scene: glftModel }) => {
+      ({ scene: loadedModel }) => {
         if (!active) {
-          disposeModel(glftModel);
+          disposeModel(loadedModel);
           return;
         }
 
-        model = glftModel;
+        model = loadedModel;
 
         const center = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
 
         model.position.sub(center);
         tiltGroup.position.copy(center);
-        tiltGroup.add(model); // scene.add(model);
+        tiltGroup.add(model);
 
         camera.position.copy(center).add(new THREE.Vector3(0.24, -0.16, 0.35)); //* may be used zeros for X and Y if should look straight from the front
         camera.lookAt(center);
 
-        render(); // renderer.render(scene, camera);
+        render();
       },
       undefined,
       () => {

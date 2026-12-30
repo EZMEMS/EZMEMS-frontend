@@ -4,6 +4,7 @@ import { isPlaceId, type PlaceId } from "./placeApi";
 
 export interface Station {
   id: string;
+  createdAt?: string | number | undefined;
   placeId: PlaceId | null;
 }
 
@@ -27,7 +28,11 @@ export const boardApi = {
       )
         throw new ApiError("invalid-response");
       ids.add(row.id);
-      return { id: row.id, placeId: row.parentId ?? null };
+      const createdAt =
+        typeof row.createdAt === "string" || typeof row.createdAt === "number"
+          ? row.createdAt
+          : undefined;
+      return { id: row.id, placeId: row.parentId ?? null, createdAt };
     });
   },
   async getSensorTypes(token: string | undefined, signal: AbortSignal): Promise<SensorTypes> {

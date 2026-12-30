@@ -32,8 +32,10 @@ describe("build selections", () => {
       expect(loadProfile(mode, { APP_BRAND: brand })).toEqual({
         variant,
         brand,
+        rootName: "Root",
         telemetry: {
           liveTimeline: { mode: "continuous", delayMs: 3000 },
+          alertHighlightMs: 15000,
           opticalPersistenceMs: 180000,
         },
         connection: {
@@ -45,6 +47,7 @@ describe("build selections", () => {
         },
       });
     }
+    expect(loadProfile(mode, { ROOT_PLACE_NAME: " Factory " }).rootName).toBe("Factory");
     expect(loadProfile(mode, {}).brand).toBe("default");
   });
 
@@ -56,7 +59,11 @@ describe("build selections", () => {
           LIVE_TIMELINE_DELAY_MS: String(delayMs),
           OPTICAL_PERSISTENCE_MS: "60000",
         }).telemetry,
-      ).toEqual({ liveTimeline: { mode: "freeze", delayMs }, opticalPersistenceMs: 60000 });
+      ).toEqual({
+        alertHighlightMs: 15000,
+        liveTimeline: { mode: "freeze", delayMs },
+        opticalPersistenceMs: 60000,
+      });
     for (const [key, value] of [
       ["LIVE_TIMELINE_MODE", "local"],
       ["LIVE_TIMELINE_DELAY_MS", "-1"],

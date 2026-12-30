@@ -81,7 +81,7 @@ function ChartArea({
     if (offline && (!isStatic || tile(tab.id)))
       return (
         <Placeholder
-          text="Multisnesor not inserted or Docking Station not connected. Only Telemetry history is available."
+          text="Multisensor not inserted or Docking Station not connected. Only Telemetry history is available."
           history={history}
         />
       );

@@ -1,0 +1,22 @@
+services:
+  web-api:
+    image: node:26-alpine
+    volumes:
+      - ./bench/proxy-check.mjs:/check.mjs:ro
+    command: ["node", "/check.mjs", "server"]
+  frontend:
+    build:
+      context: .
+      args:
+        BUILD_PROFILE: ${BUILD_PROFILE:-build_onprem}
+        APP_BRAND: ${APP_BRAND:-default}
+    depends_on: [web-api]
+  check:
+    image: node:26-alpine
+    volumes:
+      - ./bench/proxy-check.mjs:/check.mjs:ro
+    command: ["node", "/check.mjs", "check"]
+    depends_on: [frontend]
+networks:
+  default:
+    internal: true

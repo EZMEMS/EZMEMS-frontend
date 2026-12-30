@@ -505,3 +505,47 @@ it("yields large recalculations, publishes a complete vector and cancels on sele
   stop();
   clock.mockRestore();
 });
+it("updates per Board while snoozed, deduplicates across reconnect and accepts later repeats", async () => {
+  const { c, l, live } = await setup();
+  c.open();
+  l.open();
+  session.selectBoard("0001");
+  const api = session.notifications;
+  const send = (when: number, BOARD_ID = "0002") =>
+    live.at(-1)!.receive({
+      alert: {
+        BOARD_ID,
+        prop: "PH",
+        valueType: "max",
+        alertType: 12,
+        when,
+        value: 7,
+        payload: { PH: 9 },
+      },
+    });
+  send(1);
+  send(2);
+  send(3, "0001");
+  expect(api.get().map((e) => e.timestamp)).toEqual([2, 3]);
+  api.dismiss(api.get()[0]!, 1);
+  send(4);
+  expect(api.get()).toHaveLength(1);
+  expect(session.hasAlert("0002", "PH")).toBe(true);
+  api.dismiss(api.get()[0]!);
+  l.disconnect();
+  await tick(200);
+  live.at(-1)!.open();
+  send(3, "0001");
+  expect(api.get()).toHaveLength(0);
+  send(5, "0001");
+  expect(api.get()).toHaveLength(1);
+  await tick(60000);
+  send(6);
+  expect(api.get()).toHaveLength(2);
+  api.dismiss(api.get()[1]!, 5);
+  api.unsnooze("0002", "PH", "max");
+  send(7);
+  expect(api.get()[1]!.timestamp).toBe(7);
+  session.dispose();
+  expect(api.get()).toHaveLength(0);
+});

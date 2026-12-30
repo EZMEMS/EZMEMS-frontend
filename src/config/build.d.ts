@@ -1,3 +1,4 @@
+declare const __ROOT_PLACE_NAME__: string;
 declare const __TELEMETRY__: import("./types").TelemetryConfig;
 declare const __CONNECTION__: import("./types").Connection;
 
